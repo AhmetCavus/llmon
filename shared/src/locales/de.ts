@@ -1,0 +1,498 @@
+import type { Copy } from "./en.js";
+
+export const de: Copy = {
+  appName: "llmon",
+  tagline: "Persönlicher Lernplaner",
+  languageName: "Deutsch",
+
+  landing: {
+    kicker: "Dein persönlicher Lernplaner",
+    titleStart: "Deine Projekte.",
+    titleEnd: "Deine nächste",
+    titleEmphasis: "Fähigkeit.",
+    lead: "Mach aus den Anforderungen eines Projekts einen Lernplan, der in deine Woche passt. Bau auf dem auf, was du kannst, und sammle unterwegs die Nachweise.",
+    foundation: "Open Source · Gebaut auf Yappio",
+    openWorkspace: "Arbeitsbereich öffnen",
+    login: "Anmelden",
+    signup: "Konto erstellen",
+    howItWorks: "So funktioniert's",
+    howTitle: "So entsteht dein Plan",
+    steps: [
+      {
+        title: "Lücke finden",
+        text: "Vergleiche eine Projektbeschreibung mit deinem Profil. Bestätige, was du kannst, und wähle eine Fähigkeit zum Üben.",
+      },
+      {
+        title: "Übung planen",
+        text: "Wähle ein Lernziel, eine Quelle und die Zeit, die du hast. Gib jeder Lerneinheit ihren Platz im Kalender.",
+      },
+      {
+        title: "Nachweise behalten",
+        text: "Speichere eine Demo, eine Arbeitsprobe oder ein Zertifikat bei der Fähigkeit, die es belegt.",
+      },
+    ],
+    seedTitleStart: "Was lernst du",
+    seedTitleEmphasis: "als Nächstes?",
+    seedText: "Erstelle dein Konto und füge deine erste Projektbeschreibung hinzu.",
+    seedAction: "Mit der Planung beginnen",
+    you: "Du",
+    demosLabel: "Animierte Produktdemos",
+    chooseDemo: "Produktdemo wählen",
+    play: "Animation abspielen",
+    pause: "Animation anhalten",
+    demos: [
+      {
+        id: "match",
+        tab: "Fähigkeiten abgleichen",
+        label: "Fähigkeiten prüfen",
+        title: "Mobile Engineer · KMP",
+        context: "Projektbeschreibung aus assma importiert",
+        question: "Auf welche Fähigkeit sollte ich mich konzentrieren?",
+        answer:
+          "Deine Android-Erfahrung deckt die mobile Arbeit ab. Bestätige Kamera-Sharing in KMP als Lernziel.",
+        alt: "Eine importierte Projektbeschreibung wird mit vorhandener Android-Erfahrung abgeglichen. Kamera-Sharing in KMP wird als Lernziel bestätigt.",
+      },
+      {
+        id: "plan",
+        tab: "Woche planen",
+        label: "Lernplan",
+        title: "Ein Kamera-Feature in KMP",
+        context: "Wöchentliche Lernzeit · 3 Stunden",
+        question: "Passt das in meine Woche?",
+        answer:
+          "Drei Lerneinheiten führen dich von einer gemeinsamen Kamera-Schnittstelle zu einer Android-Demo, die du zeigen kannst.",
+        alt: "Drei Lerneinheiten werden geplant: Kamera-Schnittstelle entwerfen, Android-Demo bauen und Nachweise sammeln.",
+      },
+      {
+        id: "export",
+        tab: "An ellma senden",
+        label: "Kalenderexport",
+        title: "Lerneinheiten für ellma",
+        context: "Lernplan · ausgewählte Lerneinheiten",
+        question: "Was wird an ellma gesendet?",
+        answer:
+          "Wähle die Lerneinheiten aus. ellma erhält ihre Ziele, Zeiten und Dauern für deinen Kalender.",
+        alt: "Drei geplante Lerneinheiten werden ausgewählt und an den Kalender von ellma gesendet.",
+      },
+    ],
+    footerTagline: "persönlicher Lernplaner",
+    ellmaHint: "ellma, die persönliche Ziel-Assistentin (öffnet in einem neuen Tab)",
+    assmaHint: "assma, die Assistentin für die Projektakquise (öffnet in einem neuen Tab)",
+  },
+
+  github: {
+    label: "GitHub",
+    name: "llmon auf GitHub",
+    dialogTitle: "llmon auf GitHub",
+    dialogBody: [
+      "llmon ist als quelloffener Lernplaner auf Basis von Yappio geplant.",
+      "Der Link zum Projekt-Repository erscheint hier, sobald es verfügbar ist.",
+    ],
+  },
+
+  auth: {
+    loginTitle: "Willkommen zurück",
+    signupTitle: "Starte mit llmon",
+    signupLead: "Erstelle dein Konto und plane, was du als Nächstes lernst.",
+    username: "Dein Vorname",
+    email: "E-Mail",
+    password: "Passwort",
+    passwordHint: "8–72 Zeichen, davon mindestens zwei Sonderzeichen wie ! oder #.",
+    login: "Anmelden",
+    signup: "Konto erstellen",
+    toSignup: "Neu hier? Konto erstellen",
+    toLogin: "Schon ein Konto? Anmelden",
+    loginFailed: "E-Mail oder Passwort ist falsch.",
+    signupFailed: "Das Konto konnte nicht erstellt werden.",
+    emailTaken: "Mit dieser E-Mail existiert bereits ein Konto.",
+    passwordLength: "Das Passwort muss 8–72 Zeichen haben.",
+    passwordSpecial: "Das Passwort braucht mindestens zwei Sonderzeichen.",
+    logout: "Abmelden",
+    forgot: "Passwort vergessen?",
+    backToLogin: "Zurück zur Anmeldung",
+    codeTitle: "Noch ein Schritt",
+    codeLead:
+      "Gib den 6-stelligen Code aus deiner Authenticator-App ein. Handy nicht zur Hand? Nimm einen deiner Ersatzcodes.",
+    code: "Code",
+    codeFailed: "Dieser Code stimmt nicht. Warte auf den nächsten und versuch es noch einmal.",
+    tooMany: "Zu viele Versuche. Bitte warte ein paar Minuten und versuch es dann noch einmal.",
+    forgotTitle: "Passwort zurücksetzen",
+    forgotLead:
+      "Gib deine E-Mail ein. Wenn es dazu ein Konto gibt, schickt llmon dir einen Link, mit dem du ein neues Passwort wählst.",
+    forgotSend: "Link senden",
+    forgotSent:
+      "Wenn es zu dieser Adresse ein Konto gibt, ist ein Link unterwegs. Er gilt einmal und 30 Minuten lang.",
+    forgotUnavailable:
+      "Zurücksetzen per E-Mail ist auf dieser Installation nicht verfügbar. Bitte wende dich an den Kontakt im Impressum, um dein Passwort zurückzusetzen.",
+    resetTitle: "Neues Passwort wählen",
+    resetLead:
+      "Beim Speichern wirst du überall abgemeldet. Danach meldest du dich mit dem neuen Passwort an.",
+    newPassword: "Neues Passwort",
+    repeatPassword: "Neues Passwort wiederholen",
+    passwordMismatch: "Die beiden Passwörter stimmen nicht überein.",
+    resetSave: "Neues Passwort speichern",
+    resetDone: "Dein Passwort ist geändert. Melde dich mit dem neuen an.",
+    resetInvalid: "Dieser Link ist nicht mehr gültig. Fordere einen neuen an.",
+  },
+
+  nav: {
+    label: "Arbeitsbereich",
+    dashboard: "Übersicht",
+    skills: "Fähigkeiten",
+    education: "Lernplan",
+    progress: "Fortschritt",
+    account: "Konto",
+    openMenu: "Navigation öffnen",
+    closeMenu: "Navigation schließen",
+  },
+
+  views: {
+    dashboard: {
+      title: "Übersicht",
+      lead: "Deine nächste Lerneinheit und die Fähigkeiten dahinter.",
+      emptyTitle: "Beginne mit einem Projekt oder deinem Profil",
+      emptyText:
+        "Füge eine Projektbeschreibung hinzu oder importiere dein Profil. llmon schlägt dann die Fähigkeiten vor, die du prüfen und planen kannst.",
+      emptyAction: "Projektbeschreibung hinzufügen",
+    },
+    skills: {
+      title: "Fähigkeiten",
+      lead: "Deine Erfahrung, deine Lernziele und die Nachweise dazu.",
+      emptyTitle: "Noch keine Fähigkeiten",
+      emptyText:
+        "Importiere dein Profil oder füge eine Projektbeschreibung hinzu. Vorgeschlagene Fähigkeiten erscheinen hier, damit du sie bestätigst, lernst oder überspringst.",
+      emptyAction: "Fähigkeiten importieren",
+    },
+    education: {
+      title: "Lernplan",
+      lead: "Priorisierte Lerneinheiten, die in deine wöchentliche Lernzeit passen.",
+      emptyTitle: "Noch kein Plan",
+      emptyText:
+        "Wähle auf der Seite Fähigkeiten ein Lernziel und lege deine Wochenzeit fest. Deine Lerneinheiten erscheinen dann hier.",
+      emptyAction: "Zu den Fähigkeiten",
+    },
+    progress: {
+      title: "Fortschritt",
+      lead: "Abgeschlossene Lerneinheiten, Lernzeit je Fähigkeit und die Nachweise daraus.",
+      emptyTitle: "Noch nichts erfasst",
+      emptyText:
+        "Wenn du eine Lerneinheit aus deinem Lernplan abschließt, werden ihre Zeit und ihre Nachweise hier festgehalten.",
+      emptyAction: "Lernplan öffnen",
+    },
+    comingSoon:
+      "Dieser Teil von llmon wird gerade gebaut. Er kommt in einer der nächsten Versionen.",
+  },
+
+  common: {
+    save: "Speichern",
+    cancel: "Abbrechen",
+    delete: "Löschen",
+    edit: "Bearbeiten",
+    close: "Schließen",
+    loading: "Lädt…",
+    working: "Einen Moment…",
+    retry: "Erneut versuchen",
+    error: "Etwas ist schiefgelaufen. Bitte versuch es noch einmal.",
+    offline: "Der Server ist nicht erreichbar.",
+    sessionExpired: "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+    theme: "Darstellung",
+    themeToLight: "Zum hellen Design wechseln",
+    themeToDark: "Zum dunklen Design wechseln",
+    language: "Sprache",
+    shortcuts: "Tastenkürzel",
+    skipToContent: "Zum Inhalt springen",
+  },
+
+  account: {
+    title: "Dein Konto",
+    lead: "Halte deine Anmeldung sicher. Dein Lernplan hängt daran.",
+    profileTitle: "Profil",
+    name: "Name",
+    role: "Rolle",
+    roles: { user: "Nutzer", admin: "Admin", root: "Root" },
+    passwordTitle: "Passwort",
+    passwordLead: "Eine Änderung meldet dich auf deinen anderen Geräten ab.",
+    currentPassword: "Aktuelles Passwort",
+    changePassword: "Passwort ändern",
+    passwordChanged: "Passwort geändert. Andere Geräte sind abgemeldet.",
+    wrongPassword: "Das aktuelle Passwort stimmt nicht.",
+    twoFactorTitle: "Zwei-Faktor-Anmeldung",
+    twoFactorLead:
+      "Ein zweiter Schritt bei der Anmeldung: ein Code aus einer Authenticator-App auf deinem Handy. Selbst mit deinem Passwort kommt sonst niemand hinein.",
+    statusOn: "An",
+    statusOff: "Aus",
+    enable: "Zwei-Faktor-Anmeldung einrichten",
+    confirmPassword: "Bestätige zuerst mit deinem Passwort",
+    next: "Weiter",
+    scanTitle: "Diesen Code scannen",
+    scanLead:
+      "Öffne eine Authenticator-App (zum Beispiel Aegis, Google Authenticator oder 1Password) und scanne den QR-Code. Keine Kamera? Gib den Schlüssel von Hand ein.",
+    qrLabel: "QR-Code für deine Authenticator-App",
+    manualKey: "Schlüssel",
+    enterCode: "Gib dann den 6-stelligen Code aus der App ein",
+    activate: "Einschalten",
+    enabled: "Die Zwei-Faktor-Anmeldung ist an.",
+    backupTitle: "Ersatzcodes sichern",
+    backupLead:
+      "Jeder Code funktioniert einmal, wenn du deinen Authenticator nicht erreichst. Sie werden nur jetzt angezeigt, also bewahre sie sicher auf.",
+    backupCopy: "Codes kopieren",
+    backupCopied: "Kopiert.",
+    backupDone: "Ich habe sie gesichert",
+    backupLeft: (count: number) =>
+      count === 1 ? "Noch 1 Ersatzcode" : `Noch ${count} Ersatzcodes`,
+    disable: "Ausschalten",
+    disableLead:
+      "Gib dein Passwort und einen aktuellen Code ein, um die Zwei-Faktor-Anmeldung auszuschalten.",
+    disabled: "Die Zwei-Faktor-Anmeldung ist aus.",
+    deleteTitle: "Konto löschen",
+    deleteLead:
+      "Damit werden dein Konto und alles darin gelöscht: Fähigkeiten, Pläne, Lerneinheiten und Nachweise. Das lässt sich nicht rückgängig machen.",
+    deleteConfirm: "Mit deinem Passwort bestätigen",
+    deleteAction: "Mein Konto löschen",
+    deleted: "Dein Konto wurde gelöscht.",
+  },
+
+  mail: {
+    recovery: {
+      subject: "Dein llmon-Passwort zurücksetzen",
+      body: (name: string, link: string, minutes: number) => [
+        `Hallo ${name},`,
+        "du hast darum gebeten, dein llmon-Passwort zurückzusetzen. Öffne diesen Link, um ein neues zu wählen:",
+        link,
+        `Der Link funktioniert einmal und ${minutes} Minuten lang. Wenn du die Zwei-Faktor-Anmeldung nutzt, bleibt sie an.`,
+        "Wenn du das nicht warst, ignoriere diese E-Mail. Dein Passwort bleibt, wie es ist.",
+      ],
+    },
+  },
+
+  admin: {
+    title: "llmon Admin",
+    subtitle: "Verwaltung",
+    loginTitle: "Admin-Anmeldung",
+    noPermission: "Dieses Konto hat keine Admin-Rechte.",
+    refresh: "Aktualisieren",
+    tabs: { overview: "Überblick", users: "Konten" },
+    privacyNote:
+      "Hier stehen nur Konten und Summen. Fähigkeiten, Pläne, Lerneinheiten und Nachweise bleiben privat.",
+    overview: {
+      users: "Konten",
+      admins: "Admins",
+      twoFactorUsers: "Mit Zwei-Faktor-Anmeldung",
+      newUsersThisWeek: "Neu diese Woche",
+      activeUsersThisWeek: "Aktiv diese Woche",
+      peopleTitle: "Menschen",
+    },
+    system: {
+      title: "System",
+      version: "Version",
+      mail: "E-Mail",
+      mailOn: "eingerichtet",
+      mailOff: "nicht eingerichtet, daher ist Zurücksetzen per E-Mail aus",
+    },
+    users: {
+      search: "Name oder E-Mail suchen",
+      count: (shown: number, total: number) => {
+        const accounts = total === 1 ? "1 Konto" : `${total} Konten`;
+        return shown === total ? accounts : `${shown} von ${accounts}`;
+      },
+      empty: "Keine passenden Konten.",
+      name: "Name",
+      email: "E-Mail",
+      role: "Rolle",
+      twoFactor: "2FA",
+      joined: "Seit",
+      lastActive: "Zuletzt aktiv",
+      never: "nie",
+      you: "du",
+      actions: "Aktionen",
+      makeAdmin: "Zum Admin machen",
+      makeUser: "Admin-Rechte entziehen",
+      resetTwoFactor: "Zwei-Faktor-Anmeldung zurücksetzen",
+      sendRecovery: "E-Mail zum Zurücksetzen senden",
+      delete: "Konto löschen",
+      confirmMakeAdmin: (name: string) =>
+        `${name} Admin-Rechte geben? Admins können jedes Konto verwalten.`,
+      confirmMakeUser: (name: string) => `${name} die Admin-Rechte entziehen?`,
+      confirmResetTwoFactor: (name: string) =>
+        `Zwei-Faktor-Anmeldung für ${name} ausschalten? Tu das nur, wenn du sicher weißt, wer fragt.`,
+      confirmSendRecovery: (email: string) => `Einen Link zum Zurücksetzen an ${email} senden?`,
+      deleteTitle: "Konto löschen",
+      deleteLead:
+        "Damit wird das Konto mit allen Fähigkeiten, Plänen, Lerneinheiten und Nachweisen gelöscht. Das lässt sich nicht rückgängig machen.",
+      deleteConfirm: (email: string) => `Gib ${email} zur Bestätigung ein`,
+      roleChanged: "Rolle geändert. Das Konto muss sich neu anmelden.",
+      twoFactorReset: "Die Zwei-Faktor-Anmeldung ist für dieses Konto ausgeschaltet.",
+      recoverySent: "E-Mail zum Zurücksetzen gesendet.",
+      deleted: "Konto gelöscht.",
+      mailUnavailable: "E-Mail ist nicht eingerichtet, oder das Konto hat keine E-Mail-Adresse.",
+      mailFailed: "Der Mailserver hat die Nachricht nicht angenommen.",
+      notAllowed: "Du darfst dieses Konto nicht ändern.",
+    },
+  },
+
+  legal: {
+    footer: {
+      label: "Rechtliches",
+      privacy: "Datenschutz",
+      terms: "Nutzungsbedingungen",
+      cookies: "Cookie-Einstellungen",
+      imprint: "Impressum",
+      poweredBy: "Betrieben mit",
+    },
+    back: "Zurück zu llmon",
+    updated: "Stand: 26. November 2026",
+    imprint: {
+      title: "Impressum",
+      lead: "Wer llmon betreibt und wie du uns erreichst.",
+      operator: "Betreiber",
+      representative: "Vertreten durch",
+      contact: "Kontakt",
+      email: "E-Mail",
+      phone: "Telefon",
+      register: "Registereintrag",
+      vat: "USt-IdNr.",
+      missing:
+        "Die Angaben zum Betreiber dieser Installation fehlen. llmon befindet sich in einem geschlossenen Test und wird nicht öffentlich angeboten.",
+      aboutTitle: "Über diesen Dienst",
+      about:
+        "llmon ist ein quelloffener, persönlicher Lernplaner von yappai auf Basis von Yappio. Er ist in einem frühen Test: kostenlos und ohne zugesicherte Verfügbarkeit.",
+    },
+    privacy: {
+      title: "Datenschutz",
+      lead: "Hier steht klar, was llmon speichert, wo und warum.",
+      sections: [
+        {
+          title: "Wer verantwortlich ist",
+          body: [
+            "Verantwortlich für die Verarbeitung deiner Daten ist der im Impressum genannte Betreiber. Nutze die Kontaktdaten dort für jede Frage oder Anfrage zum Datenschutz.",
+          ],
+        },
+        {
+          title: "Was llmon speichert",
+          body: [
+            "Dein Konto: Vorname, E-Mail-Adresse und ein gehashtes Passwort.",
+            "Wenn du die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel deiner Authenticator-App verschlüsselt und deine Ersatzcodes nur als Fingerabdrücke. Wenn du ein Zurücksetzen anforderst: einen Fingerabdruck des Links, bis er benutzt wird oder nach 30 Minuten abläuft.",
+            "Deine Lerninhalte: Fähigkeiten, Projektanforderungen, Lernziele, Pläne, Lerneinheiten und Nachweise, die du hinzufügst.",
+            "Wir nutzen diese Daten nur, um dir llmon bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Es gibt keine Werbung, keine Analyse und kein Profiling.",
+          ],
+        },
+        {
+          title: "Wo die Daten liegen",
+          body: [
+            "Alles wird auf dem eigenen Server von yappai gespeichert. Anfragen erreichen ihn über Cloudflare, das die verschlüsselte Verbindung transportiert und dabei technische Verbindungsdaten wie deine IP-Adresse in unserem Auftrag verarbeitet.",
+            "Serverprotokolle mit technischen Verbindungsdaten werden kurz aufbewahrt, um den Dienst sicher und funktionsfähig zu halten (Art. 6 Abs. 1 lit. f DSGVO).",
+          ],
+        },
+        {
+          title: "Cookies und Speicher im Browser",
+          body: [
+            "llmon setzt keine Cookies und nutzt kein Tracking. Es nutzt den lokalen Speicher deines Browsers für deine Anmeldung, Sprache und Darstellung. Diese sind für die App notwendig.",
+          ],
+        },
+        {
+          title: "Wie lange Daten bleiben",
+          body: [
+            "Deine Daten bleiben, solange dein Konto besteht. Du kannst dein Konto mit allen Daten selbst unter „Konto“ löschen.",
+            "llmon ist in einem frühen Test. Daten können verloren gehen oder zurückgesetzt werden, wenn sich das Datenmodell ändert. Bewahre hier bitte nicht die einzige Kopie von etwas Wichtigem auf.",
+          ],
+        },
+        {
+          title: "E-Mail",
+          body: [
+            "llmon schreibt dir nur, wenn für deine Adresse ein Zurücksetzen des Passworts angefordert wird. Die Nachricht enthält nur den Link.",
+          ],
+        },
+        {
+          title: "Verwaltung",
+          body: [
+            "Die Admins des Betreibers sehen deinen Namen, deine E-Mail-Adresse, deine Rolle, ob die Zwei-Faktor-Anmeldung an ist, wann du beigetreten und zuletzt aktiv warst. Deine Fähigkeiten, Pläne, Lerneinheiten und Nachweise sehen sie nicht.",
+            "Auf deine Bitte können Admins deine Zwei-Faktor-Anmeldung ausschalten, dir eine E-Mail zum Zurücksetzen senden und dein Konto mit allen Daten löschen.",
+          ],
+        },
+        {
+          title: "Deine Rechte",
+          body: [
+            "Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung und Übertragung deiner Daten und kannst der Verarbeitung widersprechen. Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren.",
+          ],
+        },
+      ],
+    },
+    terms: {
+      title: "Nutzungsbedingungen",
+      lead: "Kurz gesagt: llmon ist ein kostenloser früher Test. Geh freundlich damit um und verlass dich bei nichts Wichtigem darauf.",
+      sections: [
+        {
+          title: "Der Dienst",
+          body: [
+            "llmon hilft dir, Projektanforderungen mit deiner Erfahrung zu vergleichen, Lerneinheiten in deiner Wochenzeit zu planen und Nachweise über das Gelernte zu behalten. Der im Impressum genannte Betreiber stellt ihn kostenlos bereit.",
+          ],
+        },
+        {
+          title: "Teststatus",
+          body: [
+            "llmon ist eine frühe Version. Funktionen können sich ändern oder wegfallen, der Dienst kann nicht erreichbar sein, und gespeicherte Daten können ohne Übernahme zurückgesetzt werden. Es besteht kein Anspruch auf Verfügbarkeit oder auf bestimmte Funktionen.",
+          ],
+        },
+        {
+          title: "Dein Konto",
+          body: [
+            "Du brauchst ein Konto mit gültiger E-Mail-Adresse und einem Passwort, das du für dich behältst. Unter „Konto“ kannst du die Zwei-Faktor-Anmeldung einschalten. Das Konto ist persönlich. Sag uns Bescheid, wenn du glaubst, dass jemand anderes es nutzt.",
+          ],
+        },
+        {
+          title: "Faire Nutzung",
+          body: [
+            "Nutze llmon für dein eigenes Lernen. Versuche nicht, auf Daten anderer zuzugreifen oder den Dienst zu überlasten oder anzugreifen. Wir können Konten sperren, die das tun.",
+          ],
+        },
+        {
+          title: "Deine Inhalte",
+          body: [
+            "Deine Fähigkeiten, Pläne und Nachweise bleiben deine. Wir verarbeiten sie nur, um llmon für dich zu betreiben, wie unter „Datenschutz“ beschrieben.",
+          ],
+        },
+        {
+          title: "Haftung",
+          body: [
+            "Wir haften unbeschränkt für Vorsatz und grobe Fahrlässigkeit sowie für Schäden an Leben, Körper oder Gesundheit. Im Übrigen ist die Haftung, weil der Dienst kostenlos und im Testbetrieb ist, so weit beschränkt, wie das Gesetz es erlaubt.",
+          ],
+        },
+        {
+          title: "Ende und Änderungen",
+          body: [
+            "Du kannst llmon jederzeit nicht mehr nutzen und dein Konto löschen. Wir können den Test beenden oder diese Bedingungen ändern; die aktuelle Fassung steht immer auf dieser Seite.",
+          ],
+        },
+      ],
+    },
+    storage: {
+      title: "Cookie-Einstellungen",
+      lead: "llmon setzt keine Cookies und nutzt kein Tracking. Es nutzt nur Speicher in deinem Browser.",
+      necessaryTitle: "Notwendig",
+      necessaryText:
+        "Deine Anmeldung, Sprache und Darstellung. Ohne sie funktioniert die App nicht.",
+      alwaysOn: "Immer an",
+      trackingTitle: "Statistik und Marketing",
+      trackingText: "Keine. Es gibt nichts auszuschalten.",
+      never: "Nicht genutzt",
+    },
+  },
+
+  shortcuts: {
+    title: "Tastenkürzel",
+    hint: "Drück jederzeit ?, um diese Liste zu sehen.",
+    groups: [
+      {
+        title: "Navigieren",
+        list: [
+          { combo: "1 – 4", label: "Übersicht, Fähigkeiten, Lernplan, Fortschritt" },
+          { combo: "D", label: "Hell / dunkel" },
+          { combo: "?", label: "Tastenkürzel" },
+          { combo: "Esc", label: "Dialog schließen" },
+        ],
+      },
+    ],
+  },
+
+  dateLocale: "de-DE",
+};

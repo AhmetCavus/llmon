@@ -1,0 +1,93 @@
+name: llmon
+
+services:
+  web:
+    container_name: llmon-web
+    build:
+      context: ..
+      dockerfile: docker/web.Dockerfile
+      target: runtime
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-http://192.168.178.131:4873/}
+        VITE_API_URL: ${LLMON_API_URL:-https://llmon-api.yappai.de}
+        VITE_PROJECT_GITHUB_URL: ${VITE_PROJECT_GITHUB_URL:-https://github.com/AhmetCavus/llmon}
+        VITE_LEGAL_NAME: ${VITE_LEGAL_NAME:-}
+        VITE_LEGAL_ADDRESS: ${VITE_LEGAL_ADDRESS:-}
+        VITE_LEGAL_REPRESENTATIVE: ${VITE_LEGAL_REPRESENTATIVE:-}
+        VITE_LEGAL_EMAIL: ${VITE_LEGAL_EMAIL:-}
+        VITE_LEGAL_PHONE: ${VITE_LEGAL_PHONE:-}
+        VITE_LEGAL_REGISTER: ${VITE_LEGAL_REGISTER:-}
+        VITE_LEGAL_VAT_ID: ${VITE_LEGAL_VAT_ID:-}
+    restart: unless-stopped
+    expose: ["80"]
+    networks: [dev-proxy]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1/health]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    labels:
+      traefik.enable: "false"
+
+  admin:
+    container_name: llmon-admin
+    build:
+      context: ..
+      dockerfile: docker/web.Dockerfile
+      target: admin
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-http://192.168.178.131:4873/}
+        VITE_API_URL: ${LLMON_API_URL:-https://llmon-api.yappai.de}
+    restart: unless-stopped
+    expose: ["80"]
+    networks: [dev-proxy]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1/health]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    labels:
+      traefik.enable: "false"
+
+  api:
+    container_name: llmon-api
+    build:
+      context: ..
+      dockerfile: docker/server.Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-http://192.168.178.131:4873/}
+    restart: unless-stopped
+    init: true
+    env_file:
+      - ../.env
+    environment:
+      NODE_ENV: production
+      PORT: "4200"
+      DB_ENGINE: mongodb
+      DBNAME: llmon
+      DB_URI: ${DB_URI_DOCKER:?Configure the server-side shared-mongo URI}
+      ALLOWED_ORIGINS: ${LLMON_WEB_URL:-https://llmon.yappai.de},${LLMON_ADMIN_URL:-https://llmon-admin.yappai.de}
+      # Password-reset links point at the web app.
+      LLMON_WEB_URL: ${LLMON_WEB_URL:-https://llmon.yappai.de}
+    expose: ["4200"]
+    networks: [dev-proxy]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:4200/yappio/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    labels:
+      traefik.enable: "false"
+
+networks:
+  dev-proxy:
+    external: true

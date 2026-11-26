@@ -1,0 +1,27 @@
+http:
+  routers:
+    llmon-web:
+      rule: "Host(`llmon.yappai.de`)"
+      entryPoints: [web]
+      service: llmon-web
+    llmon-admin:
+      rule: "Host(`llmon-admin.yappai.de`)"
+      entryPoints: [web]
+      service: llmon-admin
+    llmon-api:
+      rule: "Host(`llmon-api.yappai.de`)"
+      entryPoints: [web]
+      service: llmon-api
+  services:
+    llmon-web:
+      loadBalancer:
+        servers:
+          - url: http://llmon-web:80
+    llmon-admin:
+      loadBalancer:
+        servers:
+          - url: http://llmon-admin:80
+    llmon-api:
+      loadBalancer:
+        servers:
+          - url: http://llmon-api:4200

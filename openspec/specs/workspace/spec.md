@@ -1,0 +1,76 @@
+# workspace Specification
+
+## Purpose
+
+Defines llmon's public landing page and the signed-in workspace shell that hosts the Dashboard, Skills, Education Plan and Progress views, as shown in the design kit.
+
+## Requirements
+
+### Requirement: Landing page
+
+llmon SHALL show a public landing page with the product introduction, the three "How your plan comes together" steps, the animated product demos with reduced-motion stills, and entries to sign in or register.
+
+#### Scenario: Visitor opens llmon
+
+- **WHEN** a signed-out visitor opens the llmon address
+- **THEN** the landing page shows the introduction, the three steps, the demos and a way to open the workspace
+
+#### Scenario: Reduced motion
+
+- **WHEN** a visitor's system requests reduced motion
+- **THEN** the demos show still images and do not animate
+
+### Requirement: Workspace navigation
+
+The signed-in workspace SHALL offer Dashboard, Skills, Education Plan and Progress from a navigation rail, a menu on narrow screens and the keys 1 to 4. Each view SHALL have its own address. A view without data SHALL show an empty state that names the next step.
+
+#### Scenario: Navigate by key
+
+- **WHEN** a signed-in learner presses 3 outside a text field
+- **THEN** the Education Plan view opens and its address is shown in the browser
+
+#### Scenario: New learner
+
+- **WHEN** a learner without any data opens the Dashboard
+- **THEN** it shows an empty state that suggests adding a project brief or a profile
+
+#### Scenario: Signed-out access
+
+- **WHEN** a signed-out visitor opens a workspace view address
+- **THEN** llmon asks them to sign in and opens that view afterwards
+
+### Requirement: Theme
+
+llmon SHALL offer a light and a dark theme on the landing page and in the workspace and SHALL remember the learner's choice on that device. Lime SHALL mark primary actions, mint completed learning and amber suggestions that need review.
+
+#### Scenario: Switch theme
+
+- **WHEN** a learner switches to the light theme and reloads the page
+- **THEN** llmon opens in the light theme
+
+### Requirement: Language
+
+All interface text SHALL be available in English and German, and the learner SHALL be able to choose the language.
+
+#### Scenario: Choose German
+
+- **WHEN** a learner selects German
+- **THEN** the landing page, workspace and account pages show German text
+
+### Requirement: Keyboard shortcuts overview
+
+Pressing ? outside a text field SHALL open an overview of the available keyboard shortcuts, and Esc SHALL close open dialogs.
+
+#### Scenario: Open the overview
+
+- **WHEN** a learner presses ? in the workspace
+- **THEN** a dialog lists the shortcuts, and Esc closes it
+
+### Requirement: Legal footer
+
+The landing page and the workspace footer SHALL link to data privacy, terms and conditions, cookie settings and imprint. The imprint SHALL take the operator's details from configuration and SHALL state that details are missing until they are set.
+
+#### Scenario: Imprint without operator details
+
+- **WHEN** a visitor opens the imprint on an instance without operator details configured
+- **THEN** the imprint states that the operator details are missing

@@ -1,0 +1,177 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { LOCALES, isLocale } from "@llmon/shared";
+import { usePreferences } from "../lib/preferences";
+import { linkHandler, navigate, WORKSPACE_VIEWS, type WorkspaceView } from "../lib/router";
+import type { Session } from "../lib/session";
+import { isPlainShortcut, SHORTCUTS_EVENT } from "../lib/shortcuts";
+import { Wordmark } from "./BrandMark";
+import { Icon } from "./Icon";
+import { ProjectGitHubLink } from "./ProjectGitHubLink";
+import { ShortcutsDialog } from "./ShortcutsDialog";
+import { LegalLinks } from "./SiteFooter";
+
+function ThemeButton() {
+  const { copy, theme, toggleTheme } = usePreferences();
+  const label = theme === "dark" ? copy.common.themeToLight : copy.common.themeToDark;
+  return (
+    <button
+      type="button"
+      className="icon-btn"
+      onClick={toggleTheme}
+      aria-label={label}
+      title={label}
+    >
+      <Icon name={theme === "dark" ? "moon" : "sun"} />
+    </button>
+  );
+}
+
+function LanguageSelect() {
+  const { copy, locale, setLocale } = usePreferences();
+  return (
+    <label className="language">
+      <span className="sr">{copy.common.language}</span>
+      <select
+        value={locale}
+        onChange={(event) => isLocale(event.target.value) && setLocale(event.target.value)}
+        aria-label={copy.common.language}
+      >
+        {Object.entries(LOCALES).map(([key, value]) => (
+          <option key={key} value={key}>
+            {value.languageName}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * The signed-in workspace: navigation rail (a drawer on narrow screens), keys 1–4 for the
+ * four views, D for the theme and ? for the shortcut overview, as in the design kit.
+ */
+export function Shell({
+  session,
+  path,
+  children,
+}: {
+  session: Session;
+  path: string;
+  children: ReactNode;
+}) {
+  const { copy, toggleTheme } = usePreferences();
+  const [drawer, setDrawer] = useState(false);
+  const [shortcuts, setShortcuts] = useState(false);
+
+  useEffect(() => setDrawer(false), [path]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!isPlainShortcut(event)) {
+        return;
+      }
+      const index = Number(event.key) - 1;
+      const view = WORKSPACE_VIEWS[index];
+      if (view && /^[1-4]$/.test(event.key)) {
+        event.preventDefault();
+        navigate(`/${view}`);
+      } else if (event.key === "?") {
+        event.preventDefault();
+        setShortcuts(true);
+      } else if (event.key.toLowerCase() === "d") {
+        event.preventDefault();
+        toggleTheme();
+      }
+    };
+    const openShortcuts = () => setShortcuts(true);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener(SHORTCUTS_EVENT, openShortcuts);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(SHORTCUTS_EVENT, openShortcuts);
+    };
+  }, [toggleTheme]);
+
+  const navLink = (view: WorkspaceView, index: number) => {
+    const href = `/${view}`;
+    const active = path === href;
+    return (
+      <a
+        key={view}
+        href={href}
+        onClick={linkHandler(href)}
+        className={active ? "active" : undefined}
+        aria-current={active ? "page" : undefined}
+      >
+        <Icon name={view} />
+        {copy.nav[view]}
+        <small className="kbd-key">{index + 1}</small>
+      </a>
+    );
+  };
+
+  return (
+    <div className={`app ${drawer ? "drawer" : ""}`}>
+      <a className="skip" href="#main">
+        {copy.common.skipToContent}
+      </a>
+      <aside className="rail">
+        <Wordmark href="/dashboard" onClick={linkHandler("/dashboard")} />
+        <nav aria-label={copy.nav.label}>{WORKSPACE_VIEWS.map(navLink)}</nav>
+        <div className="rail-foot">
+          <a
+            className={`project-link ${path === "/account" ? "active" : ""}`}
+            href="/account"
+            onClick={linkHandler("/account")}
+            aria-current={path === "/account" ? "page" : undefined}
+          >
+            <Icon name="user" size={16} />
+            <span>{session.name || copy.nav.account}</span>
+          </a>
+          <div className="tools">
+            <ThemeButton />
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setShortcuts(true)}
+              title={copy.common.shortcuts}
+              aria-label={copy.common.shortcuts}
+            >
+              <Icon name="keyboard" />
+            </button>
+            <ProjectGitHubLink variant="icon-btn" />
+            <LanguageSelect />
+          </div>
+          <LegalLinks />
+        </div>
+      </aside>
+      {drawer && (
+        <button
+          type="button"
+          className="overlay-drawer"
+          onClick={() => setDrawer(false)}
+          aria-label={copy.nav.closeMenu}
+        />
+      )}
+      <div>
+        <div className="mobilebar">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setDrawer(!drawer)}
+            aria-label={drawer ? copy.nav.closeMenu : copy.nav.openMenu}
+            aria-expanded={drawer}
+          >
+            <Icon name="menu" />
+          </button>
+          <Wordmark href="/dashboard" onClick={linkHandler("/dashboard")} />
+          <ThemeButton />
+        </div>
+        <main className="appbody" id="main" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+      {shortcuts && <ShortcutsDialog onClose={() => setShortcuts(false)} />}
+    </div>
+  );
+}

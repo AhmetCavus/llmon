@@ -1,1 +1,89 @@
 # llmon
+
+> **Status: Foundation.** Accounts, the workspace shell, the admin site and hosting are in place. The learning features (skill review, education plan, progress, assma/ellma handoffs) arrive in their own changes. Expect breaking changes and data model changes without migration.
+
+**llmon** is an open-source personal learning planner. It turns the skills in a project brief into a learning plan that fits your week: compare a project's requirements with your experience, choose what to learn, schedule practice and keep the evidence. It belongs to the yappai app family with [ellma](https://ellma.yappai.de) (personal goals) and [assma](https://assma.yappai.de) (project acquisition), and is built on the same Yappio foundation.
+
+## Product documents
+
+The product's source of truth is [`docs/`](docs/README.md):
+
+- [`docs/llmon-Concept.md`](docs/llmon-Concept.md): product and platform direction.
+- [`docs/llmon-Spec.md`](docs/llmon-Spec.md): the draft specification.
+- [`docs/prototype/`](docs/prototype/index.html) and [`docs/llmon-prototype.html`](docs/llmon-prototype.html): the interactive design kit the app's look follows.
+- [`docs/screens/`](docs/screens) and `docs/llmon-UX-designs.pdf`: the screen designs.
+
+Implementation work is planned as OpenSpec changes under [`openspec/`](openspec).
+
+## What it does today
+
+| Area           | Features                                                                                                                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Landing**    | Introduction, the three steps of a plan, the animated product demos (stills with reduced motion), GitHub link, light/dark.                                                                                                     |
+| **Workspace**  | Dashboard, Skills, Education Plan and Progress in a navigation rail (a menu on phones), keys `1`–`4`, `D` for the theme, `?` for shortcuts, English and German. Each view shows its empty state until its feature lands.       |
+| **Accounts**   | Registration, sign-in through llmon's own endpoint with attempt limits, password change (signs other devices out), two-factor sign-in with backup codes, password reset by email, and deleting your own account with all data. |
+| **Admin site** | A separate site for admins and root: totals and accounts, never learning content. Grant or remove admin rights, switch off two-factor sign-in, send a reset email, delete an account.                                          |
+| **Legal**      | Data privacy, terms, cookie settings and imprint on every page; operator details come from configuration.                                                                                                                      |
+
+## Built on Yappio
+
+**Yappio** is yappai's backend framework for Node.js: accounts with hashed passwords and JWT sessions, collections on MongoDB, platform metadata, health and admin access. llmon adds its own routes under `/api/llmon` and closes Yappio's generic API to everyone but administrators, so learners only ever reach their own records. Every llmon record carries the `ownerId` of its account.
+
+### Package access
+
+Yappio (`yappio@1.3.1`, `yappio-client@1.0.1`) is **not on the public npm registry**. It is distributed through yappai's private Verdaccio registry. To install llmon you need access to that registry (set `NPM_REGISTRY` in `.env`, see `.env.example`). Without it, `npm install` cannot resolve the two Yappio packages. Everything else comes from the public npm registry.
+
+## Stack
+
+- **Server** (`server/`): Express via Yappio, Mongoose collections on `shared-mongo` / database `llmon` (today only `LlmonAccountSecurity`).
+- **Web** (`web/`): React 18 + Vite, no router or UI framework. The styles are the design kit's (`web/src/styles/kit-*.css`) plus `app.css`.
+- **Admin** (`admin/`): a second small React + Vite app on its own host.
+- **Shared** (`shared/`): zod contracts, English and German copy, and the typed `LlmonApi` client.
+
+## Develop
+
+Requirements: Node.js 22 or newer, access to the Yappio registry, and a MongoDB (the yappai host uses `shared-mongo`).
+
+```bash
+npm install --registry <your Yappio registry>   # e.g. the NPM_REGISTRY value in .env.example
+cp .env.example .env                             # or: npm run setup:environment (yappai host)
+npm run dev                                      # API :4200 + web :5184 + admin :5185
+```
+
+Set at least `DB_URI`, `JWT_SECRET` (32+ characters), `INITIAL_ADMIN_USER` and `INITIAL_ADMIN_PASS` in `.env`. `ALLOWED_ORIGINS` must include the web and admin dev origins. Optional settings:
+
+| Setting                   | Effect                                                                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_PROJECT_GITHUB_URL` | The repository behind the GitHub link (https), by default https://github.com/AhmetCavus/llmon. Empty: the link says it is coming. |
+| `MAIL_*`                  | SMTP over TLS for password-reset emails. While empty, the recovery page says reset is off.                                        |
+| `VITE_LEGAL_*`            | Operator details for the imprint. While empty, the imprint says they are missing.                                                 |
+
+The first administrator is created by Yappio at first start. Sign in to the admin site with the name `admin` and `INITIAL_ADMIN_PASS`.
+
+## Verify
+
+```bash
+npm run check && npm test && npm run build
+npm run test:database          # isolated llmon_test_* database on shared-mongo, dropped afterwards
+npm run verify:infrastructure  # compose, routes, Yoster manifest discovery
+```
+
+## Host with Yoster
+
+llmon runs like ellma and assma: three containers (`llmon-web`, `llmon-admin`, `llmon-api`) on the external `dev-proxy` network, the shared `shared-mongo`, and Traefik routes from `infra/traefik/dynamic/`. Yoster discovers the app through `yappai.host.yaml`.
+
+1. `npm run setup:environment`: creates the `llmon` DB user on shared-mongo, writes `.env` (mode 0600) with generated secrets and installs `infra/traefik/dynamic/llmon.yml`.
+2. Point DNS / the Cloudflare tunnel at `llmon.yappai.de`, `llmon-admin.yappai.de` and `llmon-api.yappai.de`.
+3. Optionally set `MAIL_*` and `VITE_LEGAL_*` in `.env`.
+4. `npm run verify:infrastructure`, then start **llmon** from Yoster (or `docker compose --env-file .env -f docker/docker-compose.yml up -d --build`).
+
+## Notes
+
+- Open registration is enabled. Sign-in, code and reset attempts are limited in the API (in memory); registration is not, so add rate limiting at Traefik before going public.
+- The legal texts describe what llmon does today. Have them reviewed before opening llmon to the public, and update them when a feature stores something new.
+
+## Licence
+
+llmon is free software under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`), the same licence as assma. You may use, study, change and share it. If you change llmon and let others use it over a network, you must offer them the source code of your changed version under the same licence.
+
+Bundled third-party parts keep their own licences, among them the Inter font (SIL Open Font License, `web/public/licenses/Inter.txt`). Yappio is not part of this repository and is not covered by this licence; [NOTICE](NOTICE) grants the additional permission to combine llmon with it.
