@@ -1,0 +1,48 @@
+/** Line icons from the llmon design kit (docs/prototype), drawn on a 24px grid. */
+const GLYPHS = {
+  dashboard:
+    '<rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/>',
+  skills: '<path d="m12 3 10 5-10 5L2 8zm-9 9 9 5 9-5m-18 5 9 5 9-5"/>',
+  education: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+  progress: '<path d="M4 3v17h17M8 16v-5m5 5V6m5 10v-7"/>',
+  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  moon: '<path d="M20.4 14.2A8.5 8.5 0 0 1 9.8 3.6 8.7 8.7 0 1 0 20.4 14.2Z"/>',
+  keyboard:
+    '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h.1m4 0h.1m4 0h.1m3 0h.1M7 14h10"/>',
+  github:
+    '<path fill="currentColor" stroke="none" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.53v-2.07c-3.1.68-3.75-1.32-3.75-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.7 1.14 1.7 1.14.99 1.69 2.59 1.2 3.22.92.1-.72.39-1.21.71-1.49-2.48-.28-5.08-1.24-5.08-5.5 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.41.1-2.94 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.56 0c2.12-1.44 3.05-1.14 3.05-1.14.6 1.53.22 2.66.11 2.94.72.78 1.15 1.78 1.15 3 0 4.27-2.61 5.22-5.1 5.5.4.34.76 1.02.76 2.07V22c0 .3.2.64.76.53A11.1 11.1 0 0 0 12 .9z"/>',
+  plus: '<path d="M12 4v16M4 12h16"/>',
+  close: '<path d="m6 6 12 12m0-12L6 18"/>',
+  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  next: '<path d="m9 5 7 7-7 7"/>',
+  back: '<path d="m15 5-7 7 7 7"/>',
+  check: '<path d="m4 12 5 5L20 6"/>',
+  play: '<path d="m7 4 12 8-12 8z"/>',
+  pause: '<path d="M8 5v14m8-14v14"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  logout: '<path d="M15 17l5-5-5-5M20 12H9M12 20H5V4h7"/>',
+  shield: '<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6Z"/><path d="m9 12 2 2 4-4"/>',
+} as const;
+
+export type IconName = keyof typeof GLYPHS;
+
+export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+  return (
+    <svg
+      className="ic"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      style={{ ["--icon-size" as string]: `${size}px` }}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.65}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      // Constant markup from the design kit above; nothing user-provided reaches it.
+      dangerouslySetInnerHTML={{ __html: GLYPHS[name] }}
+    />
+  );
+}

@@ -1,0 +1,30 @@
+.llm-landing .llm-landing-icon{display:inline-block;vertical-align:middle;flex:none}
+.llm-landing .hero{padding-top:clamp(3.9rem,7vw,6.2rem);padding-bottom:clamp(5.1rem,8vw,7.6rem)}
+.llm-landing .hero h1{margin:1.05rem 0 1.12rem}
+.llm-landing .hero .lead{max-width:30rem}
+.llm-landing .llm-stage-card{display:block;overflow:hidden;padding:1.3rem 1.35rem 1.1rem}
+.llm-stage-head{display:flex;align-items:center;gap:1.05rem;margin:0 0 1rem}
+.llm-stage-mark{display:grid;place-items:center;width:66px;height:66px;flex:none}
+.llm-stage-mark img{width:62px;height:62px;object-fit:contain}
+.llm-stage-head h2{margin:.4rem 0 .18rem}
+.llm-stage-head .meta{font-size:.82rem}
+.llm-stage-media{border-radius:11px;overflow:hidden;border:1px solid var(--line);background:#191b15}
+.llm-stage-media img{display:block;width:100%;height:auto;aspect-ratio:740/260}
+.llm-landing .llm-dialogue{min-height:unset;padding:1rem 1.13rem;align-items:center}
+.llm-dialogue .reply{margin:.28rem 0 .4rem;font-size:.94rem}
+.llm-dialogue .orb img{object-fit:contain}
+.llm-text-action{display:inline-flex;align-items:center;gap:.28rem;color:var(--accent);font-size:.78rem;font-weight:630}
+.llm-text-action:hover{text-decoration:underline}
+.llm-demo-controls{margin-top:.78rem;display:flex;align-items:center;justify-content:space-between;gap:.25rem}
+.llm-landing .llm-play{min-width:31px;min-height:31px;padding:.32rem;border:1px solid var(--line)}
+.llm-landing .llm-demo-controls .chip{padding:.3rem .73rem;min-height:30px}
+.llm-landing .phase-fruit img{width:55px;height:55px;object-fit:contain}
+.llm-landing .llm-fruit-0 img{filter:saturate(.5);opacity:.67}
+.llm-landing .llm-fruit-1 img{filter:saturate(.8);opacity:.85}
+.llm-landing .llm-head-link{border-color:transparent;color:var(--sub)}
+.llm-landing .how:focus{outline:none}
+.llm-landing .site-head .tools{flex-wrap:nowrap}
+@media(max-width:680px){.llm-landing .hero{padding-top:3.5rem;padding-bottom:4.6rem}.llm-landing .hero h1{margin:.75rem 0}.llm-landing .llm-stage-card{padding:1rem}.llm-stage-head{gap:.7rem}.llm-stage-mark{width:52px;height:55px}.llm-stage-mark img{width:50px;height:50px}.llm-landing .llm-head-link{display:none}.llm-landing .llm-demo-controls .chip{font-size:.75rem;padding:.25rem .55rem}.llm-landing .how .phases li{padding-block:.2rem}.llm-landing .llm-dialogue{padding:.9rem}}
+
+.llmon-foundation{color:var(--sub);font-size:.83rem;margin-top:1rem}.llmon-github{display:inline-flex;align-items:center;gap:.4rem}.llmon-github .ic{flex:none}
+@media(max-width:680px){.site-head .llmon-github span{display:none}.site-head .llmon-github{padding:.42rem;min-width:33px}.llm-landing .site-head .tools{gap:.2rem}}

@@ -1,0 +1,11 @@
+node_modules
+dist
+package-lock.json
+test-results
+playwright-report
+openspec/
+.claude/
+.agents/
+.github/
+docs/
+web/src/styles/kit-*.css

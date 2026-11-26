@@ -1,0 +1,55 @@
+id: llmon
+name: llmon
+slug: llmon
+type: app
+category: hosted-app
+description: Persönlicher Lernplaner, der Projektanforderungen in einen Lernplan für die Woche übersetzt
+composeFile: docker/docker-compose.yml
+composeEnvFile: .env
+publicUrl: https://llmon.yappai.de
+services:
+  - name: web
+    containerName: llmon-web
+    port: 80
+    healthUrl: http://llmon-web/health
+  - name: admin
+    containerName: llmon-admin
+    port: 80
+    healthUrl: http://llmon-admin/health
+  - name: api
+    containerName: llmon-api
+    port: 4200
+    healthUrl: http://llmon-api:4200/yappio/health
+healthChecks:
+  - label: Web
+    type: container
+    containerName: llmon-web
+  - label: Administration
+    type: container
+    containerName: llmon-admin
+  - label: API
+    type: http
+    url: http://llmon-api:4200/yappio/health
+    expectedStatus: 200
+actions:
+  start: true
+  stop: true
+  restart: true
+  logs: true
+  delete: false
+yappio:
+  enabled: true
+  serverUrl: https://llmon-api.yappai.de
+  managementUrl: http://llmon-api:4200
+  admin:
+    enabled: true
+    mode: shared-admin
+  auth:
+    enabled: true
+    rootAccessSupported: true
+    rootResetSupported: false
+database:
+  type: mongodb
+  name: llmon
+  connectionRef: shared-mongo
+tags: [llmon, learning, skills, yappio]
