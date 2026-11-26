@@ -52,11 +52,11 @@ npm run dev                                      # API :4200 + web :5184 + admin
 
 Set at least `DB_URI`, `JWT_SECRET` (32+ characters), `INITIAL_ADMIN_USER` and `INITIAL_ADMIN_PASS` in `.env`. `ALLOWED_ORIGINS` must include the web and admin dev origins. Optional settings:
 
-| Setting                   | Effect                                                                                         |
-| ------------------------- | ---------------------------------------------------------------------------------------------- |
-| `VITE_PROJECT_GITHUB_URL` | The public repository behind the GitHub link (https). While empty, the link says it is coming. |
-| `MAIL_*`                  | SMTP over TLS for password-reset emails. While empty, the recovery page says reset is off.     |
-| `VITE_LEGAL_*`            | Operator details for the imprint. While empty, the imprint says they are missing.              |
+| Setting                   | Effect                                                                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_PROJECT_GITHUB_URL` | The repository behind the GitHub link (https), by default https://github.com/AhmetCavus/llmon. Empty: the link says it is coming. |
+| `MAIL_*`                  | SMTP over TLS for password-reset emails. While empty, the recovery page says reset is off.                                        |
+| `VITE_LEGAL_*`            | Operator details for the imprint. While empty, the imprint says they are missing.                                                 |
 
 The first administrator is created by Yappio at first start. Sign in to the admin site with the name `admin` and `INITIAL_ADMIN_PASS`.
 
@@ -74,11 +74,16 @@ llmon runs like ellma and assma: three containers (`llmon-web`, `llmon-admin`, `
 
 1. `npm run setup:environment`: creates the `llmon` DB user on shared-mongo, writes `.env` (mode 0600) with generated secrets and installs `infra/traefik/dynamic/llmon.yml`.
 2. Point DNS / the Cloudflare tunnel at `llmon.yappai.de`, `llmon-admin.yappai.de` and `llmon-api.yappai.de`.
-3. Optionally set `MAIL_*`, `VITE_LEGAL_*` and `VITE_PROJECT_GITHUB_URL` in `.env`.
+3. Optionally set `MAIL_*` and `VITE_LEGAL_*` in `.env`.
 4. `npm run verify:infrastructure`, then start **llmon** from Yoster (or `docker compose --env-file .env -f docker/docker-compose.yml up -d --build`).
 
 ## Notes
 
 - Open registration is enabled. Sign-in, code and reset attempts are limited in the API (in memory); registration is not, so add rate limiting at Traefik before going public.
 - The legal texts describe what llmon does today. Have them reviewed before opening llmon to the public, and update them when a feature stores something new.
-- **Licence:** not chosen yet. It must be selected and added as `LICENSE` before the repository is published.
+
+## Licence
+
+llmon is free software under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`), the same licence as assma. You may use, study, change and share it. If you change llmon and let others use it over a network, you must offer them the source code of your changed version under the same licence.
+
+Bundled third-party parts keep their own licences, among them the Inter font (SIL Open Font License, `web/public/licenses/Inter.txt`). Yappio is not part of this repository and is not covered by this licence; [NOTICE](NOTICE) grants the additional permission to combine llmon with it.
