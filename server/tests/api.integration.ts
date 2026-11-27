@@ -1400,6 +1400,65 @@ test("resources: listed per learner and removable; deleting a skill removes its 
   );
 });
 
+test("skills in bulk: status for several, removal with plans, foreign ids change nothing", async () => {
+  const token = await account("bulkuser");
+  const other = await account("bulkother");
+  const kotlin = await learningSkill(token, "Kotlin", "needs_review");
+  const swift = await learningSkill(token, "Swift", "needs_review");
+  await learningSkill(token, "Go");
+  const foreign = await learningSkill(other, "Rust");
+  const statuses = async () =>
+    Object.fromEntries(
+      (
+        (await call("GET", api("/skills"), token)).json.data as { name: string; status: string }[]
+      ).map((skill) => [skill.name, skill.status]),
+    );
+
+  const set = await call("POST", api("/skills/bulk/status"), token, {
+    ids: [kotlin, swift, kotlin],
+    status: "learning",
+  });
+  assert.equal(set.status, 200, JSON.stringify(set.json));
+  assert.deepEqual(set.json.data.ids, [kotlin, swift], "ids kept once");
+  assert.deepEqual(await statuses(), { Go: "learning", Kotlin: "learning", Swift: "learning" });
+
+  for (const body of [
+    { ids: [kotlin, foreign], status: "deferred" },
+    { ids: [kotlin, "000000000000000000000000"], status: "deferred" },
+  ]) {
+    assert.equal((await call("POST", api("/skills/bulk/status"), token, body)).status, 404);
+  }
+  assert.equal((await statuses()).Kotlin, "learning", "a refused selection changes nothing");
+  for (const body of [{ ids: [], status: "learning" }, { ids: [kotlin], status: "done" }, {}]) {
+    assert.equal((await call("POST", api("/skills/bulk/status"), token, body)).status, 400);
+  }
+
+  const { today, week } = thisWeek();
+  const planned = await call("POST", api("/sessions"), token, {
+    today,
+    skillId: kotlin,
+    title: "Coroutines",
+    date: week[0],
+    start: "18:00",
+    minutes: 60,
+  });
+  assert.equal(planned.status, 200, JSON.stringify(planned.json));
+  assert.equal(
+    (await call("POST", api("/skills/bulk/delete"), token, { ids: [foreign] })).status,
+    404,
+  );
+  assert.equal(
+    (await call("POST", api("/skills/bulk/delete"), other, { ids: [kotlin] })).status,
+    404,
+  );
+  const removed = await call("POST", api("/skills/bulk/delete"), token, { ids: [kotlin, swift] });
+  assert.equal(removed.status, 200, JSON.stringify(removed.json));
+  assert.deepEqual(await statuses(), { Go: "learning" });
+  const ownerId = (await call("GET", api("/account"), token)).json.data.id;
+  assert.equal(await ownedCount("LlmonSession", { ownerId, skillId: kotlin }), 0);
+  assert.equal((await call("GET", api("/skills"), other)).json.data.length, 1, "Rust stays");
+});
+
 test("plans: model preview, template fallback, full week and apply checks", async () => {
   const token = await account("bea");
   stub.handlers.extraction = () => EXTRACTED;

@@ -8,6 +8,7 @@ import { CvImportDialog } from "../components/learn/CvImportDialog";
 import { ExperienceDialog } from "../components/learn/ExperienceDialog";
 import { experienceTitle, period, sourceLabel, StatusTag } from "../components/learn/parts";
 import { SkillDialog } from "../components/learn/SkillDialog";
+import { SkillSelectionBar } from "../components/learn/SkillSelectionBar";
 import { useLearning } from "../lib/learning";
 import { usePreferences } from "../lib/preferences";
 import { navigate, useRoute } from "../lib/router";
@@ -25,6 +26,7 @@ const FILTERS: SkillFilter[] = ["all", "learning", "needs_review", "established"
  * The Skills page from the design kit: filters, the skill register, the review line, and
  * below it the learner's briefs and experience. `?skill=<id>` opens a skill's dialog, so the
  * Dashboard and the rail's goals lead straight to a skill; `?add=skill` opens "Add skill".
+ * Checkboxes select shown skills to set their learning status or remove them together.
  */
 export function SkillsPage() {
   const { copy, locale } = usePreferences();
@@ -36,6 +38,21 @@ export function SkillsPage() {
   const counts = skillStatusCounts(skills);
   const shown = filterSkills(skills, filter, locale);
   const firstReview = filterSkills(skills, "needs_review", locale)[0];
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  // Only shown skills stay selected, so a filter change or a removal never acts on hidden ones.
+  const chosen = shown.filter((skill) => selected.has(skill.id)).map((skill) => skill.id);
+  const allChosen = shown.length > 0 && chosen.length === shown.length;
+  const toggle = (id: string) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) {
+        next.add(id);
+      }
+      return next;
+    });
+  const toggleAll = () =>
+    setSelected(allChosen ? new Set() : new Set(shown.map((skill) => skill.id)));
+  const clearSelection = () => setSelected(new Set());
 
   // Opening a skill from a link: show its dialog once the skills are loaded.
   // `?add=skill` opens the add dialog, as the rail's "Add skill" does.
@@ -104,7 +121,10 @@ export function SkillsPage() {
                 type="button"
                 className="chip"
                 aria-pressed={filter === entry}
-                onClick={() => setFilter(entry)}
+                onClick={() => {
+                  setFilter(entry);
+                  clearSelection();
+                }}
               >
                 {text.filters[entry]}
               </button>
@@ -115,6 +135,7 @@ export function SkillsPage() {
               <h2 id="skill-profile">{text.tableTitle}</h2>
               <span className="meta">{text.count(skills.length)}</span>
             </div>
+            {chosen.length > 0 && <SkillSelectionBar ids={chosen} onClear={clearSelection} />}
             {shown.length === 0 ? (
               <p className="empty">{text.filterEmpty}</p>
             ) : (
@@ -122,7 +143,22 @@ export function SkillsPage() {
                 <table className="register edu-register">
                   <thead>
                     <tr>
-                      <th scope="col">{text.columns.skill}</th>
+                      <th scope="col">
+                        <span className="skill-pick">
+                          <input
+                            type="checkbox"
+                            checked={allChosen}
+                            ref={(box) => {
+                              if (box) {
+                                box.indeterminate = chosen.length > 0 && !allChosen;
+                              }
+                            }}
+                            onChange={toggleAll}
+                            aria-label={text.selection.selectAll}
+                          />
+                          {text.columns.skill}
+                        </span>
+                      </th>
                       <th scope="col">{text.columns.level}</th>
                       <th scope="col">{text.columns.target}</th>
                       <th scope="col">{text.columns.status}</th>
@@ -133,16 +169,26 @@ export function SkillsPage() {
                   </thead>
                   <tbody>
                     {shown.map((skill) => (
-                      <tr key={skill.id}>
+                      <tr key={skill.id} className={selected.has(skill.id) ? "is-picked" : ""}>
                         <td>
-                          <button
-                            type="button"
-                            className="tabletitle"
-                            onClick={() => setOpen({ kind: "skill", id: skill.id })}
-                          >
-                            {skill.name}
-                          </button>
-                          <small>{sourceLabel(copy, skill, briefs)}</small>
+                          <span className="skill-pick">
+                            <input
+                              type="checkbox"
+                              checked={selected.has(skill.id)}
+                              onChange={() => toggle(skill.id)}
+                              aria-label={text.selection.select(skill.name)}
+                            />
+                            <span>
+                              <button
+                                type="button"
+                                className="tabletitle"
+                                onClick={() => setOpen({ kind: "skill", id: skill.id })}
+                              >
+                                {skill.name}
+                              </button>
+                              <small>{sourceLabel(copy, skill, briefs)}</small>
+                            </span>
+                          </span>
                         </td>
                         <td>
                           {text.levels[skill.level]}

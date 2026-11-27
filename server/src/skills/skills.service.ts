@@ -2,6 +2,8 @@ import {
   cleanAliases,
   filterSkills,
   SKILL_LIMITS,
+  skillBulkDeleteSchema,
+  skillBulkStatusSchema,
   skillInputSchema,
   skillKeys,
   type Skill,
@@ -99,6 +101,13 @@ export async function update(account: Account, id: string, input: unknown): Prom
   return updated;
 }
 
+/** The records that hang off a removed skill: brief citations, sessions and resources. */
+async function removeDependents(account: Account, id: string): Promise<void> {
+  await removeCitations(account.id, id);
+  await sessions.removeForSkill(account.id, id);
+  await resources.removeForSkill(account.id, id);
+}
+
 /**
  * Removes a skill with its sessions and resources; the experience entries it cited stay.
  */
@@ -106,9 +115,39 @@ export async function remove(account: Account, id: string): Promise<{ id: string
   if (!(await repository.remove(account.id, id))) {
     throw notFound();
   }
-  await removeCitations(account.id, id);
-  await sessions.removeForSkill(account.id, id);
-  await resources.removeForSkill(account.id, id);
+  await removeDependents(account, id);
   await touchProfile(account.id);
   return { id };
+}
+
+/**
+ * The selected ids, refused as a whole when one is not a skill of the learner, so a stale
+ * or foreign selection changes nothing.
+ */
+async function selected(account: Account, ids: readonly string[]): Promise<string[]> {
+  const owned = await repository.ownedIds(account.id, ids);
+  if (ids.some((id) => !owned.has(id))) {
+    throw notFound();
+  }
+  return [...ids];
+}
+
+/** Removes several skills, each with its sessions, resources and brief citations. */
+export async function removeMany(account: Account, input: unknown): Promise<{ ids: string[] }> {
+  const ids = await selected(account, skillBulkDeleteSchema.parse(input).ids);
+  await repository.removeMany(account.id, ids);
+  for (const id of ids) {
+    await removeDependents(account, id);
+  }
+  await touchProfile(account.id);
+  return { ids };
+}
+
+/** Sets the learning status of several skills; their other fields stay. */
+export async function setStatus(account: Account, input: unknown): Promise<{ ids: string[] }> {
+  const fields = skillBulkStatusSchema.parse(input);
+  const ids = await selected(account, fields.ids);
+  await repository.setStatus(account.id, ids, fields.status);
+  await touchProfile(account.id);
+  return { ids };
 }

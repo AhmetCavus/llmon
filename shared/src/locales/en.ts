@@ -235,6 +235,21 @@ export const en = {
     goal: (target: string) => `Goal: ${target}`,
     review: "Review",
     edit: "Edit",
+    selection: {
+      selectAll: "Select all shown skills",
+      select: (name: string) => `Select ${name}`,
+      count: (count: number) => (count === 1 ? "1 skill selected" : `${count} skills selected`),
+      status: "Learning status",
+      statusPlaceholder: "Set learning status…",
+      apply: "Apply",
+      remove: "Remove",
+      clear: "Clear selection",
+      removeConfirm: (count: number) =>
+        `Remove ${count === 1 ? "1 skill" : `${count} skills`} from your profile? Their sessions and resources are removed too; your experience entries stay.`,
+      removed: (count: number) => (count === 1 ? "1 skill removed." : `${count} skills removed.`),
+      updated: (count: number, status: string) =>
+        count === 1 ? `1 skill set to ${status}.` : `${count} skills set to ${status}.`,
+    },
     filterEmpty: "No skills under this filter.",
     reviewLine: (count: number) =>
       count === 1 ? "1 skill needs your review" : `${count} skills need your review`,

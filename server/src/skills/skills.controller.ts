@@ -15,3 +15,7 @@ export const update = async (request: Request, response: Response) =>
   reply(response, service.update(accountOf(response), skillId(request), request.body));
 export const remove = async (request: Request, response: Response) =>
   reply(response, service.remove(accountOf(response), skillId(request)));
+export const removeMany = async (request: Request, response: Response) =>
+  reply(response, service.removeMany(accountOf(response), request.body));
+export const setStatus = async (request: Request, response: Response) =>
+  reply(response, service.setStatus(accountOf(response), request.body));

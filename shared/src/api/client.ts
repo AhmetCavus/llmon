@@ -43,7 +43,13 @@ import {
   type SessionCreate,
   type SessionUpdate,
 } from "../plans.js";
-import { skillSchema, type SkillInput } from "../skills.js";
+import {
+  skillBulkResultSchema,
+  skillSchema,
+  type SkillBulkDelete,
+  type SkillBulkStatus,
+  type SkillInput,
+} from "../skills.js";
 
 export const API_PREFIX = "/api/llmon";
 
@@ -190,6 +196,14 @@ export class LlmonApi {
 
   deleteSkill(id: string) {
     return this.call("delete", `/skills/${id}`, removedSchema);
+  }
+
+  deleteSkills(input: SkillBulkDelete) {
+    return this.call("post", "/skills/bulk/delete", skillBulkResultSchema, input);
+  }
+
+  setSkillStatus(input: SkillBulkStatus) {
+    return this.call("post", "/skills/bulk/status", skillBulkResultSchema, input);
   }
 
   briefs() {

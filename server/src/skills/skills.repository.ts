@@ -88,6 +88,30 @@ export async function remove(ownerId: string, id: string): Promise<boolean> {
   return result.deletedCount > 0;
 }
 
+/** Which of these ids are skills of the learner. */
+export async function ownedIds(ownerId: string, ids: readonly string[]): Promise<Set<string>> {
+  const records = await SkillModel.model
+    .find({ ownerId, _id: { $in: ids } }, { _id: 1 })
+    .lean<{ _id: unknown }[]>();
+  return new Set(records.map((record) => String(record._id)));
+}
+
+export async function setStatus(
+  ownerId: string,
+  ids: readonly string[],
+  status: Skill["status"],
+): Promise<void> {
+  await SkillModel.model.updateMany(
+    { ownerId, _id: { $in: ids } },
+    { $set: { status, updatedAt: new Date() } },
+    { runValidators: true },
+  );
+}
+
+export async function removeMany(ownerId: string, ids: readonly string[]): Promise<void> {
+  await SkillModel.model.deleteMany({ ownerId, _id: { $in: ids } });
+}
+
 /** Removes a deleted experience entry from the evidence of every skill that cited it. */
 export async function removeExperience(ownerId: string, experienceId: string): Promise<void> {
   await SkillModel.model.updateMany(

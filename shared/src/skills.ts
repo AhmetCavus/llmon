@@ -86,6 +86,22 @@ export const skillSchema = z.object({
 });
 export type Skill = z.infer<typeof skillSchema>;
 
+/** Several of the learner's skills at once, as the Skills page selects them; ids kept once. */
+const skillIds = z
+  .array(identifier)
+  .min(1)
+  .max(SKILL_LIMITS.skills)
+  .transform((ids) => [...new Set(ids)]);
+
+export const skillBulkDeleteSchema = z.object({ ids: skillIds });
+export type SkillBulkDelete = z.input<typeof skillBulkDeleteSchema>;
+
+export const skillBulkStatusSchema = z.object({ ids: skillIds, status: z.enum(SKILL_STATUSES) });
+export type SkillBulkStatus = z.input<typeof skillBulkStatusSchema>;
+
+export const skillBulkResultSchema = z.object({ ids: z.array(identifier) });
+export type SkillBulkResult = z.infer<typeof skillBulkResultSchema>;
+
 /** Aliases kept once each, without the skill's own name. */
 export function cleanAliases(skillName: string, aliases: readonly string[]): string[] {
   const own = skillKey(skillName);

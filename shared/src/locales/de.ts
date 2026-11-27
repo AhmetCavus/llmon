@@ -243,6 +243,25 @@ export const de: Copy = {
     goal: (target: string) => `Ziel: ${target}`,
     review: "Prüfen",
     edit: "Bearbeiten",
+    selection: {
+      selectAll: "Alle angezeigten Fähigkeiten auswählen",
+      select: (name: string) => `${name} auswählen`,
+      count: (count: number) =>
+        count === 1 ? "1 Fähigkeit ausgewählt" : `${count} Fähigkeiten ausgewählt`,
+      status: "Lernstatus",
+      statusPlaceholder: "Lernstatus setzen …",
+      apply: "Anwenden",
+      remove: "Entfernen",
+      clear: "Auswahl aufheben",
+      removeConfirm: (count: number) =>
+        `${count === 1 ? "1 Fähigkeit" : `${count} Fähigkeiten`} aus deinem Profil entfernen? Ihre Lerneinheiten und Ressourcen werden ebenfalls entfernt; deine Erfahrungseinträge bleiben.`,
+      removed: (count: number) =>
+        count === 1 ? "1 Fähigkeit entfernt." : `${count} Fähigkeiten entfernt.`,
+      updated: (count: number, status: string) =>
+        count === 1
+          ? `1 Fähigkeit auf „${status}“ gesetzt.`
+          : `${count} Fähigkeiten auf „${status}“ gesetzt.`,
+    },
     filterEmpty: "Unter diesem Filter gibt es keine Fähigkeiten.",
     reviewLine: (count: number) =>
       count === 1
