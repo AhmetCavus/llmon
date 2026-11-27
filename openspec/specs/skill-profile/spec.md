@@ -1,0 +1,39 @@
+# skill-profile Specification
+
+## Purpose
+
+Keeps the learner's skill profile: each skill's current and target level, learning status, intended outcome, evidence and source, presented on the Skills page as in the design kit.
+
+## Requirements
+
+### Requirement: Skill records
+Each skill SHALL have a name, optional aliases, a current level and a target level (Unassessed, New, Exploring, Practising, Independent, Advanced), a status (Needs review, Learning, Established, Deferred), an optional outcome, evidence (experience entries and a note) and its sources (CV import, project brief requirement, manual). Skill names SHALL be unique per learner, compared without case, spacing or accents.
+
+#### Scenario: Duplicate name
+- **WHEN** a learner adds "kotlin multiplatform" while "Kotlin Multiplatform" exists
+- **THEN** llmon refuses the duplicate and offers to open the existing skill
+
+### Requirement: Skills page
+The Skills page SHALL list the learner's skills with name, source, current level, target level and status, filterable by All skills, Learning, Needs review, Established and, when present, Deferred. When suggestions need review, the page SHALL show how many and lead to the first one.
+
+#### Scenario: Filter to review
+- **WHEN** a learner selects the Needs review filter
+- **THEN** only skills with status Needs review are listed, each with a Review action
+
+#### Scenario: Review line
+- **WHEN** three skills need review
+- **THEN** the page states "3 skills need your review" and its action opens the first of them
+
+### Requirement: Edit and remove skills
+A learner SHALL be able to add a skill by hand, edit any field of a skill, and remove a skill. Removing a skill SHALL NOT remove the experience entries it cited.
+
+#### Scenario: Confirm a level by hand
+- **WHEN** a learner sets a Needs review skill to level Independent with status Established and saves
+- **THEN** the skill is listed as Established and no longer counts as needing review
+
+### Requirement: Dashboard summary
+The Dashboard SHALL show the number of skills that need review with an action to the next one, the learner's project briefs with their review progress, and an action to add a project brief. The empty state SHALL remain until the learner has a skill, an experience entry or a brief.
+
+#### Scenario: Briefs on the Dashboard
+- **WHEN** a learner has a brief with five requirements of which two are decided
+- **THEN** the Dashboard lists the brief with "2 of 5 reviewed" and a link to its review
