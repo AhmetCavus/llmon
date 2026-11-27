@@ -1,0 +1,37 @@
+import { createCollection, Provider } from "yappio";
+
+/**
+ * One skill of the learner. `key` is the normalised name; together with `ownerId` it is
+ * unique (index created at startup), so a learner has each skill once.
+ */
+export type SkillRecord = {
+  ownerId: string;
+  name: string;
+  key: string;
+  aliases: string[];
+  level: string;
+  target: string;
+  status: string;
+  outcome: string;
+  evidenceNote: string;
+  experienceIds: string[];
+  sources: { kind: string; briefId?: string; requirementId?: string }[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export default createCollection<SkillRecord>("LlmonSkill").withSchema({
+  ownerId: { ...Provider.String, required: true, index: true },
+  name: { ...Provider.String, required: true },
+  key: { ...Provider.String, required: true },
+  aliases: { ...Provider.Mixed, default: [] },
+  level: { ...Provider.String, required: true },
+  target: { ...Provider.String, required: true },
+  status: { ...Provider.String, required: true },
+  outcome: { ...Provider.String, default: "" },
+  evidenceNote: { ...Provider.String, default: "" },
+  experienceIds: { ...Provider.Mixed, default: [] },
+  sources: { ...Provider.Mixed, default: [] },
+  createdAt: { ...Provider.Date, required: true },
+  updatedAt: { ...Provider.Date, required: true },
+});

@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import type { AddressInfo } from "node:net";
+import { test } from "node:test";
+import express, { type Express } from "express";
+import { deferBodiesUnderLlmon } from "../src/platform/boundary.ts";
+
+test("Yappio's 100 kB body parser steps aside for llmon's routes, which set their own limits", async () => {
+  // As in Yappio: a global JSON parser with the default limit, installed first.
+  const app: Express = express();
+  app.use(express.json());
+  app.post("/collection/x", (request, response) => {
+    response.json({ size: JSON.stringify(request.body).length });
+  });
+  const echo: express.RequestHandler = (request, response) => {
+    response.json({ size: JSON.stringify(request.body).length });
+  };
+  app.post("/api/llmon/experience/import", express.json({ limit: "512kb" }), echo);
+  app.post("/api/llmon/briefs", express.json({ limit: "128kb" }), echo);
+  deferBodiesUnderLlmon(app.router.stack as unknown[]);
+
+  const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  const post = (path: string, size: number) =>
+    fetch(`http://127.0.0.1:${port}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "x".repeat(size) }),
+    }).then((response) => response.status);
+  try {
+    assert.equal(await post("/api/llmon/experience/import", 300_000), 200);
+    assert.equal(await post("/api/llmon/experience/import", 600_000), 413);
+    assert.equal(await post("/api/llmon/briefs", 120_000), 200);
+    assert.equal(await post("/api/llmon/briefs", 140_000), 413);
+    assert.equal(await post("/collection/x", 300_000), 413);
+    assert.equal(await post("/collection/x", 1000), 200);
+  } finally {
+    server.close();
+  }
+});

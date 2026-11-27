@@ -78,8 +78,18 @@ export type WorkspaceView = (typeof WORKSPACE_VIEWS)[number];
 export const HOME = "/dashboard";
 const SIGNED_IN_PATHS = [...WORKSPACE_VIEWS.map((view) => `/${view}`), "/account"];
 
+/** A brief's review page, `/skills/briefs/<id>`. */
+export const BRIEF_PATH = /^\/skills\/briefs\/([a-f0-9]{24})$/;
+
 export function isSignedInPath(path: string): boolean {
-  return SIGNED_IN_PATHS.includes(path);
+  return SIGNED_IN_PATHS.includes(path) || BRIEF_PATH.test(path);
+}
+
+/** The workspace view a path belongs to, for the rail's active link. */
+export function viewOf(path: string): WorkspaceView | null {
+  return (
+    WORKSPACE_VIEWS.find((view) => path === `/${view}` || path.startsWith(`/${view}/`)) ?? null
+  );
 }
 
 /** Where to go after signing in: the workspace page that asked for it, or the Dashboard. */

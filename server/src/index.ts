@@ -15,12 +15,34 @@ if (process.env.NODE_ENV === "production" && new URL(process.env.DB_URI).pathnam
   throw new Error("Production must use the llmon logical database on shared-mongo.");
 }
 
+// The model provider is chosen once; every model task goes through it. Incomplete settings
+// leave the model unavailable instead of stopping the API, so manual work keeps going.
+{
+  const { inferenceSettings, createInferenceProvider, describeSettings, unconfiguredProvider } =
+    await import("./platform/inference/config.js");
+  const { useInferenceProvider } = await import("./platform/inference/provider.js");
+  const { settings, problems } = inferenceSettings(process.env);
+  if (settings) {
+    useInferenceProvider(createInferenceProvider(settings));
+    console.log(`llmon model: ${describeSettings(settings)}`);
+  } else {
+    useInferenceProvider(unconfiguredProvider(problems));
+    console.warn(`llmon model is not configured: ${problems.join("; ")}`);
+  }
+}
+
 const express = (await import("express")).default;
 const { Yappio } = await import("yappio");
 const { installBoundaryFirst } = await import("./platform/boundary.js");
 const { requireAccount } = await import("./platform/access.js");
+const { apiErrors } = await import("./platform/endpoint.js");
 const { accountPublicRoutes, accountRoutes } = await import("./account/account.routes.js");
 const { adminRoutes } = await import("./admin/admin.routes.js");
+const { modelRoutes } = await import("./model/model.routes.js");
+const { experienceRoutes } = await import("./experience/experience.routes.js");
+const { skillRoutes } = await import("./skills/skills.routes.js");
+const { briefRoutes } = await import("./briefs/briefs.routes.js");
+const { ensureIndexes } = await import("./skills/skills.repository.js");
 
 const app = new Yappio({
   platform: {
@@ -50,11 +72,23 @@ app.use((server) => {
   // Signing in and password recovery work without a session, so they mount first.
   server.use("/api/llmon/account", express.json({ limit: "8kb" }), accountPublicRoutes);
   const api = express.Router();
-  api.use(express.json({ limit: "64kb" }), requireAccount());
+  // The session is checked before any body is read. A CV import and a brief carry long text,
+  // so their bodies may be larger than the default.
+  api.use(requireAccount());
+  api.use("/experience/import", express.json({ limit: "512kb" }));
+  api.use("/briefs", express.json({ limit: "128kb" }));
+  api.use(express.json({ limit: "64kb" }));
   api.use("/account", accountRoutes);
+  api.use("/model", modelRoutes);
+  api.use("/experience", experienceRoutes);
+  api.use("/skills", skillRoutes);
+  api.use("/briefs", briefRoutes);
   api.use("/admin", requireAccount(true), adminRoutes);
   server.use("/api/llmon", api);
+  // Express 5 forwards rejected handlers here; one place turns errors into llmon's JSON answers.
+  server.use("/api/llmon", apiErrors);
 });
 
 await app.start();
+await ensureIndexes();
 console.log("llmon is running with Yappio.");

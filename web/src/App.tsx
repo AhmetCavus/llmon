@@ -4,6 +4,7 @@ import { LEGAL_PAGES } from "./lib/legal";
 import { NoticeProvider } from "./lib/notice";
 import { PreferencesProvider, usePreferences } from "./lib/preferences";
 import {
+  BRIEF_PATH,
   HOME,
   isSignedInPath,
   navigate,
@@ -19,6 +20,10 @@ import { LandingPage } from "./pages/LandingPage";
 import { LegalPage } from "./pages/LegalPage";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/RecoveryPages";
 import { WorkspacePage } from "./pages/WorkspacePage";
+import { BriefReviewPage } from "./pages/BriefReviewPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { SkillsPage } from "./pages/SkillsPage";
+import { LearningProvider } from "./lib/learning";
 
 const PUBLIC_PATHS = ["/", "/login", "/signup", "/forgot-password"];
 /** Reset links open for everyone: the person may still be signed in on this device. */
@@ -26,6 +31,31 @@ const RESET_PATH = "/reset-password";
 
 function asView(path: string): WorkspaceView | null {
   return WORKSPACE_VIEWS.find((view) => path === `/${view}`) ?? null;
+}
+
+function SignedInPage({
+  path,
+  view,
+  session,
+}: {
+  path: string;
+  view: WorkspaceView | null;
+  session: ReturnType<typeof useSession>;
+}) {
+  const brief = BRIEF_PATH.exec(path)?.[1];
+  if (brief) {
+    return <BriefReviewPage key={brief} id={brief} />;
+  }
+  if (path === "/account") {
+    return <AccountPage session={session} />;
+  }
+  if (view === "skills") {
+    return <SkillsPage />;
+  }
+  if (view === "education" || view === "progress") {
+    return <WorkspacePage view={view} />;
+  }
+  return <DashboardPage />;
 }
 
 function Routes() {
@@ -52,7 +82,13 @@ function Routes() {
   }, [isPublic, known, legal, resetting, route.path, signedIn]);
 
   useEffect(() => {
-    const title = view ? copy.views[view].title : route.path === "/account" ? copy.nav.account : "";
+    const title = view
+      ? copy.views[view].title
+      : BRIEF_PATH.test(route.path)
+        ? copy.review.briefHeading
+        : route.path === "/account"
+          ? copy.nav.account
+          : "";
     document.title = title ? `${title} · llmon` : `llmon · ${copy.tagline}`;
   }, [copy, route.path, view]);
 
@@ -64,13 +100,11 @@ function Routes() {
   }
   if (signedIn) {
     return (
-      <Shell session={session} path={route.path}>
-        {route.path === "/account" ? (
-          <AccountPage session={session} />
-        ) : (
-          <WorkspacePage view={view ?? "dashboard"} />
-        )}
-      </Shell>
+      <LearningProvider session={session}>
+        <Shell session={session} path={route.path}>
+          <SignedInPage path={route.path} view={view} session={session} />
+        </Shell>
+      </LearningProvider>
     );
   }
   if (route.path === "/signup") {

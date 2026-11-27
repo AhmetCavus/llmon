@@ -19,6 +19,20 @@ import {
   type RecoveryReset,
   type TwoFactorDisable,
 } from "../account.js";
+import {
+  briefCreatedSchema,
+  briefJobSchema,
+  briefSchema,
+  briefSummarySchema,
+  briefViewSchema,
+  type BriefInput,
+  type DecisionInput,
+  type RequirementInput,
+} from "../briefs.js";
+import { cvImportAppliedSchema, cvImportJobSchema, type CvImportApply } from "../cvImport.js";
+import { experienceSchema, type ExperienceInput } from "../experience.js";
+import { modelStatusSchema } from "../model.js";
+import { skillSchema, type SkillInput } from "../skills.js";
 
 export const API_PREFIX = "/api/llmon";
 
@@ -26,6 +40,8 @@ export class LlmonApiError extends Error {
   constructor(
     public readonly status: number | null,
     public readonly code: string,
+    /** Extra fields of the error answer, such as `existingId` for a duplicate. */
+    public readonly details: Record<string, unknown> = {},
   ) {
     super(code);
   }
@@ -113,6 +129,103 @@ export class LlmonApi {
     return this.call("delete", `/admin/users/${id}`, removedSchema);
   }
 
+  modelStatus() {
+    return this.call("get", "/model/status", modelStatusSchema);
+  }
+
+  experience() {
+    return this.call("get", "/experience", z.array(experienceSchema));
+  }
+
+  createExperience(input: ExperienceInput) {
+    return this.call("post", "/experience", experienceSchema, input);
+  }
+
+  updateExperience(id: string, input: ExperienceInput) {
+    return this.call("put", `/experience/${id}`, experienceSchema, input);
+  }
+
+  deleteExperience(id: string) {
+    return this.call("delete", `/experience/${id}`, removedSchema);
+  }
+
+  startCvImport(text: string) {
+    return this.call("post", "/experience/import", cvImportJobSchema, { text });
+  }
+
+  cvImportJob(id: string) {
+    return this.call("get", `/experience/import/${id}`, cvImportJobSchema);
+  }
+
+  cancelCvImport(id: string) {
+    return this.call("delete", `/experience/import/${id}`, z.object({ id: z.string() }));
+  }
+
+  applyCvImport(input: CvImportApply) {
+    return this.call("post", "/experience/import/apply", cvImportAppliedSchema, input);
+  }
+
+  skills() {
+    return this.call("get", "/skills", z.array(skillSchema));
+  }
+
+  createSkill(input: SkillInput) {
+    return this.call("post", "/skills", skillSchema, input);
+  }
+
+  updateSkill(id: string, input: SkillInput) {
+    return this.call("put", `/skills/${id}`, skillSchema, input);
+  }
+
+  deleteSkill(id: string) {
+    return this.call("delete", `/skills/${id}`, removedSchema);
+  }
+
+  briefs() {
+    return this.call("get", "/briefs", z.array(briefSummarySchema));
+  }
+
+  createBrief(input: BriefInput) {
+    return this.call("post", "/briefs", briefCreatedSchema, input);
+  }
+
+  brief(id: string) {
+    return this.call("get", `/briefs/${id}`, briefViewSchema);
+  }
+
+  updateBrief(id: string, input: BriefInput) {
+    return this.call("put", `/briefs/${id}`, briefSchema, input);
+  }
+
+  deleteBrief(id: string) {
+    return this.call("delete", `/briefs/${id}`, removedSchema);
+  }
+
+  analyseBrief(id: string) {
+    return this.call("post", `/briefs/${id}/analyse`, briefJobSchema);
+  }
+
+  briefJob(jobId: string) {
+    return this.call("get", `/briefs/jobs/${jobId}`, briefJobSchema);
+  }
+
+  cancelBriefJob(jobId: string) {
+    return this.call("delete", `/briefs/jobs/${jobId}`, z.object({ id: z.string() }));
+  }
+
+  saveRequirements(id: string, requirements: RequirementInput[]) {
+    return this.call("put", `/briefs/${id}/requirements`, briefSchema, { requirements });
+  }
+
+  decide(id: string, requirementId: string, input: DecisionInput) {
+    return this.call(
+      "put",
+      `/briefs/${id}/decisions/${requirementId}`,
+      z.object({ brief: briefSchema, skill: skillSchema.nullable() }),
+      input,
+    );
+  }
+
   private async call<T>(
     method: "get" | "post" | "put" | "patch" | "delete",
     path: string,
@@ -154,6 +267,7 @@ export function toApiError(error: unknown): LlmonApiError {
     return new LlmonApiError(
       parsed.data.response.status,
       parsed.data.response.data?.error ?? "request_failed",
+      parsed.data.response.data ?? {},
     );
   }
   return new LlmonApiError(null, "network");

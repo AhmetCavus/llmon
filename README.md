@@ -1,6 +1,6 @@
 # llmon
 
-> **Status: Foundation.** Accounts, the workspace shell, the admin site and hosting are in place. The learning features (skill review, education plan, progress, assma/ellma handoffs) arrive in their own changes. Expect breaking changes and data model changes without migration.
+> **Status: Early test.** Accounts, the workspace, the admin site, hosting and skill review (CV import, project briefs, hybrid matching) are in place. The education plan, progress and the assma/ellma handoffs arrive in their own changes. Expect breaking changes and data model changes without migration.
 
 **llmon** is an open-source personal learning planner. It turns the skills in a project brief into a learning plan that fits your week: compare a project's requirements with your experience, choose what to learn, schedule practice and keep the evidence. It belongs to the yappai app family with [ellma](https://ellma.yappai.de) (personal goals) and [assma](https://assma.yappai.de) (project acquisition), and is built on the same Yappio foundation.
 
@@ -17,13 +17,15 @@ Implementation work is planned as OpenSpec changes under [`openspec/`](openspec)
 
 ## What it does today
 
-| Area           | Features                                                                                                                                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Landing**    | Introduction, the three steps of a plan, the animated product demos (stills with reduced motion), GitHub link, light/dark.                                                                                                     |
-| **Workspace**  | Dashboard, Skills, Education Plan and Progress in a navigation rail (a menu on phones), keys `1`–`4`, `D` for the theme, `?` for shortcuts, English and German. Each view shows its empty state until its feature lands.       |
-| **Accounts**   | Registration, sign-in through llmon's own endpoint with attempt limits, password change (signs other devices out), two-factor sign-in with backup codes, password reset by email, and deleting your own account with all data. |
-| **Admin site** | A separate site for admins and root: totals and accounts, never learning content. Grant or remove admin rights, switch off two-factor sign-in, send a reset email, delete an account.                                          |
-| **Legal**      | Data privacy, terms, cookie settings and imprint on every page; operator details come from configuration.                                                                                                                      |
+| Area             | Features                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Landing**      | Introduction, the three steps of a plan, the animated product demos (stills with reduced motion), GitHub link, light/dark.                                                                                                                                                                                                                                    |
+| **Workspace**    | Dashboard, Skills, Education Plan and Progress in a navigation rail (a menu on phones), keys `1`–`4`, `D` for the theme, `?` for shortcuts, English and German. Education Plan and Progress show their empty states for now.                                                                                                                                  |
+| **Skills**       | The skill profile from the design kit: levels, targets, statuses (Learning, Needs review, Established, Deferred), filters, sources and evidence. Experience entries by hand or from a CV (paste, PDF or Word, read in the browser), always reviewed before saving.                                                                                            |
+| **Skill review** | Add a project brief; a language model splits it into requirements and compares each with your experience. Fixed rules check every answer (no evidence, no claim; nothing documented means "unknown", not a gap). You confirm, learn or skip each requirement; decisions survive reassessment. The Dashboard shows skills to review and each brief's progress. |
+| **Accounts**     | Registration, sign-in through llmon's own endpoint with attempt limits, password change (signs other devices out), two-factor sign-in with backup codes, password reset by email, and deleting your own account with all data.                                                                                                                                |
+| **Admin site**   | A separate site for admins and root: totals, accounts and the language model's reachability, never learning content. Grant or remove admin rights, switch off two-factor sign-in, send a reset email, delete an account.                                                                                                                                      |
+| **Legal**        | Data privacy, terms, cookie settings and imprint on every page; operator details come from configuration.                                                                                                                                                                                                                                                     |
 
 ## Built on Yappio
 
@@ -31,11 +33,11 @@ Implementation work is planned as OpenSpec changes under [`openspec/`](openspec)
 
 ### Package access
 
-Yappio (`yappio@1.3.1`, `yappio-client@1.0.1`) is **not on the public npm registry**. It is distributed through yappai's private Verdaccio registry. To install llmon you need access to that registry (set `NPM_REGISTRY` in `.env`, see `.env.example`). Without it, `npm install` cannot resolve the two Yappio packages. Everything else comes from the public npm registry.
+Yappio (`yappio@2.0.0`, `yappio-client@1.0.3`) is **not on the public npm registry**. It is distributed through yappai's private Verdaccio registry. To install llmon you need access to that registry (set `NPM_REGISTRY` in `.env`, see `.env.example`). Without it, `npm install` cannot resolve the two Yappio packages. Everything else comes from the public npm registry.
 
 ## Stack
 
-- **Server** (`server/`): Express via Yappio, Mongoose collections on `shared-mongo` / database `llmon` (today only `LlmonAccountSecurity`).
+- **Server** (`server/`): Express via Yappio, Mongoose collections on `shared-mongo` / database `llmon` (`LlmonAccountSecurity`, `LlmonExperience`, `LlmonSkill`, `LlmonBrief`, `LlmonProfileState`). Model access goes through `server/src/platform/inference/` (ported from assma) and one in-memory task queue.
 - **Web** (`web/`): React 18 + Vite, no router or UI framework. The styles are the design kit's (`web/src/styles/kit-*.css`) plus `app.css`.
 - **Admin** (`admin/`): a second small React + Vite app on its own host.
 - **Shared** (`shared/`): zod contracts, English and German copy, and the typed `LlmonApi` client.
@@ -52,11 +54,28 @@ npm run dev                                      # API :4200 + web :5184 + admin
 
 Set at least `DB_URI`, `JWT_SECRET` (32+ characters), `INITIAL_ADMIN_USER` and `INITIAL_ADMIN_PASS` in `.env`. `ALLOWED_ORIGINS` must include the web and admin dev origins. Optional settings:
 
-| Setting                   | Effect                                                                                                                            |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_PROJECT_GITHUB_URL` | The repository behind the GitHub link (https), by default https://github.com/AhmetCavus/llmon. Empty: the link says it is coming. |
-| `MAIL_*`                  | SMTP over TLS for password-reset emails. While empty, the recovery page says reset is off.                                        |
-| `VITE_LEGAL_*`            | Operator details for the imprint. While empty, the imprint says they are missing.                                                 |
+| Setting                   | Effect                                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_PROJECT_GITHUB_URL` | The repository behind the GitHub link (https), by default https://github.com/AhmetCavus/llmon. Empty: the link says it is coming.     |
+| `MAIL_*`                  | SMTP over TLS for password-reset emails. While empty, the recovery page says reset is off.                                            |
+| `VITE_LEGAL_*`            | Operator details for the imprint. While empty, the imprint says they are missing.                                                     |
+| `LLM_*`, `OLLAMA_*`       | The language model that reads CVs and briefs, see below. While no model is named, automatic reading is off and everything else works. |
+
+### Language model
+
+llmon works with any model the operator configures in `.env`; it has no default model. Every setting is explained in `.env.example`:
+
+- **Ollama** (`LLM_PROVIDER` empty): `OLLAMA_URL` (`OLLAMA_URL_DOCKER` inside the container) and `OLLAMA_MODEL`, for example a model from the shared `ollama` container on the yappai host.
+- **Another self-hosted server**: `LLM_PROVIDER=local`, `LLM_LOCAL_PROTOCOL=ollama` or `openai-compatible` (vLLM, llama.cpp), `LLM_BASE_URL` (`LLM_BASE_URL_DOCKER`), `LLM_MODEL` and optionally `LLM_API_KEY`.
+- **Hosted**: `LLM_PROVIDER=openai` or `claude` with `LLM_MODEL` and `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. Hosted providers receive the learner's CV and brief text; name the provider in the privacy text before switching.
+
+Check the configured model end to end with the same code path as the API:
+
+```bash
+npm run build -w shared && npm run build -w server
+node server/dist/scripts/inferenceSmoke.js       # with the settings from your shell / .env
+docker exec llmon-api node dist/scripts/inferenceSmoke.js   # in the running container
+```
 
 The first administrator is created by Yappio at first start. Sign in to the admin site with the name `admin` and `INITIAL_ADMIN_PASS`.
 
@@ -72,7 +91,7 @@ npm run verify:infrastructure  # compose, routes, Yoster manifest discovery
 
 llmon runs like ellma and assma: three containers (`llmon-web`, `llmon-admin`, `llmon-api`) on the external `dev-proxy` network, the shared `shared-mongo`, and Traefik routes from `infra/traefik/dynamic/`. Yoster discovers the app through `yappai.host.yaml`.
 
-1. `npm run setup:environment`: creates the `llmon` DB user on shared-mongo, writes `.env` (mode 0600) with generated secrets and installs `infra/traefik/dynamic/llmon.yml`.
+1. `npm run setup:environment`: creates the `llmon` DB user on shared-mongo, writes `.env` (mode 0600) with generated secrets and the shared Ollama address, and installs `infra/traefik/dynamic/llmon.yml`. It chooses no model and keeps one you set: add `OLLAMA_MODEL` (or the `LLM_*` settings) to `.env`.
 2. Point DNS / the Cloudflare tunnel at `llmon.yappai.de`, `llmon-admin.yappai.de` and `llmon-api.yappai.de`.
 3. Optionally set `MAIL_*` and `VITE_LEGAL_*` in `.env`.
 4. `npm run verify:infrastructure`, then start **llmon** from Yoster (or `docker compose --env-file .env -f docker/docker-compose.yml up -d --build`).
@@ -80,6 +99,7 @@ llmon runs like ellma and assma: three containers (`llmon-web`, `llmon-admin`, `
 ## Notes
 
 - Open registration is enabled. Sign-in, code and reset attempts are limited in the API (in memory); registration is not, so add rate limiting at Traefik before going public.
+- Model tasks run one at a time across the installation; each account may start 20 CV imports and 30 brief analyses per hour.
 - The legal texts describe what llmon does today. Have them reviewed before opening llmon to the public, and update them when a feature stores something new.
 
 ## Licence

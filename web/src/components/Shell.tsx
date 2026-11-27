@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { LOCALES, isLocale } from "@llmon/shared";
 import { usePreferences } from "../lib/preferences";
-import { linkHandler, navigate, WORKSPACE_VIEWS, type WorkspaceView } from "../lib/router";
+import { linkHandler, navigate, viewOf, WORKSPACE_VIEWS, type WorkspaceView } from "../lib/router";
 import type { Session } from "../lib/session";
 import { isPlainShortcut, SHORTCUTS_EVENT } from "../lib/shortcuts";
 import { Wordmark } from "./BrandMark";
@@ -94,7 +94,7 @@ export function Shell({
 
   const navLink = (view: WorkspaceView, index: number) => {
     const href = `/${view}`;
-    const active = path === href;
+    const active = viewOf(path) === view;
     return (
       <a
         key={view}

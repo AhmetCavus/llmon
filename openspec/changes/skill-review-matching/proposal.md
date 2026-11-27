@@ -69,7 +69,7 @@ Out of scope: importing from assma and exporting to ellma (the handoffs change),
   - the pdf.js worker is served from the same origin, which the existing CSP (`default-src 'self'`) already allows.
 - **Admin:** a model status row in the overview.
 - **Configuration and hosting:**
-  - `LLM_PROVIDER`, `LLM_MODEL`, `LLM_LOCAL_PROTOCOL`, `LLM_BASE_URL(_DOCKER)`, `LLM_API_KEY`, `LLM_MAX_OUTPUT_TOKENS` and `OLLAMA_*`, with the same meaning as in assma;
-  - the API container reaches the shared `ollama` container on `dev-proxy`;
+  - `LLM_PROVIDER`, `LLM_MODEL`, `LLM_LOCAL_PROTOCOL`, `LLM_BASE_URL(_DOCKER)`, `LLM_API_KEY`, `LLM_MAX_OUTPUT_TOKENS` and `OLLAMA_*`, so the administrator can configure any provider and model in `.env`;
+  - left unset, the API container uses the shared `ollama` container on `dev-proxy`;
   - `verify.ts` now expects these settings instead of rejecting Ollama.
 - **Legal texts:** the privacy notice gains a model-processing section, and the terms say that suggestions can be wrong.

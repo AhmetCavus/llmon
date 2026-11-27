@@ -15,6 +15,7 @@ const REPLACED_BY_LLMON = /^\/(password|otp|totp|email)(\/|$)|^\/authenticate\/t
 // Account security records hold secrets; not even admins read them through the generic API.
 const SEALED_COLLECTIONS = /^\/collection\/llmonaccountsecurity(\/|$)/i;
 const PLATFORM_LOGIN = /^\/authenticate\/?$/;
+const LLMON_API = "/api/llmon/";
 const platformLogins = new RateLimiter(40, 15 * 60 * 1000);
 
 export function installBoundaryFirst(server: YappioServer, allowedOrigins: string[]): void {
@@ -70,7 +71,27 @@ export function installBoundaryFirst(server: YappioServer, allowedOrigins: strin
   };
   const app = server as Express;
   app.use(boundary);
-  // Prepend after Express initialization because Yappio installs wildcard CORS in its constructor.
-  const stack = app._router.stack as unknown[];
-  stack.splice(2, 0, ...stack.splice(-1));
+  // Yappio installs wildcard CORS and its body parsers in its constructor, so move the boundary
+  // to the front. Express 5 keeps no internal layers in the router stack (Express 4 had
+  // `query` and `expressInit` at 0 and 1), so the front is index 0.
+  const stack = app.router.stack as unknown[];
+  stack.unshift(...stack.splice(-1));
+  deferBodiesUnderLlmon(stack);
+}
+
+type Layer = { name?: string; handle: RequestHandler };
+
+/**
+ * Yappio parses every JSON body first, with body-parser's default limit of 100 kB. llmon's
+ * routes parse their own bodies after the session check, with limits per route (a CV import,
+ * a brief), so Yappio's parser steps aside for them.
+ */
+export function deferBodiesUnderLlmon(stack: unknown[]): void {
+  for (const layer of stack as Layer[]) {
+    if (layer.name === "jsonParser" || layer.name === "urlencodedParser") {
+      const parse = layer.handle;
+      layer.handle = (request, response, next) =>
+        request.path.startsWith(LLMON_API) ? next() : parse(request, response, next);
+    }
+  }
 }

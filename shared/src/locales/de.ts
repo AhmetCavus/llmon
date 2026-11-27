@@ -183,6 +183,303 @@ export const de: Copy = {
       "Dieser Teil von llmon wird gerade gebaut. Er kommt in einer der nächsten Versionen.",
   },
 
+  model: {
+    checking: "Modell wird geprüft …",
+    available: (model: string) => `Das automatische Lesen nutzt ${model}.`,
+    unavailable:
+      "Das automatische Lesen ist gerade nicht verfügbar. Du kannst trotzdem alles von Hand eingeben und bearbeiten.",
+    notConfigured:
+      "Für diese Installation ist kein Modell eingerichtet, daher ist das automatische Lesen aus. Du kannst alles von Hand eingeben.",
+    queued: (position: number) =>
+      position === 1
+        ? "Wartet auf 1 Aufgabe vor deiner …"
+        : `Wartet auf ${position} Aufgaben vor deiner …`,
+    reading: "Wird gelesen …",
+    readingPart: (part: number, parts: number) => `Teil ${part} von ${parts} wird gelesen …`,
+    found: (count: number) =>
+      count === 1 ? "Bisher 1 Eintrag gefunden" : `Bisher ${count} Einträge gefunden`,
+    extracting: "Die Projektbeschreibung wird in Anforderungen zerlegt …",
+    judging: "Die Anforderungen werden mit deiner Erfahrung verglichen …",
+    cancel: "Abbrechen",
+    errors: {
+      model_unavailable:
+        "Das Modell war nicht erreichbar. Versuche es später noch einmal oder mach von Hand weiter.",
+      unreadable:
+        "Die Antwort des Modells war nicht lesbar. Versuche es noch einmal oder mach von Hand weiter.",
+      timeout:
+        "Das Modell hat zu lange gebraucht. Versuche es später noch einmal oder mach von Hand weiter.",
+      cancelled: "Abgebrochen.",
+      too_many_attempts:
+        "Du hast in der letzten Stunde viele Aufgaben gestartet. Versuche es später noch einmal.",
+    },
+    suggestionsNote: "Vorschläge können falsch sein. Gespeichert wird nur, was du bestätigst.",
+  },
+
+  skillProfile: {
+    title: "Fähigkeiten",
+    lead: "Prüfe deine Erfahrung und wähle, was du als Nächstes lernen willst.",
+    importSkills: "Fähigkeiten importieren",
+    addSkill: "Fähigkeit hinzufügen",
+    addBrief: "Projektbeschreibung hinzufügen",
+    filters: {
+      all: "Alle Fähigkeiten",
+      learning: "Im Lernen",
+      needs_review: "Zu prüfen",
+      established: "Gefestigt",
+      deferred: "Zurückgestellt",
+    },
+    tableTitle: "Fähigkeitsprofil",
+    count: (count: number) => (count === 1 ? "1 Fähigkeit" : `${count} Fähigkeiten`),
+    columns: {
+      skill: "Fähigkeit / Quelle",
+      level: "Aktuelles Niveau",
+      target: "Zielniveau",
+      status: "Status",
+      actions: "Aktionen",
+    },
+    goal: (target: string) => `Ziel: ${target}`,
+    review: "Prüfen",
+    edit: "Bearbeiten",
+    filterEmpty: "Unter diesem Filter gibt es keine Fähigkeiten.",
+    reviewLine: (count: number) =>
+      count === 1
+        ? "1 Fähigkeit wartet auf deine Prüfung"
+        : `${count} Fähigkeiten warten auf deine Prüfung`,
+    reviewLineText:
+      "Vergleiche die Projektanforderung mit deiner Erfahrung, bevor du Lernzeit einplanst.",
+    reviewAction: "Nachweise prüfen",
+    levels: {
+      unassessed: "Nicht eingeschätzt",
+      new: "Neu",
+      exploring: "Erkundend",
+      practising: "Übend",
+      independent: "Selbstständig",
+      advanced: "Fortgeschritten",
+    },
+    statuses: {
+      needs_review: "Zu prüfen",
+      learning: "Im Lernen",
+      established: "Gefestigt",
+      deferred: "Zurückgestellt",
+    },
+    sources: {
+      cv: "Lebenslauf",
+      manual: "Von Hand",
+      brief: (title: string) => `Projekt · ${title}`,
+      briefRemoved: "Projekt (gelöscht)",
+    },
+    dialog: {
+      addTitle: "Fähigkeit hinzufügen",
+      editTitle: "Fähigkeit bearbeiten",
+      reviewTitle: "Nachweise prüfen",
+      reviewNotice:
+        "Dein Lebenslauf oder ein Projekt nennt diese Fähigkeit. Bestätige dein Niveau und entscheide, ob du sie lernen, deine Erfahrung festhalten oder sie zurückstellen willst.",
+      name: "Fähigkeit",
+      namePlaceholder: "z. B. Kotlin Multiplatform",
+      aliases: "Andere Namen",
+      aliasesHint: "Durch Kommas getrennt, zum Beispiel KMP",
+      level: "Aktuelles Niveau",
+      target: "Zielniveau",
+      status: "Lernstatus",
+      outcome: "Ziel oder Ergebnis",
+      outcomePlaceholder: "Was möchtest du zeigen können?",
+      evidence: "Nachweise",
+      evidenceNote: "Notiz zum Nachweis",
+      evidencePlaceholder: "Projektanforderung, Erfahrung oder Arbeitsprobe",
+      experience: "Erfahrungseinträge",
+      noExperience: "Noch keine Erfahrungseinträge.",
+      save: "Fähigkeit speichern",
+      saved: "Fähigkeit gespeichert.",
+      remove: "Fähigkeit entfernen",
+      removeConfirm: (name: string) =>
+        `„${name}“ aus deinem Profil entfernen? Deine Erfahrungseinträge bleiben erhalten.`,
+      removed: "Fähigkeit entfernt.",
+      duplicate: (name: string) => `„${name}“ ist schon in deinem Profil.`,
+      openExisting: "Vorhandene Fähigkeit öffnen",
+    },
+  },
+
+  experience: {
+    title: "Erfahrung",
+    lead: "Stationen und Projekte, die llmon als Nachweis nennt.",
+    add: "Erfahrung hinzufügen",
+    empty:
+      "Noch keine Erfahrungseinträge. Importiere deinen Lebenslauf oder füge einen von Hand hinzu.",
+    count: (count: number) => (count === 1 ? "1 Eintrag" : `${count} Einträge`),
+    organization: "Organisation",
+    role: "Rolle",
+    start: "Von",
+    end: "Bis",
+    ongoing: "Laufend",
+    present: "heute",
+    description: "Was du gemacht hast",
+    skills: "Genutzte Fähigkeiten",
+    skillsHint: "Durch Kommas getrennt",
+    addTitle: "Erfahrung hinzufügen",
+    editTitle: "Erfahrung bearbeiten",
+    save: "Eintrag speichern",
+    saved: "Erfahrung gespeichert.",
+    removeConfirm:
+      "Diesen Eintrag löschen? Fähigkeiten, die ihn nennen, behalten ihr Niveau und ihren Status.",
+    removed: "Erfahrung gelöscht.",
+    needsName: "Gib eine Organisation oder eine Rolle an.",
+    endBeforeStart: "Das Ende liegt vor dem Beginn.",
+    limit: "Du hast die Höchstzahl an Erfahrungseinträgen erreicht.",
+    source: { cv: "Aus deinem Lebenslauf", manual: "Von Hand hinzugefügt" },
+  },
+
+  cvImport: {
+    title: "Fähigkeiten importieren",
+    lead: "Füge deinen Lebenslauf ein oder wähle eine PDF- oder Word-Datei. Die Datei wird in deinem Browser gelesen; nur ihr Text geht an llmon.",
+    paste: "Text einfügen",
+    file: "Datei wählen",
+    fileHint: "PDF oder Word (.docx), bis 10 MB",
+    textLabel: "Text des Lebenslaufs",
+    textPlaceholder: "Füge hier den Text deines Lebenslaufs ein",
+    characters: (count: number) => `${count.toLocaleString("de")} Zeichen`,
+    readingFile: "Die Datei wird gelesen …",
+    start: "Lebenslauf lesen",
+    noText:
+      "In dieser Datei wurde kein Text gefunden. Vielleicht ist sie eingescannt; füge den Text stattdessen ein.",
+    fileTooLarge: "Die Datei ist größer als 10 MB.",
+    fileType: "Wähle eine PDF- oder Word-Datei (.docx).",
+    fileFailed: "Die Datei konnte nicht gelesen werden. Füge den Text stattdessen ein.",
+    tooShort: "Der Text ist für einen Lebenslauf zu kurz.",
+    tooLong: "Der Text ist zu lang. Kürze ihn auf 100.000 Zeichen.",
+    manualInstead: "Erfahrung von Hand hinzufügen",
+    reviewTitle: "Vorschläge prüfen",
+    reviewLead:
+      "Wähle, was du behalten willst. Importierte Fähigkeiten starten als „Zu prüfen“, damit du dein Niveau bestätigst.",
+    experienceHeading: "Erfahrung",
+    skillsHeading: "Fähigkeiten",
+    nothingFound: "In diesem Text wurden keine Erfahrungen oder Fähigkeiten gefunden.",
+    alreadyPresent: "Schon in deinem Profil",
+    knownEntry: "Wahrscheinlich schon gespeichert",
+    fromCv: "Aus deinem Lebenslauf",
+    save: "Auswahl speichern",
+    saved: (entries: number, skills: number) =>
+      `${entries === 1 ? "1 Eintrag" : `${entries} Einträge`} und ${skills === 1 ? "1 Fähigkeit" : `${skills} Fähigkeiten`} gespeichert.`,
+    selected: (count: number) => `${count} ausgewählt`,
+  },
+
+  briefs: {
+    add: "Projektbeschreibung hinzufügen",
+    addTitle: "Projektbeschreibung hinzufügen",
+    editTitle: "Projektbeschreibung bearbeiten",
+    addLead:
+      "Füge die Projektbeschreibung ein. llmon zerlegt sie in Anforderungen und vergleicht sie mit deiner Erfahrung.",
+    title: "Titel",
+    titlePlaceholder: "z. B. Mobile Camera Engineer",
+    url: "Link (optional)",
+    urlHint: "Wird nur als Verweis gespeichert. llmon öffnet ihn nicht.",
+    description: "Beschreibung",
+    descriptionPlaceholder: "Füge die Anforderungen und die Projektbeschreibung ein",
+    save: "Projekt hinzufügen",
+    saveChanges: "Projekt speichern",
+    saved: "Projektbeschreibung gespeichert.",
+    removeConfirm: (title: string) =>
+      `Die Projektbeschreibung „${title}“ löschen? Deine Fähigkeiten und ihre Quellen bleiben erhalten.`,
+    removed: "Projektbeschreibung gelöscht.",
+    listTitle: "Projektbeschreibungen",
+    empty: "Noch keine Projektbeschreibungen.",
+    progress: (decided: number, total: number) => `${decided} von ${total} geprüft`,
+    noRequirements: "Noch keine Anforderungen",
+    open: "Prüfung öffnen",
+    tooShort: "Füge eine längere Beschreibung hinzu.",
+    invalidUrl: "Gib eine Webadresse an, die mit http oder https beginnt.",
+    limit: "Du hast die Höchstzahl an Projektbeschreibungen erreicht.",
+  },
+
+  review: {
+    back: "Zurück zu den Fähigkeiten",
+    briefHeading: "Projektbeschreibung",
+    openLink: "Projektlink öffnen",
+    editBrief: "Bearbeiten",
+    deleteBrief: "Löschen",
+    requirementsHeading: "Anforderungen",
+    progress: (decided: number, total: number) => `${decided} von ${total} geprüft`,
+    analyse: "Projekt analysieren",
+    reassess: "Neu vergleichen",
+    outdated:
+      "Dein Profil oder die Anforderungen haben sich nach diesem Vergleich geändert. Die Ergebnisse sind daher vielleicht veraltet.",
+    notMatched: "Diese Anforderungen wurden noch nicht mit deiner Erfahrung verglichen.",
+    manualMode:
+      "Das automatische Lesen ist nicht verfügbar. Füge die Anforderungen von Hand hinzu und entscheide für jede.",
+    noRequirements:
+      "Noch keine Anforderungen. Analysiere die Projektbeschreibung oder füge sie von Hand hinzu.",
+    mandatory: "Erforderlich",
+    optional: "Wünschenswert",
+    categories: {
+      technical: "Technische Fähigkeit",
+      methodology: "Methode",
+      domain: "Fachgebiet",
+      language: "Sprache",
+      certification: "Zertifikat",
+      other: "Sonstiges",
+    },
+    states: {
+      direct: "Direkte Erfahrung",
+      transferable: "Übertragbar",
+      partial: "Teilweise abgedeckt",
+      gap: "Reicht nicht aus",
+      unknown: "Nicht dokumentiert",
+    },
+    rules: {
+      model: "",
+      exact: "Entspricht einer Fähigkeit, die du bestätigt hast.",
+      uncited:
+        "Es wurde kein passender Eintrag gefunden, daher behauptet llmon keine Übereinstimmung.",
+      undocumented: "Dein Profil erwähnt das nicht. Hast du diese Erfahrung?",
+      unanswered: "Noch nicht verglichen. Hast du diese Erfahrung?",
+    },
+    evidenceHeading: "Deine Nachweise",
+    noEvidence: "Keine Nachweise genannt.",
+    citedSkill: (name: string) => `Fähigkeit: ${name}`,
+    missingEntry: "Ein Eintrag, den es nicht mehr gibt",
+    decision: {
+      confirm: "Habe ich schon",
+      learn: "Lernen",
+      skip: "Überspringen",
+      change: "Entscheidung ändern",
+      confirmTitle: "Vorhandene Erfahrung bestätigen",
+      learnTitle: "Lernziel festlegen",
+      level: "Dein aktuelles Niveau",
+      target: "Zielniveau",
+      outcome: "Angestrebtes Ergebnis",
+      outcomePlaceholder: "z. B. Eine Kamera-Demo mit gemeinsamem Kotlin-Vertrag bauen",
+      evidence: "Belegende Erfahrung",
+      evidenceNote: "Notiz zum Nachweis",
+      save: "Entscheidung speichern",
+      decided: {
+        confirm: (level: string) => `Bestätigt · ${level}`,
+        learn: (target: string) => `Lernziel · ${target}`,
+        skip: "Übersprungen",
+      },
+      saved: "Entscheidung gespeichert.",
+    },
+    editRequirements: "Anforderungen bearbeiten",
+    addRequirement: "Anforderung hinzufügen",
+    requirementText: "Anforderung",
+    requirementSkill: "Fähigkeit",
+    requirementMandatory: "Erforderlich",
+    requirementCategory: "Kategorie",
+    removeRequirement: "Anforderung entfernen",
+    saveRequirements: "Anforderungen speichern",
+    requirementsSaved: "Anforderungen gespeichert.",
+    notFound: "Diese Projektbeschreibung gibt es nicht oder sie wurde gelöscht.",
+  },
+
+  dashboardCards: {
+    skillsToReview: "Zu prüfende Fähigkeiten",
+    learning: "Lernziele",
+    established: "Gefestigte Fähigkeiten",
+    nextReview: "Nächster Vorschlag",
+    reviewAction: "Prüfen",
+    noReview: "Nichts wartet auf deine Prüfung.",
+    briefsTitle: "Projektbeschreibungen",
+    allSkills: "Alle Fähigkeiten",
+  },
+
   common: {
     save: "Speichern",
     cancel: "Abbrechen",
@@ -288,6 +585,10 @@ export const de: Copy = {
       mail: "E-Mail",
       mailOn: "eingerichtet",
       mailOff: "nicht eingerichtet, daher ist Zurücksetzen per E-Mail aus",
+      model: "Sprachmodell",
+      modelOn: "erreichbar",
+      modelOff: "nicht erreichbar, daher ist das automatische Lesen aus",
+      modelMissing: "nicht eingerichtet (LLM_* oder OLLAMA_MODEL in .env)",
     },
     users: {
       search: "Name oder E-Mail suchen",
@@ -340,7 +641,7 @@ export const de: Copy = {
       poweredBy: "Betrieben mit",
     },
     back: "Zurück zu llmon",
-    updated: "Stand: 26. November 2026",
+    updated: "Stand: 27. November 2026",
     imprint: {
       title: "Impressum",
       lead: "Wer llmon betreibt und wie du uns erreichst.",
@@ -372,7 +673,8 @@ export const de: Copy = {
           body: [
             "Dein Konto: Vorname, E-Mail-Adresse und ein gehashtes Passwort.",
             "Wenn du die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel deiner Authenticator-App verschlüsselt und deine Ersatzcodes nur als Fingerabdrücke. Wenn du ein Zurücksetzen anforderst: einen Fingerabdruck des Links, bis er benutzt wird oder nach 30 Minuten abläuft.",
-            "Deine Lerninhalte: Fähigkeiten, Projektanforderungen, Lernziele, Pläne, Lerneinheiten und Nachweise, die du hinzufügst.",
+            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, Nachweisnotizen und Quellen, die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, später auch Pläne und Lerneinheiten.",
+            "Eine Lebenslauf-Datei, die du wählst, wird in deinem Browser gelesen und nie hochgeladen; nur ihr Text geht zum Lesen an llmon. llmon behält diesen Text nicht: Gespeichert werden nur die Einträge und Fähigkeiten, die du behalten willst. Links in einer Projektbeschreibung werden als Text gespeichert und von llmon nie geöffnet.",
             "Wir nutzen diese Daten nur, um dir llmon bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Es gibt keine Werbung, keine Analyse und kein Profiling.",
           ],
         },
@@ -397,6 +699,14 @@ export const de: Copy = {
           ],
         },
         {
+          title: "Lesen durch ein Sprachmodell",
+          body: [
+            "Wenn du einen Lebenslauf importierst oder eine Projektbeschreibung analysierst, schickt llmon diesen Text an das Sprachmodell, das der Betreiber eingerichtet hat. Es schlägt Erfahrungseinträge, Fähigkeiten, Anforderungen und deren Bezug zu deiner Erfahrung vor. llmons eigene Regeln prüfen jeden Vorschlag, und nichts wird gespeichert, bevor du es annimmst.",
+            "Standardmäßig läuft das Modell auf dem eigenen Server des Betreibers, der Text verlässt ihn also nicht. Eine Installation, die stattdessen einen externen Anbieter nutzt (etwa OpenAI oder Anthropic), muss diesen Anbieter auf dieser Seite nennen; der Text wird dann von diesem Anbieter verarbeitet.",
+            "Ein Lesevorgang läuft als Hintergrundaufgabe. Sein Ergebnis bleibt höchstens 30 Minuten im Arbeitsspeicher des Servers und wird verworfen, wenn du es nicht speicherst. Die Texte an das Modell und seine Antworten werden nicht protokolliert.",
+          ],
+        },
+        {
           title: "E-Mail",
           body: [
             "llmon schreibt dir nur, wenn für deine Adresse ein Zurücksetzen des Passworts angefordert wird. Die Nachricht enthält nur den Link.",
@@ -405,7 +715,7 @@ export const de: Copy = {
         {
           title: "Verwaltung",
           body: [
-            "Die Admins des Betreibers sehen deinen Namen, deine E-Mail-Adresse, deine Rolle, ob die Zwei-Faktor-Anmeldung an ist, wann du beigetreten und zuletzt aktiv warst. Deine Fähigkeiten, Pläne, Lerneinheiten und Nachweise sehen sie nicht.",
+            "Die Admins des Betreibers sehen deinen Namen, deine E-Mail-Adresse, deine Rolle, ob die Zwei-Faktor-Anmeldung an ist, wann du beigetreten und zuletzt aktiv warst. Deine Erfahrung, Fähigkeiten, Projektbeschreibungen, Pläne, Lerneinheiten und Nachweise sehen sie nicht. Sie sehen, welches Sprachmodell eingerichtet ist und ob es erreichbar ist.",
             "Auf deine Bitte können Admins deine Zwei-Faktor-Anmeldung ausschalten, dir eine E-Mail zum Zurücksetzen senden und dein Konto mit allen Daten löschen.",
           ],
         },
@@ -448,7 +758,13 @@ export const de: Copy = {
         {
           title: "Deine Inhalte",
           body: [
-            "Deine Fähigkeiten, Pläne und Nachweise bleiben deine. Wir verarbeiten sie nur, um llmon für dich zu betreiben, wie unter „Datenschutz“ beschrieben.",
+            "Deine Erfahrung, Fähigkeiten, Projektbeschreibungen, Pläne und Nachweise bleiben deine. Wir verarbeiten sie nur, um llmon für dich zu betreiben, wie unter „Datenschutz“ beschrieben. Füge nur Lebensläufe und Projektbeschreibungen hinzu, die du verwenden darfst.",
+          ],
+        },
+        {
+          title: "Vorschläge",
+          body: [
+            "llmons Vorschläge (Anforderungen, Vergleichsergebnisse, aus einem Lebenslauf gelesene Erfahrung und Fähigkeiten) stammen von einem Sprachmodell und werden von festen Regeln geprüft, können aber trotzdem falsch oder unvollständig sein. Du entscheidest, was du behältst; prüfe Vorschläge, bevor du dich auf sie verlässt.",
           ],
         },
         {

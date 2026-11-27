@@ -1,0 +1,147 @@
+import { z } from "zod";
+import { identifier, isoTimestamp } from "./contracts.js";
+
+/**
+ * The learner's skill profile: current and target level, status, outcome, evidence and where
+ * each skill came from. Levels and statuses follow the design kit.
+ */
+
+export const SKILL_LEVELS = [
+  "unassessed",
+  "new",
+  "exploring",
+  "practising",
+  "independent",
+  "advanced",
+] as const;
+export type SkillLevel = (typeof SKILL_LEVELS)[number];
+
+export const SKILL_STATUSES = ["needs_review", "learning", "established", "deferred"] as const;
+export type SkillStatus = (typeof SKILL_STATUSES)[number];
+
+export const SKILL_SOURCE_KINDS = ["cv", "manual", "brief"] as const;
+export type SkillSourceKind = (typeof SKILL_SOURCE_KINDS)[number];
+
+export const SKILL_LIMITS = {
+  name: 60,
+  aliases: 10,
+  outcome: 200,
+  evidenceNote: 900,
+  experienceIds: 40,
+  sources: 20,
+  skills: 500,
+} as const;
+
+/**
+ * The key two skill names share when they mean the same skill: lower case, accents removed,
+ * and spaces, hyphens, underscores and dots ignored ("Node.js" = "node js" = "NodeJS").
+ */
+export function skillKey(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase()
+    .replace(/[\s\-_.]+/g, "");
+}
+
+export const skillSourceSchema = z.object({
+  kind: z.enum(SKILL_SOURCE_KINDS),
+  briefId: identifier.optional(),
+  requirementId: z.string().max(32).optional(),
+});
+export type SkillSource = z.infer<typeof skillSourceSchema>;
+
+const name = z.string().trim().min(1, "required").max(SKILL_LIMITS.name, "too_long");
+
+export const skillInputSchema = z.object({
+  name,
+  aliases: z
+    .array(z.string().trim().max(SKILL_LIMITS.name, "too_long"))
+    .max(SKILL_LIMITS.aliases * 2)
+    .default([])
+    .transform((aliases) => aliases.filter(Boolean)),
+  level: z.enum(SKILL_LEVELS).default("unassessed"),
+  target: z.enum(SKILL_LEVELS).default("independent"),
+  status: z.enum(SKILL_STATUSES).default("learning"),
+  outcome: z.string().trim().max(SKILL_LIMITS.outcome, "too_long").default(""),
+  evidenceNote: z.string().trim().max(SKILL_LIMITS.evidenceNote, "too_long").default(""),
+  experienceIds: z.array(identifier).max(SKILL_LIMITS.experienceIds).default([]),
+});
+export type SkillInput = z.input<typeof skillInputSchema>;
+
+export const skillSchema = z.object({
+  id: identifier,
+  name: z.string(),
+  key: z.string(),
+  aliases: z.array(z.string()),
+  level: z.enum(SKILL_LEVELS),
+  target: z.enum(SKILL_LEVELS),
+  status: z.enum(SKILL_STATUSES),
+  outcome: z.string(),
+  evidenceNote: z.string(),
+  experienceIds: z.array(identifier),
+  sources: z.array(skillSourceSchema),
+  createdAt: isoTimestamp,
+  updatedAt: isoTimestamp,
+});
+export type Skill = z.infer<typeof skillSchema>;
+
+/** Aliases kept once each, without the skill's own name. */
+export function cleanAliases(skillName: string, aliases: readonly string[]): string[] {
+  const own = skillKey(skillName);
+  const seen = new Set<string>([own]);
+  const result: string[] = [];
+  for (const alias of aliases) {
+    const trimmed = alias.replace(/\s+/g, " ").trim();
+    const key = skillKey(trimmed);
+    if (key && !seen.has(key)) {
+      seen.add(key);
+      result.push(trimmed);
+    }
+  }
+  return result.slice(0, SKILL_LIMITS.aliases);
+}
+
+/** Every key a skill answers to: its name and its aliases. */
+export function skillKeys(skill: Pick<Skill, "name" | "aliases">): string[] {
+  return [skillKey(skill.name), ...skill.aliases.map(skillKey)].filter(Boolean);
+}
+
+/** The skill a name refers to, by name or alias. */
+export function findSkill<T extends Pick<Skill, "name" | "aliases">>(
+  skills: readonly T[],
+  skillName: string,
+): T | undefined {
+  const key = skillKey(skillName);
+  return key ? skills.find((skill) => skillKeys(skill).includes(key)) : undefined;
+}
+
+export type SkillFilter = "all" | SkillStatus;
+
+export type SkillStatusCounts = Record<SkillFilter, number>;
+
+/** How many skills each Skills filter shows, for the tabs and the Dashboard. */
+export function skillStatusCounts(skills: readonly Pick<Skill, "status">[]): SkillStatusCounts {
+  const counts: SkillStatusCounts = {
+    all: skills.length,
+    needs_review: 0,
+    learning: 0,
+    established: 0,
+    deferred: 0,
+  };
+  for (const skill of skills) {
+    counts[skill.status] += 1;
+  }
+  return counts;
+}
+
+/** Skills shown under a filter, in a stable order (by name). */
+export function filterSkills<T extends Pick<Skill, "status" | "name">>(
+  skills: readonly T[],
+  filter: SkillFilter,
+  locale = "en",
+): T[] {
+  return skills
+    .filter((skill) => filter === "all" || skill.status === filter)
+    .sort((a, b) => a.name.localeCompare(b.name, locale, { sensitivity: "base" }));
+}

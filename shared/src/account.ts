@@ -100,6 +100,8 @@ export const adminOverviewSchema = z.object({
   system: z.object({
     version: z.string(),
     mailConfigured: z.boolean(),
+    /** The configured model ("" when none) and whether it answers right now. */
+    model: z.object({ id: z.string(), available: z.boolean() }),
   }),
 });
 export type AdminOverview = z.infer<typeof adminOverviewSchema>;

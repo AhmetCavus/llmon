@@ -41,6 +41,19 @@ export function Overview({ overview, copy }: { overview: AdminOverview; copy: Co
               </span>
             </dd>
           </div>
+          <div>
+            <dt>{system.model}</dt>
+            <dd>
+              {overview.system.model.id && <span>{overview.system.model.id} </span>}
+              <span className={`badge ${overview.system.model.available ? "good" : "warn"}`}>
+                {!overview.system.model.id
+                  ? system.modelMissing
+                  : overview.system.model.available
+                    ? system.modelOn
+                    : system.modelOff}
+              </span>
+            </dd>
+          </div>
         </dl>
       </section>
     </>

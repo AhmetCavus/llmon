@@ -11,7 +11,7 @@ See proposal.md for the motivation. Current state:
   - `assessment/json.ts` provides `structuredAnswer` and `closeJson`; `assessment/fence.ts` provides `fenced()` to keep third-party text as data.
   - `experience/cvImport.*` and `shared/src/cvImport.ts` split CV text into parts (12,000 characters, 800 overlap), read each part, normalise and merge the suggestions, and apply only the reviewed selection. The browser turns PDF and Word files into text (`web/src/lib/cvText.ts`, pdfjs-dist 6.4.299, mammoth 1.13.0).
   - In the multi-dimensional assessment, the model makes two calls (extract, then judge). Code validates the answers and computes every visible outcome. Corrections are keyed by stable requirement ids.
-- **Models on this host:** the shared `ollama` container serves `qwen3.5:4b` and `qwen3:1.7b`. assma itself is configured for a 14B model on a separate GPU server (OpenAI-compatible). Both answer in 10–60 s (GPU) to minutes (CPU) per call.
+- **Models:** llmon has no built-in or preferred model. A call takes seconds on a GPU server and up to minutes on a CPU. On this host the shared `ollama` container is available for development.
 
 ## Goals / Non-Goals
 
@@ -37,9 +37,10 @@ See proposal.md for the motivation. Current state:
   - `platform/inference/{provider,config,ollama,local,openaiChat,claude,schema}.ts` and `platform/modelJobs.ts`;
   - `structuredAnswer`, `closeJson` and `fenced` into `server/src/platform/inference/answer.ts` and `fence.ts`;
   - `scripts/inferenceSmoke.ts`.
-- **Adaptation:** only renames (`AssmaError` → `LlmonError`, imports, log prefix). The settings keep assma's names and defaults:
-  - without `LLM_PROVIDER`, llmon uses `OLLAMA_URL` / `OLLAMA_MODEL` (`qwen3.5:4b`);
-  - the operator can point llmon at the same GPU server as assma with `LLM_PROVIDER=local`, `LLM_LOCAL_PROTOCOL=openai-compatible` and `LLM_BASE_URL(_DOCKER)`.
+- **Adaptation:** only renames (`AssmaError` → `LlmonError`, imports, log prefix), plus one intended difference: llmon has no default model. Without a model name the settings report it as the only problem, and the API starts with a stand-in provider that reports the model unavailable, so manual work keeps going. The settings keep assma's names:
+  - without `LLM_PROVIDER`, llmon uses the Ollama server and model named in `OLLAMA_URL` / `OLLAMA_MODEL`;
+  - any other self-hosted server works with `LLM_PROVIDER=local`, `LLM_LOCAL_PROTOCOL` (`ollama` or `openai-compatible`) and `LLM_BASE_URL(_DOCKER)`; hosted models work with `LLM_PROVIDER=openai` or `claude`.
+- **Model choice is the operator's:** llmon works with any model configured in `.env`. The code, prompts and tests do not assume a particular model, and llmon does not depend on another app's model setup. `.env.example` explains each setting in llmon's own words, including that hosted providers receive the learner's CV and brief text.
 - **Alternative:** extract a shared package used by both apps. Rejected for this change: it would be a cross-repo refactor, and Yappio-style private packaging would be needed (same reasoning as the foundation's D1).
 
 ### D2 Data model (owned collections)
@@ -62,8 +63,8 @@ Decision        { kind: "confirm"|"learn"|"skip", skillId|null, at }
 
 - **Levels and statuses** follow the design kit: Unassessed, New, Exploring, Practising, Independent, Advanced; Needs review, Learning, Established, Deferred.
 - **Skill uniqueness:** `key` = lower-case, accents and spacing removed. A unique index on `(ownerId, key)` enforces one skill per name. Aliases are checked in the service.
-- **Profile version:** a per-owner counter (or the latest `updatedAt` of experience and skills) is recorded with each matching run. When the current value is newer, the review is marked outdated (spec: Decisions survive reassessment).
-- **Account deletion:** all three collections are added to `OWNED_COLLECTIONS`. `owned.test.ts` already fails for a missing model.
+- **Profile version:** a per-owner record `LlmonProfileState { ownerId, changedAt }` is updated by experience changes, CV imports and manual skill changes, but not by brief decisions (otherwise every decision would mark its own brief outdated). Each matching run records the value; when the current one is newer, or the requirements or the brief's text changed after the run, the review is marked outdated (spec: Decisions survive reassessment).
+- **Account deletion:** all four collections (`LlmonExperience`, `LlmonSkill`, `LlmonBrief`, `LlmonProfileState`) are added to `OWNED_COLLECTIONS`. `owned.test.ts` already fails for a missing model.
 
 ### D3 Brief flow: two model calls, cached
 
@@ -74,7 +75,7 @@ Decision        { kind: "confirm"|"learn"|"skip", skillId|null, at }
 | Judge the rest       | model call 2 | requirements (numbered) × profile labelled `E01…` (experience: organisation, role, period, 400-character description, skills) and `S01…` (skills with level) → per requirement `{ state, cites[], note }` |
 | Validate             | code         | the rules in D4; labels are mapped back to ids                                                                                                                                                                       |
 
-- **Requirement ids:** `sha1(category + normalise(skill or text))`, truncated to 16 hex characters. Learner edits keep their id unless the wording changes the normalised skill; then the decision moves with the edit. Requirements the learner adds manually get an id the same way and the flag `edited: true`, and re-extraction never removes them.
+- **Requirement ids:** a 64-bit FNV-1a hash of `category + normalise(skill or text)` as 16 hex characters (`stableHash` in `shared/src/briefs.ts`), so the browser and the server compute the same id without a crypto dependency. The brief fingerprint uses the same hash. Learner edits keep their id unless the wording changes the normalised skill; then the decision moves with the edit. Requirements the learner adds manually get an id the same way and the flag `edited: true`, and re-extraction never removes them.
 - **One job per brief action:** "Analyse" runs both calls in one queued job (`kind: "brief"`), so a second brief action replaces the first. "Reassess" skips call 1 when the fingerprint is unchanged, and reassessment only judges requirements without a decision.
 - **Alternative:** one combined call. Rejected for the same reason as in assma: long combined schemas make small models drop fields or loop.
 
@@ -124,6 +125,8 @@ Decisions are stored on the brief by requirement id. Changing a decision updates
 
 Every lookup uses `ownedRecord`. Job ids are UUIDs checked against the owner (`modelJobs` already does this). Limits: 20 imports and 30 brief analyses per account per hour (`RateLimiter`).
 
+Each feature is layered router → controller → service → repository. Routers only map paths to controller functions. Controllers read the request (session account, params, body) and call services. Services hold the rules and call repositories, and only repositories touch models. This applies to the foundation's `account/` and `admin/` features too: admin queries live in `admin.repository.ts`, account removal in `account.repository.ts`, the profile change time in `profile/profileState.repository.ts`, and the model status in `model.service.ts`. ellma and assma have no controller layer, so this is an intended difference from them.
+
 ### D8 Web
 
 - **Skills page:** follows `docs/prototype/education.js` `renderSkills`:
@@ -142,7 +145,7 @@ Every lookup uses `ownedRecord`. Job ids are UUIDs checked against the owner (`m
 
 ### D9 Operations
 
-- **Compose:** passes `LLM_*`, `OLLAMA_URL: ${OLLAMA_URL_DOCKER:-http://ollama:11434}` and `OLLAMA_MODEL` to `llmon-api`, exactly as in assma. `setup-environment.mjs` writes the Ollama defaults (it does not copy assma's GPU settings). `verify.ts` replaces the "no Ollama" assertion with checks for these settings.
+- **Compose:** passes `LLM_*`, `OLLAMA_URL: ${OLLAMA_URL_DOCKER:-http://ollama:11434}` and `OLLAMA_MODEL` to `llmon-api`, as in assma's Compose file. `setup-environment.mjs` writes an empty `LLM_PROVIDER` and the shared Ollama address, and keeps whatever model the operator has already set. `verify.ts` replaces the "no Ollama" assertion with checks for these settings.
 - **Health:** `yappai.host.yaml` gains the Ollama health check (like ellma's). The admin overview's `system` shows the model id and whether it is reachable.
 - **Legal texts:**
   - privacy: a model-processing section (self-hosted by default; with an external provider configured, the operator must say so) and the new stored data (experience, skills, briefs, decisions);
@@ -150,7 +153,9 @@ Every lookup uses `ownedRecord`. Job ids are UUIDs checked against the owner (`m
 
 ## Risks / Trade-offs
 
-- **Slow CPU model:** a brief analysis can take minutes on `qwen3.5:4b`. → Background jobs with queue position and progress; extraction caching; reassessment only judges undecided requirements. Operators can point `LLM_*` at the GPU server.
+- **Slow model:** a brief analysis can take minutes on a small CPU model. → Background jobs with queue position and progress; extraction caching; reassessment only judges undecided requirements. Operators can configure a faster model in `.env`.
+- **Measured (2026-11-27, development model `qwen3.5:4b` on the shared CPU Ollama, chosen only for this check):** the smoke test streamed the sample extraction in about 25 s (first fragment after 14 s). A full brief analysis of the docs scenario (both calls, two experience entries) took about 45 s. The compound requirement was split into "Kotlin Multiplatform" and "Android accessibility"; the camera requirement was rated transferable citing the native camera entry; German, which nothing documents, stayed unknown. The model labelled the camera requirement "CameraX" instead of "KMP camera integration", which the learner can edit.
+- **Measured with the operator's model (2026-11-27, `Qwen/Qwen3-14B-AWQ` on a local vLLM, OpenAI-compatible):** the smoke test in `llmon-api` returned schema-valid JSON. In the end-to-end flow (built server, throwaway database, same settings) reading a short CV took about 10 s and a full brief analysis about 8 s. Kotlin Multiplatform, Android accessibility and the camera requirement (labelled "CameraX") were rated direct with citations; German stayed not documented.
 - **The small model mislabels requirements.** → Fixed validation rules downgrade uncited claims to unknown; every result is editable; the learner decides.
 - **Shared model server load** (assma and ellma use it too). → One task at a time per app (the queue); assma's runaway guard and part timeouts apply.
 - **Copied inference code drifts from assma.** → Keep file names and contents aligned and note the origin in `AGENTS.md`.
@@ -168,4 +173,4 @@ Every lookup uses `ownedRecord`. Job ids are UUIDs checked against the owner (`m
 
 ## Open Questions
 
-- **Model for llmon in production:** the shared Ollama `qwen3.5:4b` (default) or assma's GPU server. This is a deployment setting only; the code and tasks are the same either way.
+None. The production model is not a decision for this change: the administrator chooses it in `.env` (see D1).
