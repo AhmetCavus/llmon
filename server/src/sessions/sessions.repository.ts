@@ -1,0 +1,87 @@
+import { sessionSchema, type Session } from "@llmon/shared";
+import SessionModel, { type SessionRecord } from "../models/session.model.js";
+import { ownedRecord } from "../platform/owned.js";
+
+type Stored = SessionRecord & { _id: unknown };
+export type SessionFields = Omit<SessionRecord, "ownerId" | "createdAt" | "updatedAt">;
+
+function toSession(record: Stored): Session {
+  return sessionSchema.parse({
+    id: String(record._id),
+    skillId: record.skillId,
+    title: record.title,
+    outcome: record.outcome ?? "",
+    date: record.date,
+    start: record.start,
+    minutes: record.minutes,
+    priority: record.priority,
+    done: Boolean(record.done),
+    doneAt: record.doneAt ? record.doneAt.toISOString() : null,
+    source: record.source,
+    createdAt: record.createdAt.toISOString(),
+    updatedAt: record.updatedAt.toISOString(),
+  });
+}
+
+/** Sessions are read by week, so `(ownerId, date)` is indexed. */
+export async function ensureIndexes(): Promise<void> {
+  await SessionModel.model.collection.createIndex(
+    { ownerId: 1, date: 1 },
+    { name: "owner_session_date" },
+  );
+}
+
+/** Sessions from `from` to `to` (inclusive, `YYYY-MM-DD`). */
+export async function listBetween(ownerId: string, from: string, to: string): Promise<Session[]> {
+  const records = await SessionModel.model
+    .find({ ownerId, date: { $gte: from, $lte: to } })
+    .sort({ date: 1, start: 1 })
+    .limit(500)
+    .lean<Stored[]>();
+  return records.map(toSession);
+}
+
+export async function count(ownerId: string): Promise<number> {
+  return SessionModel.model.countDocuments({ ownerId });
+}
+
+export async function find(ownerId: string, id: string): Promise<Session | null> {
+  const record = await SessionModel.model.findOne(ownedRecord(ownerId, id)).lean<Stored | null>();
+  return record ? toSession(record) : null;
+}
+
+export async function createMany(ownerId: string, entries: SessionFields[]): Promise<Session[]> {
+  if (entries.length === 0) {
+    return [];
+  }
+  const now = new Date();
+  const created = await SessionModel.model.insertMany(
+    entries.map((entry) => ({ ...entry, ownerId, createdAt: now, updatedAt: now })),
+  );
+  return created.map((record) => toSession(record.toObject() as Stored));
+}
+
+export async function update(
+  ownerId: string,
+  id: string,
+  fields: Partial<SessionFields>,
+): Promise<Session | null> {
+  const record = await SessionModel.model
+    .findOneAndUpdate(
+      ownedRecord(ownerId, id),
+      { ...fields, updatedAt: new Date() },
+      { new: true, runValidators: true },
+    )
+    .lean<Stored | null>();
+  return record ? toSession(record) : null;
+}
+
+export async function remove(ownerId: string, id: string): Promise<boolean> {
+  const result = await SessionModel.model.deleteOne(ownedRecord(ownerId, id));
+  return result.deletedCount > 0;
+}
+
+/** Removes every session of a deleted skill. */
+export async function removeForSkill(ownerId: string, skillId: string): Promise<void> {
+  await SessionModel.model.deleteMany({ ownerId, skillId });
+}

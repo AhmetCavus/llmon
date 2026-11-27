@@ -32,6 +32,17 @@ import {
 import { cvImportAppliedSchema, cvImportJobSchema, type CvImportApply } from "../cvImport.js";
 import { experienceSchema, type ExperienceInput } from "../experience.js";
 import { modelStatusSchema } from "../model.js";
+import {
+  planAppliedSchema,
+  planJobSchema,
+  planStartedSchema,
+  resourceSchema,
+  sessionSchema,
+  type PlanApply,
+  type PlanPreviewInput,
+  type SessionCreate,
+  type SessionUpdate,
+} from "../plans.js";
 import { skillSchema, type SkillInput } from "../skills.js";
 
 export const API_PREFIX = "/api/llmon";
@@ -224,6 +235,49 @@ export class LlmonApi {
       z.object({ brief: briefSchema, skill: skillSchema.nullable() }),
       input,
     );
+  }
+
+  /** Starts a plan preview: a model job to follow, or the template preview at once. */
+  previewPlan(input: PlanPreviewInput) {
+    return this.call("post", "/plans/preview", planStartedSchema, input);
+  }
+
+  planJob(jobId: string) {
+    return this.call("get", `/plans/jobs/${jobId}`, planJobSchema);
+  }
+
+  cancelPlanJob(jobId: string) {
+    return this.call("delete", `/plans/jobs/${jobId}`, z.object({ id: z.string() }));
+  }
+
+  applyPlan(input: PlanApply) {
+    return this.call("post", "/plans/apply", planAppliedSchema, input);
+  }
+
+  /** The sessions of the week that starts on `monday`, for a learner whose date is `today`. */
+  sessions(monday: string, today: string) {
+    const query = new URLSearchParams({ week: monday, today });
+    return this.call("get", `/sessions?${query}`, z.array(sessionSchema));
+  }
+
+  createSession(input: SessionCreate) {
+    return this.call("post", "/sessions", sessionSchema, input);
+  }
+
+  updateSession(id: string, input: SessionUpdate) {
+    return this.call("put", `/sessions/${id}`, sessionSchema, input);
+  }
+
+  deleteSession(id: string) {
+    return this.call("delete", `/sessions/${id}`, removedSchema);
+  }
+
+  resources() {
+    return this.call("get", "/resources", z.array(resourceSchema));
+  }
+
+  deleteResource(id: string) {
+    return this.call("delete", `/resources/${id}`, removedSchema);
   }
 
   private async call<T>(

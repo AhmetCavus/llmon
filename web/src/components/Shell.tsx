@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { LOCALES, isLocale } from "@llmon/shared";
+import { LOCALES, filterSkills, isLocale } from "@llmon/shared";
+import { useLearning } from "../lib/learning";
 import { usePreferences } from "../lib/preferences";
 import { linkHandler, navigate, viewOf, WORKSPACE_VIEWS, type WorkspaceView } from "../lib/router";
 import type { Session } from "../lib/session";
 import { isPlainShortcut, SHORTCUTS_EVENT } from "../lib/shortcuts";
-import { Wordmark } from "./BrandMark";
+import { BrandMark, Wordmark } from "./BrandMark";
 import { Icon } from "./Icon";
 import { ProjectGitHubLink } from "./ProjectGitHubLink";
 import { ShortcutsDialog } from "./ShortcutsDialog";
@@ -59,7 +60,9 @@ export function Shell({
   path: string;
   children: ReactNode;
 }) {
-  const { copy, toggleTheme } = usePreferences();
+  const { copy, locale, toggleTheme } = usePreferences();
+  const { skills } = useLearning();
+  const goals = filterSkills(skills, "learning", locale);
   const [drawer, setDrawer] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
 
@@ -118,6 +121,26 @@ export function Shell({
       <aside className="rail">
         <Wordmark href="/dashboard" onClick={linkHandler("/dashboard")} />
         <nav aria-label={copy.nav.label}>{WORKSPACE_VIEWS.map(navLink)}</nav>
+        <div className="learnlinks">
+          <h3 id="rail-goals">{copy.nav.goalsTitle}</h3>
+          <ul className="rail-goals" aria-labelledby="rail-goals">
+            {goals.map((skill) => {
+              const href = `/skills?${new URLSearchParams({ skill: skill.id })}`;
+              return (
+                <li key={skill.id}>
+                  <a className="project-link" href={href} onClick={linkHandler(href)}>
+                    <BrandMark size={18} />
+                    <span>{skill.name}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+          <a className="btn" href="/skills?add=skill" onClick={linkHandler("/skills?add=skill")}>
+            <Icon name="plus" size={14} />
+            {copy.nav.addSkill}
+          </a>
+        </div>
         <div className="rail-foot">
           <a
             className={`project-link ${path === "/account" ? "active" : ""}`}

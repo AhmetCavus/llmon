@@ -144,6 +144,8 @@ export const de: Copy = {
     account: "Konto",
     openMenu: "Navigation öffnen",
     closeMenu: "Navigation schließen",
+    goalsTitle: "Deine Lernziele",
+    addSkill: "Fähigkeit hinzufügen",
   },
 
   views: {
@@ -200,6 +202,7 @@ export const de: Copy = {
       count === 1 ? "Bisher 1 Eintrag gefunden" : `Bisher ${count} Einträge gefunden`,
     extracting: "Die Projektbeschreibung wird in Anforderungen zerlegt …",
     judging: "Die Anforderungen werden mit deiner Erfahrung verglichen …",
+    planning: "Vorschläge für die Einheiten werden geschrieben …",
     cancel: "Abbrechen",
     errors: {
       model_unavailable:
@@ -478,6 +481,137 @@ export const de: Copy = {
     noReview: "Nichts wartet auf deine Prüfung.",
     briefsTitle: "Projektbeschreibungen",
     allSkills: "Alle Fähigkeiten",
+    plannedThisWeek: "Diese Woche geplant",
+    upNext: "Als Nächstes",
+    educationPlan: "Lernplan",
+    nextBlock: "Deine nächste geplante Einheit",
+    openSession: "Öffnen",
+    weekLearning: "Lernen in dieser Woche",
+    fullPlan: "Ganzer Plan",
+    nothingPlanned: "Für den Rest der Woche ist keine offene Einheit geplant.",
+    planAction: "Plan erstellen",
+  },
+
+  plan: {
+    build: "Plan erstellen",
+    addSession: "Einheit hinzufügen",
+    tabs: { week: "Woche", priorities: "Prioritäten", resources: "Ressourcen" },
+    tabsLabel: "Ansichten des Plans",
+    scheduled: (duration: string) => `${duration} eingeplant`,
+    remaining: (count: number) => `${count} offen`,
+    weekLabel: "Lerneinheiten dieser Woche",
+    sessionsTitle: "Lerneinheiten",
+    prioritiesTitle: "Lernprioritäten",
+    prioritiesNote: "Priorität, dann Uhrzeit",
+    noOpen: "Keine offenen Einheiten in dieser Woche.",
+    resourcesTitle: "Lernressourcen",
+    certificatesTitle: "Berufliche Zertifizierung",
+    noResources: "Ressourcen, die du aus einem Plan behältst, erscheinen hier.",
+    openLink: "Link öffnen",
+    removeResource: "Entfernen",
+    removeResourceConfirm: (title: string) => `„${title}“ aus deinen Ressourcen entfernen?`,
+    resourceRemoved: "Ressource entfernt.",
+    noGoalsTitle: "Noch keine Lernziele",
+    noGoalsText:
+      "Setze eine Fähigkeit auf der Seite Fähigkeiten auf „Lernen“ oder wähle „Lernen“ in der Prüfung einer Projektbeschreibung. Dann erstellst du hier einen Plan dafür.",
+    noGoalsAction: "Zu den Fähigkeiten",
+    noSessionsTitle: "Keine Einheiten in dieser Woche",
+    noSessionsText:
+      "Erstelle einen Plan für eines deiner Lernziele. llmon legt die Einheiten in freie Zeit dieser Woche.",
+    done: "Erledigt",
+    view: "Ansehen",
+    priorities: { high: "Hoch", normal: "Normal", low: "Niedrig" },
+    priorityTag: (priority: string) => `Priorität ${priority.toLowerCase()}`,
+    states: { complete: "Erledigt", today: "Heute", scheduled: "Geplant", past: "Nicht erledigt" },
+    minutes: (minutes: number) => `${minutes} Min.`,
+    hours: (hours: number, minutes: number) =>
+      minutes ? `${hours} Std. ${minutes} Min.` : `${hours} Std.`,
+    builder: {
+      title: "Lernplan erstellen",
+      goal: "Lernziel",
+      goalOption: (name: string, target: string) => `${name} · ${target}`,
+      minutes: "Zeit in dieser Woche in Minuten",
+      minutesHint:
+        "Zwischen 30 und 600 Minuten in 15er-Schritten. llmon teilt sie in Einheiten von höchstens 90 Minuten und legt sie in freie Zeit dieser Woche.",
+      preview: "Plan ansehen",
+      modelNote:
+        "Das Modell schlägt Titel und Ressourcen vor. Dauer und Uhrzeiten folgen den Regeln von llmon.",
+      noModelNote: "Kein Modell verfügbar, daher erstellt llmon einen Vorlagenplan.",
+      working: "Vorschläge für die Einheiten werden geschrieben …",
+      useTemplate: "Vorlagenplan verwenden",
+      reviewTitle: "Lernplan prüfen",
+      levels: (level: string, target: string) => `${level} → ${target}`,
+      addToWeek: "Zur Woche hinzufügen",
+      adjust: "Plan anpassen",
+      fullTitle: "Die Woche ist voll",
+      fullText:
+        "Zwischen jetzt und Sonntag (09:00–21:00) ist nicht genug freie Zeit für diese Einheiten. Versuche es mit weniger Zeit.",
+      reasons: {
+        unavailable: "Kein Modell verfügbar, daher sind das Vorlagen-Einheiten.",
+        unusable:
+          "Die Antwort des Modells war nicht verwendbar, daher sind das Vorlagen-Einheiten.",
+        chosen: "Das sind Vorlagen-Einheiten; kein Modell hat sie vorgeschlagen.",
+      },
+      suggestionsTitle: "Vorgeschlagene Ressourcen",
+      unverified: "Ungeprüft",
+      unverifiedNote:
+        "llmon hat diese Links nicht geprüft. Öffne einen, um ihn zu beurteilen, und behalte oder verwirf ihn. Nur behaltene werden gespeichert.",
+      keep: "Behalten",
+      kept: "Behalten",
+      dismiss: "Verwerfen",
+      dismissed: "Verworfen",
+      kinds: { resource: "Ressource", certificate: "Zertifikat" },
+      added: (count: number) =>
+        count === 1
+          ? "1 Einheit zu deiner Woche hinzugefügt."
+          : `${count} Einheiten zu deiner Woche hinzugefügt.`,
+    },
+    session: {
+      title: "Lerneinheit",
+      addTitle: "Lerneinheit hinzufügen",
+      goal: "Lernziel",
+      name: "Einheit",
+      outcome: "Was du danach zeigen kannst",
+      day: "Tag",
+      start: "Beginn",
+      minutes: "Dauer in Minuten",
+      priority: "Lernpriorität",
+      complete: "Einheit erledigt",
+      save: "Einheit speichern",
+      delete: "Löschen",
+      deleteConfirm: (title: string) => `Die Einheit „${title}“ löschen?`,
+      saved: "Einheit gespeichert.",
+      created: "Einheit hinzugefügt.",
+      deleted: "Einheit gelöscht.",
+    },
+    errors: {
+      session_overlap: (title: string) =>
+        `Diese Zeit überschneidet sich mit „${title}“. Wähle einen anderen Tag oder eine andere Uhrzeit.`,
+      week_full: "Diese Woche enthält so viele Einheiten, wie llmon erlaubt. Lösche zuerst eine.",
+      not_a_goal: "Diese Fähigkeit ist kein Lernziel mehr. Wähle ein anderes Lernziel.",
+      outside_week: "Wähle einen Tag der aktuellen Woche.",
+      session_limit: "Du hast die Zahl an Einheiten erreicht, die llmon für dich speichern kann.",
+      resource_limit: "Du hast die Zahl an Ressourcen erreicht, die llmon für dich speichern kann.",
+      past_midnight: "Eine Einheit muss bis Mitternacht enden.",
+    },
+    template: {
+      titles: [
+        (skill: string) => `Ein Beispiel zu ${skill} durcharbeiten`,
+        (skill: string) => `${skill} an einer kleinen Aufgabe üben`,
+        (skill: string) => `${skill} auf ein eigenes Problem anwenden`,
+        (skill: string) => `Zusammenfassen, was du über ${skill} gelernt hast`,
+      ],
+      outcomes: [
+        (skill: string) =>
+          `Du kannst ein funktionierendes Beispiel zu ${skill} Schritt für Schritt erklären.`,
+        (skill: string) => `Du löst eine kleine Aufgabe mit ${skill} ohne Anleitung.`,
+        (skill: string) => `Du setzt ${skill} bei einem selbst gewählten Problem ein.`,
+        (skill: string) =>
+          `Du kannst benennen, was du mit ${skill} schon kannst und was als Nächstes kommt.`,
+      ],
+      finalTitle: (skill: string) => `Eine kleine Demo mit ${skill} bauen`,
+      finalOutcome: (skill: string) => `Du kannst ein kleines Ergebnis zeigen, das ${skill} nutzt.`,
+    },
   },
 
   common: {
@@ -674,8 +808,8 @@ export const de: Copy = {
           body: [
             "Dein Konto: Vorname, E-Mail-Adresse und ein gehashtes Passwort.",
             "Wenn du die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel deiner Authenticator-App verschlüsselt und deine Ersatzcodes nur als Fingerabdrücke. Wenn du ein Zurücksetzen anforderst: einen Fingerabdruck des Links, bis er benutzt wird oder nach 30 Minuten abläuft.",
-            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, Nachweisnotizen und Quellen, die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, später auch Pläne und Lerneinheiten.",
-            "Eine Lebenslauf-Datei, die du wählst, wird in deinem Browser gelesen und nie hochgeladen; nur ihr Text geht zum Lesen an llmon. llmon behält diesen Text nicht: Gespeichert werden nur die Einträge und Fähigkeiten, die du behalten willst. Links in einer Projektbeschreibung werden als Text gespeichert und von llmon nie geöffnet.",
+            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, Nachweisnotizen und Quellen, die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität und ob sie erledigt sind) sowie die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung).",
+            "Eine Lebenslauf-Datei, die du wählst, wird in deinem Browser gelesen und nie hochgeladen; nur ihr Text geht zum Lesen an llmon. llmon behält diesen Text nicht: Gespeichert werden nur die Einträge und Fähigkeiten, die du behalten willst. Links in einer Projektbeschreibung und in vorgeschlagenen Ressourcen werden als Text gespeichert und von llmon nie geöffnet oder geprüft.",
             "Wir nutzen diese Daten nur, um dir llmon bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Es gibt keine Werbung, keine Analyse und kein Profiling.",
           ],
         },
@@ -703,6 +837,7 @@ export const de: Copy = {
           title: "Lesen durch ein Sprachmodell",
           body: [
             "Wenn du einen Lebenslauf importierst oder eine Projektbeschreibung analysierst, schickt llmon diesen Text an das Sprachmodell, das der Betreiber eingerichtet hat. Es schlägt Erfahrungseinträge, Fähigkeiten, Anforderungen und deren Bezug zu deiner Erfahrung vor. llmons eigene Regeln prüfen jeden Vorschlag, und nichts wird gespeichert, bevor du es annimmst.",
+            "Wenn du einen Lernplan erstellst, schickt llmon das Lernziel (Name der Fähigkeit, aktuelles und Zielniveau, angestrebtes Ergebnis) und die Anforderungen und Titel der Projektbeschreibungen dahinter an das Modell. Es schlägt Titel für die Einheiten, Ressourcen und Zertifikate vor. Dauer und Uhrzeiten folgen llmons eigenen Regeln. Vorgeschlagene Links stammen vom Modell und werden von llmon nicht geprüft; gespeichert werden nur die Einheiten und Ressourcen, die du hinzufügst.",
             "Standardmäßig läuft das Modell auf dem eigenen Server des Betreibers, der Text verlässt ihn also nicht. Eine Installation, die stattdessen einen externen Anbieter nutzt (etwa OpenAI oder Anthropic), muss diesen Anbieter auf dieser Seite nennen; der Text wird dann von diesem Anbieter verarbeitet.",
             "Ein Lesevorgang läuft als Hintergrundaufgabe. Sein Ergebnis bleibt höchstens 30 Minuten im Arbeitsspeicher des Servers und wird verworfen, wenn du es nicht speicherst. Die Texte an das Modell und seine Antworten werden nicht protokolliert.",
           ],
@@ -765,7 +900,8 @@ export const de: Copy = {
         {
           title: "Vorschläge",
           body: [
-            "llmons Vorschläge (Anforderungen, Vergleichsergebnisse, aus einem Lebenslauf gelesene Erfahrung und Fähigkeiten) stammen von einem Sprachmodell und werden von festen Regeln geprüft, können aber trotzdem falsch oder unvollständig sein. Du entscheidest, was du behältst; prüfe Vorschläge, bevor du dich auf sie verlässt.",
+            "llmons Vorschläge (Anforderungen, Vergleichsergebnisse, aus einem Lebenslauf gelesene Erfahrung und Fähigkeiten, Titel von Lerneinheiten, Lernressourcen und Zertifikate) stammen von einem Sprachmodell und werden von festen Regeln geprüft, können aber trotzdem falsch oder unvollständig sein. Du entscheidest, was du behältst; prüfe Vorschläge, bevor du dich auf sie verlässt.",
+            "Ein vorgeschlagener Link zu einer Ressource oder einem Zertifikat kann falsch, veraltet oder woandershin führen als beschrieben. llmon prüft diese Links nicht; öffne sie mit Bedacht und entscheide selbst, ob du sie nutzt.",
           ],
         },
         {

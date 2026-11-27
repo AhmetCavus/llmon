@@ -85,7 +85,7 @@ export function SkillDialog({
     setBusy(true);
     try {
       await session.api.deleteSkill(skill.id);
-      await refresh("skills", "briefs");
+      await refresh("skills", "briefs", "sessions", "resources");
       notify(text.removed);
       onClose();
     } catch (failed) {

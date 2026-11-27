@@ -1,0 +1,70 @@
+import type { Session, Skill } from "@llmon/shared";
+import { usePreferences } from "../../lib/preferences";
+import { dayShort, durationText } from "../../lib/plan";
+
+/**
+ * The kit's session list: number, title with its goal, day and time, and Done or View.
+ * Priorities shows each session's priority as a tag.
+ */
+export function SessionRows({
+  sessions,
+  skills,
+  onOpen,
+  showPriority = false,
+  empty,
+}: {
+  sessions: readonly Session[];
+  skills: readonly Skill[];
+  onOpen: (id: string) => void;
+  showPriority?: boolean;
+  empty: string;
+}) {
+  const { copy, locale } = usePreferences();
+  if (sessions.length === 0) {
+    return <p className="empty">{empty}</p>;
+  }
+  return (
+    <>
+      {sessions.map((session, index) => {
+        const goal = skills.find((skill) => skill.id === session.skillId)?.name ?? "";
+        const priority = copy.plan.priorities[session.priority];
+        return (
+          <div className="edu-session" key={session.id}>
+            <span className="edu-index" aria-hidden="true">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <div className="edu-session-main">
+              <button type="button" className="tabletitle" onClick={() => onOpen(session.id)}>
+                {session.title}
+              </button>
+              <small>{goal}</small>
+              {showPriority && (
+                <span className={`edu-tag ${session.priority === "high" ? "review" : ""}`}>
+                  {copy.plan.priorityTag(priority)}
+                </span>
+              )}
+            </div>
+            <div className="edu-time">
+              <strong>
+                {dayShort(locale, session.date)} · {session.start}
+              </strong>
+              <small>{durationText(copy, session.minutes)}</small>
+            </div>
+            {session.done ? (
+              <span className="edu-tag known">{copy.plan.done}</span>
+            ) : (
+              <button
+                type="button"
+                className="chip edu-small"
+                onClick={() => onOpen(session.id)}
+                aria-label={`${copy.plan.view}: ${session.title}`}
+              >
+                {copy.plan.view}
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}

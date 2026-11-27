@@ -42,7 +42,11 @@ const { modelRoutes } = await import("./model/model.routes.js");
 const { experienceRoutes } = await import("./experience/experience.routes.js");
 const { skillRoutes } = await import("./skills/skills.routes.js");
 const { briefRoutes } = await import("./briefs/briefs.routes.js");
-const { ensureIndexes } = await import("./skills/skills.repository.js");
+const { sessionRoutes } = await import("./sessions/sessions.routes.js");
+const { resourceRoutes } = await import("./resources/resources.routes.js");
+const { planRoutes } = await import("./plans/plans.routes.js");
+const skillIndexes = (await import("./skills/skills.repository.js")).ensureIndexes;
+const sessionIndexes = (await import("./sessions/sessions.repository.js")).ensureIndexes;
 
 const app = new Yappio({
   platform: {
@@ -83,6 +87,9 @@ app.use((server) => {
   api.use("/experience", experienceRoutes);
   api.use("/skills", skillRoutes);
   api.use("/briefs", briefRoutes);
+  api.use("/sessions", sessionRoutes);
+  api.use("/resources", resourceRoutes);
+  api.use("/plans", planRoutes);
   api.use("/admin", requireAccount(true), adminRoutes);
   server.use("/api/llmon", api);
   server.use("/api/llmon", apiNotFound);
@@ -91,5 +98,6 @@ app.use((server) => {
 });
 
 await app.start();
-await ensureIndexes();
+await skillIndexes();
+await sessionIndexes();
 console.log("llmon is running with Yappio.");

@@ -24,7 +24,7 @@ const FILTERS: SkillFilter[] = ["all", "learning", "needs_review", "established"
 /**
  * The Skills page from the design kit: filters, the skill register, the review line, and
  * below it the learner's briefs and experience. `?skill=<id>` opens a skill's dialog, so the
- * Dashboard can lead straight to the next review.
+ * Dashboard and the rail's goals lead straight to a skill; `?add=skill` opens "Add skill".
  */
 export function SkillsPage() {
   const { copy, locale } = usePreferences();
@@ -38,13 +38,15 @@ export function SkillsPage() {
   const firstReview = filterSkills(skills, "needs_review", locale)[0];
 
   // Opening a skill from a link: show its dialog once the skills are loaded.
+  // `?add=skill` opens the add dialog, as the rail's "Add skill" does.
   const linked = route.query.get("skill");
+  const adding = route.query.get("add") === "skill";
   useEffect(() => {
-    if (linked && loaded) {
+    if ((linked || adding) && loaded) {
       setOpen({ kind: "skill", id: linked });
       navigate("/skills", { replace: true });
     }
-  }, [linked, loaded]);
+  }, [adding, linked, loaded]);
   useEffect(() => {
     if (filter === "deferred" && counts.deferred === 0) {
       setFilter("all");

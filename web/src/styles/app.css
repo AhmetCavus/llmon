@@ -584,3 +584,43 @@ a.stat:hover {
     gap: 0.6rem;
   }
 }
+
+/* Education Plan: the rail's skill goals, previews and empty states. */
+.rail-goals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.plan-empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 0.9rem 0 0.2rem;
+  text-align: left;
+}
+
+.plan-empty h3 {
+  margin: 0;
+}
+
+.plan-empty p {
+  margin: 0;
+  color: var(--sub);
+}
+
+.plan-preview .evidence .edu-tag,
+.evidence h3 .edu-tag {
+  font-size: 0.68rem;
+}
+
+.plan-preview > section > h3 {
+  margin: 0.4rem 0 0.2rem;
+}
+
+.chip.edu-small.on {
+  background: var(--tint);
+  border-color: var(--tint-edge);
+  color: var(--accent);
+}

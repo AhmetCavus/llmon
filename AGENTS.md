@@ -9,7 +9,7 @@
 ## Structure
 
 - `shared/`: canonical contracts (zod), EN/DE copy (`locales/`), the project link helper and the `LlmonApi` client over `yappio-client`.
-- `server/`: Yappio bootstrap (`index.ts`), private models in `models/`, feature folders (`account/`, `admin/`, `experience/`, `skills/`, `briefs/`, `model/`, `profile/`; later `plans/`, …) with prompts in `*.prompt.ts`. Every feature is layered as router → controller → service → repository:
+- `server/`: Yappio bootstrap (`index.ts`), private models in `models/`, feature folders (`account/`, `admin/`, `experience/`, `skills/`, `briefs/`, `model/`, `profile/`, `plans/`, `sessions/`, `resources/`; later `progress/`, …) with prompts in `*.prompt.ts`. Every feature is layered as router → controller → service → repository:
   - `*.routes.ts` only maps paths to controller functions (`router.post("/login", controller.login)`).
   - `*.controller.ts` reads the request (session account via `accountOf`, params, body, client address), calls a service and sends the result with `reply()`; no rules, no data access. Express 5 forwards a rejected controller to `apiErrors`, the one place that turns errors into llmon's JSON answers.
   - `*.service.ts` holds the rules and orchestration; it calls repositories (its own or another feature's), never a model.
@@ -26,7 +26,7 @@ Use strict TypeScript, descriptive names and small feature components. Keep cont
 ## Accounts and data
 
 - Every record carries `ownerId`; every query and write filters by it. Build single-record lookups with `ownedRecord` (`platform/owned.ts`) so another account's record reads as not found.
-- Every new `Llmon*` model must be added to `OWNED_COLLECTIONS` in `server/src/models/owned.ts` (today `LlmonAccountSecurity`, `LlmonExperience`, `LlmonSkill`, `LlmonBrief`, `LlmonProfileState`). Account deletion (own or by an admin) removes the records of every listed collection, and `server/tests/owned.test.ts` fails for a missing model.
+- Every new `Llmon*` model must be added to `OWNED_COLLECTIONS` in `server/src/models/owned.ts` (today `LlmonAccountSecurity`, `LlmonExperience`, `LlmonSkill`, `LlmonBrief`, `LlmonProfileState`, `LlmonSession`, `LlmonResource`). Account deletion (own or by an admin) removes the records of every listed collection, and `server/tests/owned.test.ts` fails for a missing model.
 - Browsers sign in through `POST /api/llmon/account/login`, never through Yappio's `/authenticate`. `requireAccount` (`platform/access.ts`) is the single gate. Do not add a route that authenticates another way.
 - The boundary closes Yappio's `/password`, `/otp`, `/totp`, `/email` and `/authenticate/totp` routes and the `LlmonAccountSecurity` collection, and limits the generic collection API to admins. Do not reopen them.
 - Store no readable secret: seal what must be read back, fingerprint what is only compared (`account/secrets.ts`). Answers must not reveal whether an address has an account. Guessable inputs go through a `RateLimiter`.
@@ -37,13 +37,14 @@ Use strict TypeScript, descriptive names and small feature components. Keep cont
 - `platform/inference/` (provider interface, Ollama, OpenAI-compatible, OpenAI and Claude adapters, settings, strict schemas, `answer.ts`, `fence.ts`) and `platform/modelJobs.ts` are ported from assma. Keep file names and contents aligned with `../assma/server/src/platform/` so fixes can move between the apps; llmon's only intended difference is that it has no default model.
 - The model is the operator's choice in `.env` (`LLM_*`, `OLLAMA_*`). Code, prompts and tests must not assume a particular model. Without a model the API starts and reports it unavailable; every feature except automatic reading keeps working.
 - The model only interprets text. Every model task runs on the `modelJobs` queue, uses a schema-constrained call through `structuredAnswer` (or a streamed reader), and puts third-party text inside `fenced()` tags. Never log prompts or answers.
-- Code decides what the learner sees: CV suggestions are normalised against the CV text (`shared/src/cvImport.ts`), and brief matching follows the rules in `shared/src/matching.ts` (unknown labels dropped, no supporting state without a citation, no gap without cited related experience, unanswered requirements stay unknown, exact matches with Established skills win). Change those rules only with their tests.
+- Code decides what the learner sees: CV suggestions are normalised against the CV text (`shared/src/cvImport.ts`), and brief matching follows the rules in `shared/src/matching.ts` (unknown labels dropped, no supporting state without a citation, no gap without cited related experience, unanswered requirements stay unknown, exact matches with Established skills win), and plans follow `shared/src/plans.ts` (session count and durations from the budget, priority from mandatory requirements, placement 09:00–21:00 on a 30-minute grid without overlaps, the model only words sessions and suggests https resources, template fallback). Change those rules only with their tests.
+- Sessions store the learner's local date and time (`YYYY-MM-DD`, `HH:MM`), never a time zone; the browser sends its `today`, accepted within one day of the server's date. Suggested resource links are never fetched.
 - Nothing a model suggests is saved before the learner accepts it. Decisions are keyed by stable requirement ids (`shared/src/briefs.ts`) and must survive re-extraction and reassessment.
 
 ## Workspace
 
 - The four views and their order live in `WORKSPACE_VIEWS` (`web/src/lib/router.ts`); keys `1`–`4` follow it. Signed-out visits to a view go to `/login?next=<view>` and return there after sign-in. A brief's review lives at `/skills/briefs/<id>` (`BRIEF_PATH`).
-- Workspace data (experience, skills, briefs, model status) comes from `LearningProvider` (`web/src/lib/learning.tsx`); refresh it after every change. Background tasks are followed with `useModelJob`.
+- Workspace data (experience, skills, briefs, model status, this week's sessions, kept resources and the learner's local `today`) comes from `LearningProvider` (`web/src/lib/learning.tsx`); refresh it after every change. Background tasks are followed with `useModelJob`.
 - The GitHub link is `ProjectGitHubLink`, driven only by `VITE_PROJECT_GITHUB_URL` (https). It must stay in the landing header, landing footer and workspace footer.
 - Single-key shortcuts must use `isPlainShortcut`. Update the shortcut copy in both locales when adding one.
 

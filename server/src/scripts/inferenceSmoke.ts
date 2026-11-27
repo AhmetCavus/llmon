@@ -6,10 +6,12 @@
  *
  * Settings can be overridden per run with `docker exec -e LLM_MODEL=… llmon-api …`.
  * It sends one short sample brief (no personal data), streams the requirement extraction and
- * validates it like a real brief. Exit code 0 means the provider works for llmon.
+ * validates it like a real brief, then asks for a learning plan for a sample goal and checks it
+ * like a real plan preview. Exit code 0 means the provider works for llmon.
  * Ported from assma's script of the same name.
  */
 import "dotenv/config";
+import { LOCALES, normalisePlanAnswer, splitBudget, templateWording } from "@llmon/shared";
 import {
   EXTRACTION_SCHEMA,
   extractionMessages,
@@ -21,6 +23,7 @@ import {
   inferenceSettings,
 } from "../platform/inference/config.js";
 import { ModelError } from "../platform/inference/provider.js";
+import { PLAN_SCHEMA, planMessages } from "../plans/plan.prompt.js";
 
 const SAMPLE = {
   title: "Mobile camera engineer",
@@ -79,4 +82,56 @@ if (requirements.length < 2) {
 if (!available) {
   console.warn("warning: the answer works, but the model list does not name the model exactly");
 }
+
+// A learning plan for a sample goal: 180 minutes become two sessions of 90 minutes.
+const goal = {
+  name: "Kotlin Multiplatform",
+  level: "exploring",
+  target: "independent",
+  outcome: "Build a camera demo with a shared Kotlin contract",
+};
+const durations = splitBudget(180);
+const planStarted = Date.now();
+let planOutput = "";
+try {
+  for await (const fragment of provider.streamStructured(
+    {
+      messages: planMessages({
+        goal,
+        durations,
+        requirements: [
+          {
+            brief: SAMPLE.title,
+            text: "integrate the device camera in the shared KMP module",
+            mandatory: true,
+          },
+        ],
+        locale: "en",
+      }),
+      schema: PLAN_SCHEMA,
+    },
+    AbortSignal.timeout(5 * 60 * 1000),
+  )) {
+    planOutput += fragment;
+  }
+} catch (error) {
+  fail(`plan: ${error instanceof ModelError ? error.describe() : String(error)}`);
+}
+console.log(`plan: answered after ${Date.now() - planStarted} ms`);
+let planRaw: unknown = null;
+try {
+  planRaw = JSON.parse(planOutput);
+} catch {
+  console.warn(`warning: the plan answer is not valid JSON: ${planOutput.slice(0, 300)}`);
+}
+const plan = normalisePlanAnswer(
+  planRaw,
+  templateWording(LOCALES.en.plan.template, goal, durations.length),
+);
+console.log(JSON.stringify(plan, null, 2));
+console.log(
+  plan.source === "model"
+    ? `plan: the model's answer was used (${plan.resources.length} suggestions kept)`
+    : "plan: the answer was unusable, so a preview would fall back to the template",
+);
 console.log("OK: the provider answers with schema-valid JSON.");

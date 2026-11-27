@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { after, before, test } from "node:test";
+import { addDays, weekOf } from "@llmon/shared";
 import { createConnection, type Connection } from "mongoose";
 
 const JWT_SECRET = "integration-test-only-secret-5a1f0c2e9d7b";
@@ -26,7 +27,7 @@ let serverLog = "";
 // A stand-in Ollama server, so model tasks run without a real model. Each kind of prompt
 // (CV, extraction, judgement) is answered by a replaceable handler; calls are recorded.
 
-type StubKind = "cv" | "extraction" | "judgement";
+type StubKind = "cv" | "extraction" | "judgement" | "plan";
 type StubAnswer = unknown | { raw: string } | { status: number };
 const stub = {
   calls: [] as { kind: StubKind; user: string }[],
@@ -34,6 +35,7 @@ const stub = {
     cv: (_user: string): StubAnswer => ({ experience: [], skills: [] }),
     extraction: (_user: string): StubAnswer => ({ requirements: [] }),
     judgement: (_user: string): StubAnswer => ({ results: [] }),
+    plan: (_user: string): StubAnswer => ({ sessions: [], resources: [], certificates: [] }),
   } as Record<StubKind, (user: string) => StubAnswer>,
   count(kind: StubKind) {
     return this.calls.filter((call) => call.kind === kind).length;
@@ -44,6 +46,7 @@ let stubServer: Server;
 function stubKind(system: string): StubKind {
   if (system.startsWith("You extract a learner's experience")) return "cv";
   if (system.startsWith("You split a project brief")) return "extraction";
+  if (system.startsWith("You plan learning sessions")) return "plan";
   return "judgement";
 }
 
@@ -1171,10 +1174,19 @@ test("deleting an account removes its experience, skills, briefs and profile sta
   const token = (await login(email, PASSWORD)).json.data.token;
   const id = (await call("GET", "/api/llmon/account", token)).json.data.id;
   await call("POST", api("/experience"), token, { role: "Developer" });
-  await call("POST", api("/skills"), token, { name: "Kotlin" });
+  const kotlin = (await call("POST", api("/skills"), token, { name: "Kotlin" })).json.data;
   stub.handlers.extraction = () => EXTRACTED;
   const created = await call("POST", api("/briefs"), token, BRIEF);
   await waitForJob(`/briefs/jobs/${created.json.data.job.id}`, token);
+  const { today, week } = thisWeek();
+  const applied = await call("POST", api("/plans/apply"), token, {
+    today,
+    skillId: kotlin.id,
+    source: "template",
+    sessions: [draft(week[0]!, "10:00", 60)],
+    resources: [SUGGESTION],
+  });
+  assert.deepEqual(applied.json.data, { sessions: 1, resources: 1 });
   const counts = async () =>
     Object.fromEntries(
       await Promise.all(
@@ -1187,7 +1199,7 @@ test("deleting an account removes its experience, skills, briefs and profile sta
       ),
     ) as Record<string, number>;
   const owned = await counts();
-  for (const name of ["experience", "skill", "brief", "profilestate"]) {
+  for (const name of ["experience", "skill", "brief", "profilestate", "session", "resource"]) {
     const collection = Object.keys(owned).find((entry) =>
       entry.toLowerCase().includes(`llmon${name}`),
     );
@@ -1201,4 +1213,418 @@ test("deleting an account removes its experience, skills, briefs and profile sta
     Object.values(await counts()).filter((count) => count > 0),
     [],
   );
+});
+
+// ---------------------------------------------------------------------------------------
+// Education plan: sessions, resources and plan building
+
+/** The learner's week as the browser would send it; the server accepts its UTC date. */
+function thisWeek() {
+  const today = new Date().toISOString().slice(0, 10);
+  return { today, week: weekOf(today) };
+}
+
+const draft = (date: string, start: string, minutes: number, title = "Practise") => ({
+  title,
+  outcome: "",
+  date,
+  start,
+  minutes,
+  priority: "normal",
+});
+
+const SUGGESTION = {
+  kind: "resource",
+  title: "Use platform-specific APIs",
+  provider: "Kotlin documentation",
+  url: "https://kotlinlang.org/docs/multiplatform/multiplatform-connect-to-apis.html",
+  why: "Shows how shared code calls platform APIs such as the camera.",
+};
+
+async function learningSkill(token: string, name: string, status = "learning") {
+  const created = await call("POST", api("/skills"), token, { name, status });
+  assert.equal(created.status, 200, JSON.stringify(created.json));
+  return created.json.data.id as string;
+}
+
+const ownedCount = async (collection: string, filter: object) => {
+  const name = (await database.db!.listCollections().toArray())
+    .map((entry) => entry.name)
+    .find((entry) => entry.toLowerCase().startsWith(collection.toLowerCase()));
+  return name ? database.db!.collection(name).countDocuments(filter) : 0;
+};
+
+test("sessions: CRUD, overlaps, the current week, foreign ids and the week limit", async () => {
+  const token = await account("wren");
+  const other = await account("xia");
+  const skillId = await learningSkill(token, "Kotlin Multiplatform");
+  const reviewId = await learningSkill(token, "FHIR R4", "needs_review");
+  const { today, week } = thisWeek();
+  const monday = week[0]!;
+  const list = async (who = token) =>
+    call("GET", api(`/sessions?${new URLSearchParams({ week: monday, today })}`), who);
+  assert.deepEqual((await list()).json.data, []);
+  assert.equal(
+    (await call("GET", api(`/sessions?week=${addDays(monday, 7)}&today=${today}`), token)).status,
+    400,
+    "another week is not listed",
+  );
+  assert.equal(
+    (await call("GET", api(`/sessions?week=${monday}&today=${addDays(today, 3)}`), token)).status,
+    400,
+    "a today far from the server's date is refused",
+  );
+
+  const add = (body: object, who = token) =>
+    call("POST", api("/sessions"), who, {
+      today,
+      skillId,
+      title: "Build the Android camera adapter",
+      date: monday,
+      start: "18:00",
+      minutes: 90,
+      ...body,
+    });
+  const created = await add({});
+  assert.equal(created.status, 200, JSON.stringify(created.json));
+  assert.deepEqual(
+    [created.json.data.source, created.json.data.priority, created.json.data.done],
+    ["manual", "normal", false],
+  );
+  const overlap = await add({ title: "Docs", start: "19:00", minutes: 30 });
+  assert.equal(overlap.status, 409);
+  assert.equal(overlap.json.error, "session_overlap");
+  assert.equal(overlap.json.title, "Build the Android camera adapter");
+  assert.equal((await add({ date: addDays(monday, 7) })).json.error, "outside_week");
+  assert.equal((await add({ skillId: reviewId, start: "10:00" })).json.error, "not_a_goal");
+  assert.equal((await add({ start: "23:30", minutes: 60 })).status, 400, "past midnight");
+  assert.equal((await add({ minutes: 481, start: "09:00" })).status, 400);
+  assert.equal((await add({ skillId, start: "10:00" }, other)).status, 404, "foreign skill");
+  const second = await add({
+    title: "Document the demo",
+    date: week[6],
+    start: "10:00",
+    minutes: 45,
+  });
+  assert.equal(second.status, 200);
+  assert.deepEqual(
+    (await list()).json.data.map((session: { title: string }) => session.title),
+    ["Build the Android camera adapter", "Document the demo"],
+  );
+
+  const id = created.json.data.id;
+  const update = (body: object, who = token, target = id) =>
+    call("PUT", api(`/sessions/${target}`), who, {
+      today,
+      date: monday,
+      start: "18:00",
+      minutes: 90,
+      priority: "high",
+      done: false,
+      ...body,
+    });
+  const done = await update({ done: true });
+  assert.equal(done.status, 200, JSON.stringify(done.json));
+  assert.ok(done.json.data.doneAt);
+  assert.equal(done.json.data.priority, "high");
+  const again = await update({ done: true, minutes: 60 });
+  assert.equal(again.json.data.doneAt, done.json.data.doneAt, "completion time is kept");
+  assert.equal((await update({ done: false })).json.data.doneAt, null);
+  const moved = await update({ date: week[6], start: "10:30" });
+  assert.equal(moved.json.error, "session_overlap");
+  assert.equal(moved.json.title, "Document the demo");
+  assert.equal((await update({ start: "18:30" })).status, 200, "a session never overlaps itself");
+  assert.equal((await update({ date: addDays(monday, -1) })).json.error, "outside_week");
+
+  assert.equal((await update({}, other)).status, 404);
+  assert.equal((await call("DELETE", api(`/sessions/${id}`), other)).status, 404);
+  assert.equal((await update({}, token, "nonsense")).status, 404);
+  assert.deepEqual((await list(other)).json.data, []);
+  assert.deepEqual((await call("DELETE", api(`/sessions/${id}`), token)).json.data, { id });
+  assert.equal((await list()).json.data.length, 1);
+
+  // 40 sessions per week at most.
+  const busy = await account("yara");
+  const busySkill = await learningSkill(busy, "German");
+  for (let index = 0; index < 40; index += 1) {
+    const day = week[Math.floor(index / 10)]!;
+    const start = `${String(8 + (index % 10)).padStart(2, "0")}:00`;
+    const result = await add({ skillId: busySkill, date: day, start, minutes: 30 }, busy);
+    assert.equal(result.status, 200, JSON.stringify(result.json));
+  }
+  const full = await add({ skillId: busySkill, date: week[6], start: "20:00", minutes: 30 }, busy);
+  assert.equal(full.json.error, "week_full");
+});
+
+test("resources: listed per learner and removable; deleting a skill removes its plan", async () => {
+  const token = await account("zane");
+  const other = await account("abel");
+  const skillId = await learningSkill(token, "Kotlin Multiplatform");
+  const keepId = await learningSkill(token, "German");
+  const { today, week } = thisWeek();
+  const apply = (body: object) =>
+    call("POST", api("/plans/apply"), token, {
+      today,
+      skillId,
+      source: "model",
+      sessions: [draft(week[0]!, "09:00", 45), draft(week[1]!, "09:00", 45, "Second")],
+      resources: [SUGGESTION],
+      ...body,
+    });
+  assert.deepEqual((await apply({})).json.data, { sessions: 2, resources: 1 });
+  const keep = await call("POST", api("/plans/apply"), token, {
+    today,
+    skillId: keepId,
+    source: "template",
+    sessions: [draft(week[2]!, "09:00", 60, "German practice")],
+    resources: [{ ...SUGGESTION, url: "https://www.goethe.de/" }],
+  });
+  assert.equal(keep.status, 200, JSON.stringify(keep.json));
+  const resources = (await call("GET", api("/resources"), token)).json.data;
+  assert.equal(resources.length, 2);
+  assert.deepEqual((await call("GET", api("/resources"), other)).json.data, []);
+  const removable = resources.find((entry: { skillId: string }) => entry.skillId === keepId);
+  assert.equal((await call("DELETE", api(`/resources/${removable.id}`), other)).status, 404);
+  assert.equal((await call("DELETE", api(`/resources/${removable.id}`), token)).status, 200);
+
+  const ownerId = (await call("GET", api("/account"), token)).json.data.id;
+  assert.equal(await ownedCount("LlmonSession", { ownerId, skillId }), 2);
+  assert.equal(await ownedCount("LlmonResource", { ownerId, skillId }), 1);
+  assert.equal((await call("DELETE", api(`/skills/${skillId}`), token)).status, 200);
+  assert.equal(await ownedCount("LlmonSession", { ownerId, skillId }), 0);
+  assert.equal(await ownedCount("LlmonResource", { ownerId, skillId }), 0);
+  assert.equal(
+    await ownedCount("LlmonSession", { ownerId, skillId: keepId }),
+    1,
+    "other goals stay",
+  );
+});
+
+test("plans: model preview, template fallback, full week and apply checks", async () => {
+  const token = await account("bea");
+  stub.handlers.extraction = () => EXTRACTED;
+  const created = await call("POST", api("/briefs"), token, BRIEF);
+  const briefId = created.json.data.brief.id;
+  await waitForJob(`/briefs/jobs/${created.json.data.job.id}`, token);
+  const requirement = (
+    await call("GET", api(`/briefs/${briefId}`), token)
+  ).json.data.brief.extraction.requirements.find(
+    (entry: { skill: string }) => entry.skill === "KMP camera integration",
+  );
+  const learned = await call("PUT", api(`/briefs/${briefId}/decisions/${requirement.id}`), token, {
+    kind: "learn",
+    target: "independent",
+    outcome: "Build a camera demo with a shared Kotlin contract",
+  });
+  const skillId = learned.json.data.skill.id;
+  const { today, week } = thisWeek();
+  const preview = (body: object, who = token) =>
+    call("POST", api("/plans/preview"), who, {
+      today,
+      now: "00:00",
+      skillId,
+      minutes: 180,
+      locale: "en",
+      ...body,
+    });
+
+  // The model words two sessions of 90 minutes and suggests resources; bad links are dropped.
+  stub.handlers.plan = () => ({
+    sessions: [
+      { title: "Define the shared camera contract", outcome: "A documented expect/actual API." },
+      { title: "Build the Android camera adapter", outcome: "" },
+    ],
+    resources: [
+      SUGGESTION,
+      { ...SUGGESTION, url: "http://insecure.example.com/x" },
+      { ...SUGGESTION, url: "https://developer.android.com/media/camera/camerax", why: "" },
+      {
+        ...SUGGESTION,
+        title: "CameraX overview",
+        provider: "Android Developers",
+        url: "https://developer.android.com/media/camera/camerax",
+      },
+    ],
+    certificates: [],
+  });
+  const started = await preview({});
+  assert.equal(started.status, 200, JSON.stringify(started.json));
+  assert.equal(started.json.data.preview, null);
+  const finished = await waitForJob(`/plans/jobs/${started.json.data.job.id}`, token);
+  assert.equal(finished.state, "done", JSON.stringify(finished));
+  const plan = finished.preview;
+  assert.equal(plan.source, "model");
+  assert.equal(plan.full, false);
+  assert.deepEqual(
+    plan.sessions.map((session: { minutes: number }) => session.minutes),
+    [90, 90],
+  );
+  assert.deepEqual(
+    plan.sessions.map((session: { title: string; priority: string }) => [
+      session.title,
+      session.priority,
+    ]),
+    [
+      ["Define the shared camera contract", "high"],
+      ["Build the Android camera adapter", "high"],
+    ],
+    "a mandatory requirement behind the goal gives High priority",
+  );
+  if (week.indexOf(today) < 6) {
+    assert.notEqual(plan.sessions[0].date, plan.sessions[1].date, "spread across days");
+  }
+  assert.deepEqual(
+    plan.resources.map((entry: { url: string }) => new URL(entry.url).host),
+    ["kotlinlang.org", "developer.android.com"],
+  );
+  const prompt = lastPrompt("plan");
+  assert.match(prompt, /integrate the device camera in the shared KMP module \(mandatory/);
+  assert.match(prompt, /Write exactly 2 sessions/);
+  const ownerId = (await call("GET", api("/account"), token)).json.data.id;
+  assert.equal(await ownedCount("LlmonSession", { ownerId }), 0, "a preview saves nothing");
+
+  // Another account cannot read or cancel the job.
+  const other = await account("cato");
+  assert.equal(
+    (await call("GET", api(`/plans/jobs/${started.json.data.job.id}`), other)).status,
+    404,
+  );
+  assert.equal(
+    (await call("DELETE", api(`/plans/jobs/${started.json.data.job.id}`), other)).status,
+    404,
+  );
+  assert.equal((await preview({}, other)).status, 404, "another account's skill");
+
+  // An answer without usable titles falls back to the template with the same budget.
+  stub.handlers.plan = () => ({ raw: "I would rather not." });
+  const unusable = await waitForJob(`/plans/jobs/${(await preview({})).json.data.job.id}`, token);
+  assert.deepEqual(
+    [unusable.preview.source, unusable.preview.reason, unusable.preview.resources],
+    ["template", "unusable", []],
+  );
+  assert.equal(
+    unusable.preview.sessions.reduce(
+      (sum: number, session: { minutes: number }) => sum + session.minutes,
+      0,
+    ),
+    180,
+  );
+  assert.equal(
+    unusable.preview.sessions.at(-1).title,
+    "Build a camera demo with a shared Kotlin contract",
+  );
+
+  // The template plan without the model: answered at once, nothing asked.
+  const plansBefore = stub.count("plan");
+  const template = await preview({ template: true, minutes: 60, locale: "de" });
+  assert.equal(template.json.data.job, null);
+  assert.deepEqual(
+    [template.json.data.preview.source, template.json.data.preview.reason],
+    ["template", "chosen"],
+  );
+  assert.equal(template.json.data.preview.sessions.length, 1);
+  assert.equal(stub.count("plan"), plansBefore);
+
+  // Apply saves exactly what was posted: the sessions and the one kept suggestion.
+  const applied = await call("POST", api("/plans/apply"), token, {
+    today,
+    skillId,
+    source: plan.source,
+    sessions: plan.sessions,
+    resources: plan.resources.slice(0, 1),
+  });
+  assert.deepEqual(applied.json.data, { sessions: 2, resources: 1 });
+  const resources = (await call("GET", api("/resources"), token)).json.data;
+  assert.deepEqual(
+    resources.map((entry: { url: string }) => entry.url),
+    [SUGGESTION.url],
+  );
+  const again = await call("POST", api("/plans/apply"), token, {
+    today,
+    skillId,
+    source: plan.source,
+    sessions: plan.sessions,
+    resources: [],
+  });
+  assert.equal(again.json.error, "session_overlap", "the stored sessions are checked again");
+  const outside = await call("POST", api("/plans/apply"), token, {
+    today,
+    skillId,
+    source: "template",
+    sessions: [draft(addDays(week[0]!, 7), "10:00", 60)],
+  });
+  assert.equal(outside.json.error, "outside_week");
+  const early = await call("POST", api("/plans/apply"), token, {
+    today,
+    skillId,
+    source: "template",
+    sessions: [draft(week[0]!, "07:00", 60)],
+  });
+  assert.equal(early.status, 400, "outside 09:00–21:00");
+  const unplaced = await call("POST", api("/plans/apply"), token, {
+    today,
+    skillId,
+    source: "template",
+    sessions: [draft(week[0]!, "12:00", 60), draft(week[0]!, "12:30", 60)],
+  });
+  assert.equal(unplaced.json.error, "session_overlap", "drafts may not overlap each other");
+
+  // A goal that is no longer Learning is not planned.
+  await call("PUT", api(`/skills/${skillId}`), token, {
+    ...learned.json.data.skill,
+    status: "established",
+  });
+  assert.equal((await preview({})).json.error, "not_a_goal");
+});
+
+test("plans: a full week proposes nothing and model previews are limited per hour", async () => {
+  const token = await account("dora");
+  const skillId = await learningSkill(token, "German");
+  const { today, week } = thisWeek();
+  // Every day from 09:00 to 21:00 is taken.
+  for (const date of week) {
+    for (const [start, minutes] of [
+      ["09:00", 480],
+      ["17:00", 240],
+    ] as const) {
+      const result = await call("POST", api("/sessions"), token, {
+        today,
+        skillId,
+        title: "Busy",
+        date,
+        start,
+        minutes,
+      });
+      assert.equal(result.status, 200, JSON.stringify(result.json));
+    }
+  }
+  const plansBefore = stub.count("plan");
+  const full = await call("POST", api("/plans/preview"), token, {
+    today,
+    now: "00:00",
+    skillId,
+    minutes: 30,
+  });
+  assert.deepEqual(
+    [full.json.data.job, full.json.data.preview.full, full.json.data.preview.sessions],
+    [null, true, []],
+  );
+  assert.equal(stub.count("plan"), plansBefore, "the model is not asked for a full week");
+
+  const limited = await account("emil");
+  const goal = await learningSkill(limited, "Kotlin");
+  stub.handlers.plan = () => ({ sessions: [], resources: [], certificates: [] });
+  let refused = 0;
+  for (let attempt = 0; attempt < 31; attempt += 1) {
+    const result = await call("POST", api("/plans/preview"), limited, {
+      today,
+      now: "00:00",
+      skillId: goal,
+      minutes: 30,
+    });
+    if (result.status === 429) {
+      refused += 1;
+    }
+  }
+  assert.equal(refused, 1, "30 model previews per hour");
 });

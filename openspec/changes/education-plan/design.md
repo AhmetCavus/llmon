@@ -169,6 +169,21 @@
 - **Additive:** two new collections and no change to existing records. Rolling back means removing the routes and the view; leftover collections are harmless and account deletion still clears them.
 - **Deployment:** rebuild the stack, then run the plan smoke check: the smoke script gains a plan step against the configured model.
 
+## Measured with the configured model
+
+Measured on 27 November 2026 with `Qwen/Qwen3-14B-AWQ` (local OpenAI-compatible server) after rebuilding the stack:
+
+- **Smoke check in `llmon-api`:** the plan step answered in 5–13 s for a 180-minute goal (two runs). The answer was used both times, with 2–4 suggestions kept.
+- **One real plan end to end** (isolated instance, throwaway database):
+  - The brief analysis took 6.6 s.
+  - The plan job for the camera requirement (mandatory, so High priority) took 4.6 s.
+  - Both session titles were specific to the requirement ("Set up CameraX in a shared KMP module …", "Implement a basic camera preview and capture …"). The outcomes followed the "You can …" form, and the last one restated the goal's intended outcome.
+  - The two suggested resources pointed to official documentation (Android Developers, JetBrains). The brief named no certificate, and none was suggested.
+  - Applying saved exactly the two sessions and the one kept resource.
+- **Usability:**
+  - The wording was usable without edits.
+  - In an earlier run the model suggested a plausible-looking GitHub link of uncertain existence. This confirms why every suggestion stays marked "Unverified" and is only saved after the learner keeps it.
+
 ## Open Questions
 
 None.

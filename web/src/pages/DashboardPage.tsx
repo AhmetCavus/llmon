@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { filterSkills, skillStatusCounts } from "@llmon/shared";
+import { filterSkills, nextSession, scheduledMinutes, skillStatusCounts } from "@llmon/shared";
 import { BrandMark } from "../components/BrandMark";
 import { Icon } from "../components/Icon";
 import { BriefDialog } from "../components/learn/BriefDialog";
@@ -7,16 +7,18 @@ import { BriefList } from "../components/learn/BriefList";
 import { sourceLabel, StatusTag } from "../components/learn/parts";
 import { useLearning } from "../lib/learning";
 import { usePreferences } from "../lib/preferences";
+import { dayShort, durationText, STATE_TONE, stateOf, whenText } from "../lib/plan";
 import { linkHandler } from "../lib/router";
 
 /**
- * The Dashboard: skills that need review with the next one, the learner's briefs with
- * their review progress, and "Add project brief". Sessions arrive with the education plan.
- * Until the learner has a skill, an experience entry or a brief, the empty state stays.
+ * The Dashboard: time planned this week, the next open session ("Up next") next to the next
+ * skill to review, this week's sessions with their state, the learner's briefs with their
+ * review progress, and "Add project brief". Until the learner has a skill, an experience entry
+ * or a brief, the empty state stays.
  */
 export function DashboardPage() {
   const { copy, locale } = usePreferences();
-  const { loaded, skills, experience, briefs } = useLearning();
+  const { loaded, skills, experience, briefs, sessions, today, now } = useLearning();
   const [adding, setAdding] = useState(false);
   const text = copy.dashboardCards;
   const view = copy.views.dashboard;
@@ -24,6 +26,9 @@ export function DashboardPage() {
   const next = filterSkills(skills, "needs_review", locale)[0];
   const empty = loaded && skills.length === 0 && experience.length === 0 && briefs.length === 0;
   const nextHref = next ? `/skills?${new URLSearchParams({ skill: next.id })}` : "/skills";
+  const upNext = nextSession(sessions, today, now);
+  const sessionHref = (id: string) => `/education?${new URLSearchParams({ session: id })}`;
+  const goalName = (skillId: string) => skills.find((skill) => skill.id === skillId)?.name ?? "";
 
   return (
     <>
@@ -48,41 +53,132 @@ export function DashboardPage() {
       ) : (
         <>
           <div className="stats">
+            <a className="stat" href="/education" onClick={linkHandler("/education")}>
+              <span>{text.plannedThisWeek}</span>
+              <strong>{durationText(copy, scheduledMinutes(sessions))}</strong>
+            </a>
             <a className="stat" href={nextHref} onClick={linkHandler(nextHref)}>
               <span>{text.skillsToReview}</span>
               <strong>{counts.needs_review}</strong>
             </a>
             <a className="stat" href="/skills" onClick={linkHandler("/skills")}>
               <span>{text.learning}</span>
-              <strong className="goodtext">{counts.learning}</strong>
-            </a>
-            <a className="stat" href="/skills" onClick={linkHandler("/skills")}>
-              <span>{text.established}</span>
-              <strong>{counts.established}</strong>
+              <strong>{counts.learning}</strong>
             </a>
           </div>
-          {next ? (
-            <article className="card" aria-labelledby="next-review">
-              <div className="card-top">
-                <BrandMark size={40} />
-                <div>
-                  <StatusTag status="needs_review" />
-                  <h3 id="next-review">{next.name}</h3>
+          <h2 className="due-group">{text.upNext}</h2>
+          <div className="dual">
+            {upNext ? (
+              <article className="card dash-card" aria-labelledby="next-session">
+                <div className="card-top">
+                  <BrandMark size={40} />
+                  <div>
+                    <span className="tag accent">{whenText(copy, locale, upNext, today)}</span>
+                    <h3 id="next-session">{upNext.title}</h3>
+                  </div>
                 </div>
-              </div>
-              <p className="meta">{sourceLabel(copy, next, briefs)}</p>
-              <div className="next dash-next">
-                <span className="tiny">{text.nextReview}</span>
-                <div className="part">
-                  <strong>{copy.skillProfile.reviewLineText}</strong>
-                  <a className="btn" href={nextHref} onClick={linkHandler(nextHref)}>
-                    <Icon name="skills" size={15} /> {text.reviewAction}
-                  </a>
+                <p className="meta">
+                  {goalName(upNext.skillId)} · {durationText(copy, upNext.minutes)}
+                </p>
+                <div className="next dash-next">
+                  <span className="tiny">{text.educationPlan}</span>
+                  <div className="part">
+                    <strong>{text.nextBlock}</strong>
+                    <a
+                      className="btn"
+                      href={sessionHref(upNext.id)}
+                      onClick={linkHandler(sessionHref(upNext.id))}
+                    >
+                      <Icon name="education" size={15} /> {text.openSession}
+                    </a>
+                  </div>
                 </div>
+              </article>
+            ) : (
+              <article className="card dash-card" aria-labelledby="next-session">
+                <div className="card-top">
+                  <BrandMark size={40} />
+                  <h3 id="next-session">{text.nothingPlanned}</h3>
+                </div>
+                <div className="next dash-next">
+                  <span className="tiny">{text.educationPlan}</span>
+                  <div className="part">
+                    <a className="btn" href="/education" onClick={linkHandler("/education")}>
+                      <Icon name="education" size={15} /> {text.planAction}
+                    </a>
+                  </div>
+                </div>
+              </article>
+            )}
+            {next ? (
+              <article className="card dash-card" aria-labelledby="next-review">
+                <div className="card-top">
+                  <BrandMark size={40} />
+                  <div>
+                    <StatusTag status="needs_review" />
+                    <h3 id="next-review">{next.name}</h3>
+                  </div>
+                </div>
+                <p className="meta">{sourceLabel(copy, next, briefs)}</p>
+                <div className="next dash-next">
+                  <span className="tiny">{text.nextReview}</span>
+                  <div className="part">
+                    <strong>{copy.skillProfile.reviewLineText}</strong>
+                    <a className="btn" href={nextHref} onClick={linkHandler(nextHref)}>
+                      <Icon name="skills" size={15} /> {text.reviewAction}
+                    </a>
+                  </div>
+                </div>
+              </article>
+            ) : (
+              <article className="card dash-card" aria-labelledby="next-review">
+                <div className="card-top">
+                  <BrandMark size={40} />
+                  <h3 id="next-review">{text.noReview}</h3>
+                </div>
+                <div className="next dash-next">
+                  <span className="tiny">{text.nextReview}</span>
+                  <div className="part">
+                    <a className="btn" href="/skills" onClick={linkHandler("/skills")}>
+                      <Icon name="skills" size={15} /> {text.allSkills}
+                    </a>
+                  </div>
+                </div>
+              </article>
+            )}
+          </div>
+          {sessions.length > 0 && (
+            <section className="surface dash-list" aria-labelledby="week-learning">
+              <div className="part">
+                <h2 id="week-learning">{text.weekLearning}</h2>
+                <a className="btn" href="/education" onClick={linkHandler("/education")}>
+                  {text.fullPlan} <Icon name="next" size={14} />
+                </a>
               </div>
-            </article>
-          ) : (
-            <p className="surface hint">{text.noReview}</p>
+              {sessions.map((session) => {
+                const state = stateOf(session, today);
+                return (
+                  <div className="row" key={session.id}>
+                    <div>
+                      <a
+                        className="tabletitle"
+                        href={sessionHref(session.id)}
+                        onClick={linkHandler(sessionHref(session.id))}
+                      >
+                        {session.title}
+                      </a>
+                      <small>{goalName(session.skillId)}</small>
+                    </div>
+                    <span className={`edu-tag ${STATE_TONE[state]}`}>
+                      {copy.plan.states[state]}
+                    </span>
+                    <span className="meta daybar">
+                      {dayShort(locale, session.date)} {session.start}
+                    </span>
+                  </div>
+                );
+              })}
+            </section>
           )}
           <BriefList onAdd={() => setAdding(true)} />
         </>

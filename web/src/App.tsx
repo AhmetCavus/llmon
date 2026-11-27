@@ -22,6 +22,7 @@ import { ForgotPasswordPage, ResetPasswordPage } from "./pages/RecoveryPages";
 import { WorkspacePage } from "./pages/WorkspacePage";
 import { BriefReviewPage } from "./pages/BriefReviewPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { EducationPage } from "./pages/EducationPage";
 import { SkillsPage } from "./pages/SkillsPage";
 import { LearningProvider } from "./lib/learning";
 
@@ -52,7 +53,10 @@ function SignedInPage({
   if (view === "skills") {
     return <SkillsPage />;
   }
-  if (view === "education" || view === "progress") {
+  if (view === "education") {
+    return <EducationPage />;
+  }
+  if (view === "progress") {
     return <WorkspacePage view={view} />;
   }
   return <DashboardPage />;

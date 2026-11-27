@@ -1,0 +1,17 @@
+import type { Request, Response } from "express";
+import { accountOf } from "../platform/access.js";
+import { reply } from "../platform/endpoint.js";
+import * as service from "./sessions.service.js";
+
+/** Turns session requests into service calls for the signed-in learner. */
+
+const sessionId = (request: Request) => String(request.params.id);
+
+export const list = async (request: Request, response: Response) =>
+  reply(response, service.list(accountOf(response), request.query));
+export const create = async (request: Request, response: Response) =>
+  reply(response, service.create(accountOf(response), request.body));
+export const update = async (request: Request, response: Response) =>
+  reply(response, service.update(accountOf(response), sessionId(request), request.body));
+export const remove = async (request: Request, response: Response) =>
+  reply(response, service.remove(accountOf(response), sessionId(request)));
