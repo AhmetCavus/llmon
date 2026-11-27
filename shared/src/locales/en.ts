@@ -475,6 +475,7 @@ export const en = {
     working: "Working…",
     retry: "Retry",
     error: "Something went wrong. Please try again.",
+    tooLarge: "The request is too large. Shorten the text and try again.",
     offline: "Cannot reach the server.",
     sessionExpired: "Your session has expired. Please log in again.",
     theme: "Theme",

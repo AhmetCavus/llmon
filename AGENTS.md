@@ -10,11 +10,11 @@
 
 - `shared/`: canonical contracts (zod), EN/DE copy (`locales/`), the project link helper and the `LlmonApi` client over `yappio-client`.
 - `server/`: Yappio bootstrap (`index.ts`), private models in `models/`, feature folders (`account/`, `admin/`, `experience/`, `skills/`, `briefs/`, `model/`, `profile/`; later `plans/`, …) with prompts in `*.prompt.ts`. Every feature is layered as router → controller → service → repository:
-  - `*.routes.ts` only maps paths to controller functions through `endpoint()`.
-  - `*.controller.ts` reads the request (session account via `accountOf`, params, body, client address) and calls a service; no rules, no data access.
+  - `*.routes.ts` only maps paths to controller functions (`router.post("/login", controller.login)`).
+  - `*.controller.ts` reads the request (session account via `accountOf`, params, body, client address), calls a service and sends the result with `reply()`; no rules, no data access. Express 5 forwards a rejected controller to `apiErrors`, the one place that turns errors into llmon's JSON answers.
   - `*.service.ts` holds the rules and orchestration; it calls repositories (its own or another feature's), never a model.
   - `*.repository.ts` is the only place that touches `models/` or Yappio's collections.
-    Never let a router or controller call a repository or model directly. `platform/` holds the CORS and API boundary, account access, the endpoint wrapper, errors, attempt limits, `owned.ts` (account-scoped lookups), `yappio.ts` (the only file that reaches into Yappio's unexported services), `inference/` and `modelJobs.ts`.
+    Never let a router or controller call a repository or model directly. `platform/` holds the CORS and API boundary, account access, `endpoint.ts` (`reply` and the `apiErrors` handler), errors, attempt limits, `owned.ts` (account-scoped lookups), `yappio.ts` (the only file that reaches into Yappio's unexported services), `inference/` and `modelJobs.ts`.
 - `web/`: React SPA. `pages/LandingPage`, auth, recovery, account, legal pages and `WorkspacePage` (the four views). `components/Shell` is the signed-in workspace (rail, drawer, keys). Styles: `styles/kit-*.css` are copied unchanged from `docs/prototype`; app additions go in `styles/app.css` and use only the kit's tokens.
 - `admin/`: separate React SPA for administrators on its own host.
 - `docker/`: three services (`llmon-web`, `llmon-admin`, `llmon-api`) on `dev-proxy`, reusing `shared-mongo`.

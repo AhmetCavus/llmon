@@ -35,7 +35,7 @@ const express = (await import("express")).default;
 const { Yappio } = await import("yappio");
 const { installBoundaryFirst } = await import("./platform/boundary.js");
 const { requireAccount } = await import("./platform/access.js");
-const { apiErrors } = await import("./platform/endpoint.js");
+const { apiErrors, apiNotFound } = await import("./platform/endpoint.js");
 const { accountPublicRoutes, accountRoutes } = await import("./account/account.routes.js");
 const { adminRoutes } = await import("./admin/admin.routes.js");
 const { modelRoutes } = await import("./model/model.routes.js");
@@ -85,6 +85,7 @@ app.use((server) => {
   api.use("/briefs", briefRoutes);
   api.use("/admin", requireAccount(true), adminRoutes);
   server.use("/api/llmon", api);
+  server.use("/api/llmon", apiNotFound);
   // Express 5 forwards rejected handlers here; one place turns errors into llmon's JSON answers.
   server.use("/api/llmon", apiErrors);
 });

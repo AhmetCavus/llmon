@@ -490,6 +490,7 @@ export const de: Copy = {
     working: "Einen Moment…",
     retry: "Erneut versuchen",
     error: "Etwas ist schiefgelaufen. Bitte versuch es noch einmal.",
+    tooLarge: "Die Anfrage ist zu groß. Kürze den Text und versuche es erneut.",
     offline: "Der Server ist nicht erreichbar.",
     sessionExpired: "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
     theme: "Darstellung",

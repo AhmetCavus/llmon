@@ -200,6 +200,38 @@ async function securityRecords() {
 
 const nextSecond = () => new Promise((resolve) => setTimeout(resolve, 1100));
 
+test("answers malformed, oversized and unknown API requests as JSON", async () => {
+  const token = await account("errors");
+  const raw = async (path: string, body: string, auth?: string) => {
+    const response = await fetch(`${base}${path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: origin,
+        ...(auth ? { Authorization: `Bearer ${auth}` } : {}),
+      },
+      body,
+    });
+    return { status: response.status, json: (await response.json().catch(() => null)) as any };
+  };
+  assert.deepEqual(await raw("/api/llmon/account/login", "{bad"), {
+    status: 400,
+    json: { success: false, error: "invalid_input" },
+  });
+  assert.deepEqual(await raw("/api/llmon/skills", "{bad", token), {
+    status: 400,
+    json: { success: false, error: "invalid_input" },
+  });
+  // The general limit is 64 kB; only CV import and briefs accept more.
+  const large = JSON.stringify({ name: "x".repeat(70_000) });
+  assert.deepEqual(await raw("/api/llmon/skills", large, token), {
+    status: 413,
+    json: { success: false, error: "too_large" },
+  });
+  const unknown = await call("GET", "/api/llmon/nothing-here", token);
+  assert.deepEqual(unknown, { status: 404, json: { success: false, error: "not_found" } });
+});
+
 test("signs in through llmon and closes Yappio's own recovery and code routes", async () => {
   const email = await register("erin");
   const wrong = await login(email, "Wrong-Pass!#1");

@@ -44,6 +44,7 @@ export function failureText(copy: Copy, error: unknown): string {
     experience_limit: copy.experience.limit,
     brief_limit: copy.briefs.limit,
     model_unavailable: copy.model.errors.model_unavailable,
+    too_large: copy.common.tooLarge,
   };
   if (apiError.isNetwork) {
     return copy.common.offline;
