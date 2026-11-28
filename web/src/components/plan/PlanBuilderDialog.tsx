@@ -18,6 +18,7 @@ import { usePreferences } from "../../lib/preferences";
 import { readStored, writeStored } from "../../lib/storage";
 import { useModelJob } from "../../lib/useModelJob";
 import { Dialog } from "../Dialog";
+import { GoalDot } from "../learn/GoalTag";
 import { JobProgress } from "../learn/JobProgress";
 import { SessionDetail } from "./SessionDetail";
 
@@ -306,6 +307,7 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
       <Dialog title={text.reviewTitle} onClose={onClose} wide assistant>
         <div className={`stack plan-preview ${revising ? "is-revising" : ""}`}>
           <p>
+            {goal && <GoalDot color={goal.color} />}
             <strong>{goal?.name}</strong> · {text.levels(level, target)} ·{" "}
             {durationText(copy, preview.minutes)}
           </p>

@@ -1,6 +1,7 @@
 import {
   cleanAliases,
   filterSkills,
+  nextSkillColor,
   SKILL_LIMITS,
   skillBulkDeleteSchema,
   skillBulkStatusSchema,
@@ -49,13 +50,14 @@ export function assertUnique(
  * so an update keeps the stored strategic goal; `null` removes it.
  */
 async function fieldsOf(account: Account, input: unknown) {
-  const { strategy, ...fields } = skillInputSchema.parse(input);
+  const { strategy, color, ...fields } = skillInputSchema.parse(input);
   const owned = await ownedIds(account.id, fields.experienceIds);
   return {
     ...fields,
     aliases: cleanAliases(fields.name, fields.aliases),
     experienceIds: fields.experienceIds.filter((id) => owned.has(id)),
     ...(strategy === undefined ? {} : { strategy }),
+    ...(color === undefined ? {} : { color }),
   };
 }
 
@@ -75,6 +77,7 @@ export async function create(
     created = await repository.create(account.id, {
       ...fields,
       strategy: fields.strategy ?? null,
+      color: fields.color ?? nextSkillColor(skills.map((entry) => entry.color)),
       sources,
     });
   } catch (error) {

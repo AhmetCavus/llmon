@@ -35,6 +35,40 @@ export const SKILL_LIMITS = {
   strategyText: 300,
 } as const;
 
+/** The colours a learning goal can have; the web maps each name to light and dark values. */
+export const SKILL_COLORS = [
+  "lime",
+  "sea",
+  "violet",
+  "coral",
+  "amber",
+  "rose",
+  "teal",
+  "sky",
+  "olive",
+  "slate",
+] as const;
+export type SkillColor = (typeof SKILL_COLORS)[number];
+
+/** A stable colour for a skill stored before colours existed, from its id. */
+export function fallbackSkillColor(id: string): SkillColor {
+  let hash = 0;
+  for (const char of id) {
+    hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  }
+  return SKILL_COLORS[hash % SKILL_COLORS.length]!;
+}
+
+/** The colour for a new skill: the first of the least-used ones, so goals stay apart. */
+export function nextSkillColor(used: readonly SkillColor[]): SkillColor {
+  const counts = new Map(SKILL_COLORS.map((color) => [color, 0]));
+  for (const color of used) {
+    counts.set(color, (counts.get(color) ?? 0) + 1);
+  }
+  const least = Math.min(...counts.values());
+  return SKILL_COLORS.find((color) => counts.get(color) === least)!;
+}
+
 /**
  * What a learning goal's weekly plans work toward: a certification, a project or portfolio
  * piece, a job or brief requirement, or simply reaching the target level.
@@ -87,6 +121,8 @@ export const skillInputSchema = z.object({
   experienceIds: z.array(identifier).max(SKILL_LIMITS.experienceIds).default([]),
   /** Omitted on an update keeps the stored strategic goal; null removes it. */
   strategy: skillStrategySchema.nullable().optional(),
+  /** Omitted keeps the stored colour; a new skill without one gets the least-used colour. */
+  color: z.enum(SKILL_COLORS).optional(),
 });
 export type SkillInput = z.input<typeof skillInputSchema>;
 
@@ -102,6 +138,7 @@ export const skillSchema = z.object({
   evidenceNote: z.string(),
   experienceIds: z.array(identifier),
   strategy: skillStrategySchema.nullable().default(null),
+  color: z.enum(SKILL_COLORS).default("lime"),
   sources: z.array(skillSourceSchema),
   createdAt: isoTimestamp,
   updatedAt: isoTimestamp,

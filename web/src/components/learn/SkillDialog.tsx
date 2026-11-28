@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react";
 import {
+  SKILL_COLORS,
   SKILL_LEVELS,
   SKILL_LIMITS,
   SKILL_STATUSES,
   SKILL_STRATEGY_KINDS,
   toApiError,
+  type SkillColor,
   type SkillStrategyKind,
   type Skill,
   type SkillInput,
@@ -13,6 +15,7 @@ import { useLearning } from "../../lib/learning";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
 import { confirmAction, Dialog } from "../Dialog";
+import { goalClass } from "./GoalTag";
 import { experienceTitle, names, period } from "./parts";
 
 /**
@@ -44,6 +47,8 @@ export function SkillDialog({
     outcome: skill?.outcome ?? "",
     evidenceNote: skill?.evidenceNote ?? "",
     experienceIds: skill?.experienceIds ?? [],
+    /** Empty for a new skill: the server picks the least-used colour unless one is chosen. */
+    color: (skill?.color ?? "") as SkillColor | "",
     strategyKind: (skill?.strategy?.kind ?? "") as SkillStrategyKind | "",
     certification: skill?.strategy?.certification ?? "",
     strategyDescription: skill?.strategy?.description ?? "",
@@ -60,9 +65,10 @@ export function SkillDialog({
     setBusy(true);
     setError("");
     setDuplicate(null);
-    const { strategyKind, certification, strategyDescription, targetDate, ...fields } = form;
+    const { strategyKind, certification, strategyDescription, targetDate, color, ...fields } = form;
     const input: SkillInput = {
       ...fields,
+      ...(color ? { color } : {}),
       aliases: names(form.aliases),
       strategy: strategyKind
         ? {
@@ -193,6 +199,25 @@ export function SkillDialog({
             onChange={(event) => set("outcome", event.target.value)}
           />
         </label>
+        <fieldset className="color-picker">
+          <legend>{text.color}</legend>
+          <div className="color-swatches">
+            {SKILL_COLORS.map((color) => (
+              <label key={color} className={`color-swatch ${goalClass(color)}`}>
+                <input
+                  type="radio"
+                  name="skill-color"
+                  value={color}
+                  checked={form.color === color}
+                  onChange={() => set("color", color)}
+                />
+                <span aria-hidden="true" />
+                <span className="sr-only">{copy.skillProfile.colors[color]}</span>
+              </label>
+            ))}
+          </div>
+          <small className="hint">{text.colorHint}</small>
+        </fieldset>
         <fieldset className="checklist strategy-fields">
           <legend>{text.strategy}</legend>
           <p className="hint">{text.strategyHint}</p>

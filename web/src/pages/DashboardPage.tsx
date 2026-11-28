@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { GoalTag } from "../components/learn/GoalTag";
 import { filterSkills, nextSession, scheduledMinutes, skillStatusCounts } from "@llmon/shared";
 import { BrandMark } from "../components/BrandMark";
 import { Icon } from "../components/Icon";
@@ -28,7 +29,10 @@ export function DashboardPage() {
   const nextHref = next ? `/skills?${new URLSearchParams({ skill: next.id })}` : "/skills";
   const upNext = nextSession(sessions, today, now);
   const sessionHref = (id: string) => `/education?${new URLSearchParams({ session: id })}`;
-  const goalName = (skillId: string) => skills.find((skill) => skill.id === skillId)?.name ?? "";
+  const goalTag = (skillId: string) => {
+    const skill = skills.find((entry) => entry.id === skillId);
+    return skill ? <GoalTag name={skill.name} color={skill.color} /> : null;
+  };
 
   return (
     <>
@@ -78,7 +82,7 @@ export function DashboardPage() {
                   </div>
                 </div>
                 <p className="meta">
-                  {goalName(upNext.skillId)} · {durationText(copy, upNext.minutes)}
+                  {goalTag(upNext.skillId)} {durationText(copy, upNext.minutes)}
                 </p>
                 <div className="next dash-next">
                   <span className="tiny">{text.educationPlan}</span>
@@ -167,7 +171,7 @@ export function DashboardPage() {
                       >
                         {session.title}
                       </a>
-                      <small>{goalName(session.skillId)}</small>
+                      <small>{goalTag(session.skillId)}</small>
                     </div>
                     <span className={`edu-tag ${STATE_TONE[state]}`}>
                       {copy.plan.states[state]}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { goalClass, GoalDot } from "../components/learn/GoalTag";
 import { filterSkills, prioritySessions, scheduledMinutes, type Resource } from "@llmon/shared";
 import { BrandMark } from "../components/BrandMark";
 import { confirmAction } from "../components/Dialog";
@@ -108,7 +109,7 @@ export function EducationPage() {
                     <button
                       type="button"
                       key={entry.id}
-                      className={`edu-event ${entry.done ? "is-done" : ""}`}
+                      className={`edu-event ${goalClass(skills.find((skill) => skill.id === entry.skillId)?.color)} ${entry.done ? "is-done" : ""}`}
                       onClick={() => openSession(entry.id)}
                       aria-label={`${entry.title}, ${dayShort(locale, date)} ${entry.start}`}
                     >
@@ -176,7 +177,10 @@ export function EducationPage() {
       groups.map(({ skill, items }) => (
         <section className="surface" key={skill.id} aria-labelledby={`resources-${skill.id}`}>
           <div className="part">
-            <h2 id={`resources-${skill.id}`}>{skill.name}</h2>
+            <h2 id={`resources-${skill.id}`} className="goal-heading">
+              <GoalDot color={skill.color} />
+              {skill.name}
+            </h2>
           </div>
           {items.map((resource) => (
             <article className="evidence" key={resource.id}>

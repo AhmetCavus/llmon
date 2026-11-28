@@ -22,6 +22,8 @@ export type SkillRecord = {
     description: string;
     targetDate: string;
   } | null;
+  /** One of SKILL_COLORS; empty for skills stored before colours existed. */
+  color: string;
   sources: { kind: string; briefId?: string; requirementId?: string }[];
   createdAt: Date;
   updatedAt: Date;
@@ -39,6 +41,7 @@ export default createCollection<SkillRecord>("LlmonSkill").withSchema({
   evidenceNote: { ...Provider.String, default: "" },
   experienceIds: { ...Provider.Mixed, default: [] },
   strategy: { ...Provider.Mixed, default: null },
+  color: { ...Provider.String, default: "" },
   sources: { ...Provider.Mixed, default: [] },
   createdAt: { ...Provider.Date, required: true },
   updatedAt: { ...Provider.Date, required: true },

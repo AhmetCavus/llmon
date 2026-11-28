@@ -1519,6 +1519,23 @@ test("skills: a strategic goal is set, kept by other changes and removed with nu
   assert.equal(await read(), null, "null removes it");
   const plain = await call("POST", api("/skills"), token, { name: "Rust" });
   assert.equal(plain.json.data.strategy, null);
+
+  // Colours: a new skill gets the least-used one, a chosen one is kept, updates keep it.
+  assert.equal(created.json.data.color, "lime");
+  assert.equal(plain.json.data.color, "sea");
+  const chosen = await call("POST", api("/skills"), token, { name: "Go", color: "coral" });
+  assert.equal(chosen.json.data.color, "coral");
+  const recoloured = await call("PUT", api(`/skills/${id}`), token, {
+    name: "HL7 FHIR R4",
+    color: "teal",
+  });
+  assert.equal(recoloured.json.data.color, "teal");
+  const kept = await call("PUT", api(`/skills/${id}`), token, { name: "HL7 FHIR R4" });
+  assert.equal(kept.json.data.color, "teal", "an update without colour keeps it");
+  assert.equal(
+    (await call("PUT", api(`/skills/${id}`), token, { name: "HL7 FHIR R4", color: "neon" })).status,
+    400,
+  );
 });
 
 test("assistant: page data as context, only offered actions on the learner's own records", async () => {

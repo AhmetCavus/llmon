@@ -1,5 +1,6 @@
 import type { Session, Skill } from "@llmon/shared";
 import { usePreferences } from "../../lib/preferences";
+import { GoalTag } from "../learn/GoalTag";
 import { dayShort, durationText } from "../../lib/plan";
 
 /**
@@ -26,7 +27,7 @@ export function SessionRows({
   return (
     <>
       {sessions.map((session, index) => {
-        const goal = skills.find((skill) => skill.id === session.skillId)?.name ?? "";
+        const skill = skills.find((entry) => entry.id === session.skillId);
         const priority = copy.plan.priorities[session.priority];
         return (
           <div className="edu-session" key={session.id}>
@@ -37,10 +38,9 @@ export function SessionRows({
               <button type="button" className="tabletitle" onClick={() => onOpen(session.id)}>
                 {session.title}
               </button>
-              <small>
-                {session.steps.length > 0
-                  ? `${goal} · ${copy.plan.session.stepCount(session.steps.length)}`
-                  : goal}
+              <small className="edu-session-meta">
+                {skill && <GoalTag name={skill.name} color={skill.color} />}
+                {session.steps.length > 0 && copy.plan.session.stepCount(session.steps.length)}
               </small>
               {showPriority && (
                 <span className={`edu-tag ${session.priority === "high" ? "review" : ""}`}>

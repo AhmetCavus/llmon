@@ -21,7 +21,16 @@
 
 ## Guidelines
 
-Use strict TypeScript, descriptive names and small feature components. Keep contracts, rules and all UI copy in `shared`, and keep `en` and `de` in sync (a test enforces equal keys). Follow the design kit for layout, typography and colour roles: lime for primary actions, mint for completed learning, amber for suggestions that need review. Never commit `.env`, credentials or user data.
+Use strict TypeScript, descriptive names and small feature components. Keep contracts, rules and all UI copy in `shared`, and keep `en` and `de` in sync (a test enforces equal keys). Follow the design kit for layout and typography. Colours go through the roles defined at the top of `styles/app.css`, each with `-soft`, `-edge` and `-ink` variants:
+
+- `--primary` (the kit's lime): main actions and "today" only;
+- `--secondary` (sea blue): navigation, selection, chips, information, progress and links;
+- `--tertiary` (violet): the assistant and strategic goals;
+- `--positive` (mint green): completed learning;
+- `--negative` (red): errors and destructive actions;
+- amber (`--amber`) stays for suggestions that need review.
+
+Each learning goal has one of ten colours (`SKILL_COLORS`, chosen in the skill dialog, the least-used one by default); show it with `GoalMark` (the lime mark tinted, in the rail), `GoalDot` or `GoalTag` (`components/learn/GoalTag.tsx`) and the `--goal-*` tokens, never as a role colour. Do not use lime for anything else; the kit's lime states are re-pointed to these roles in `app.css`. Never commit `.env`, credentials or user data.
 
 ## Accounts and data
 

@@ -158,6 +158,7 @@ const sampleSkill = (id: string, name: string, status: Skill["status"]): Skill =
   experienceIds: [],
   sources: [],
   strategy: null,
+  color: "lime",
   createdAt: new Date(0).toISOString(),
   updatedAt: new Date(0).toISOString(),
 });

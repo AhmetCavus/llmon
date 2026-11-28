@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { GoalMark } from "./learn/GoalTag";
 import { LOCALES, filterSkills, isLocale } from "@llmon/shared";
 import { useLearning } from "../lib/learning";
 import { usePreferences } from "../lib/preferences";
@@ -131,7 +132,7 @@ export function Shell({
               return (
                 <li key={skill.id}>
                   <a className="project-link" href={href} onClick={linkHandler(href)}>
-                    <BrandMark size={18} />
+                    <GoalMark color={skill.color} />
                     <span>{skill.name}</span>
                   </a>
                 </li>

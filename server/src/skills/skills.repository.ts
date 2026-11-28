@@ -1,12 +1,19 @@
-import { skillKey, skillSchema, type Skill, type SkillSource } from "@llmon/shared";
+import {
+  fallbackSkillColor,
+  SKILL_COLORS,
+  skillKey,
+  skillSchema,
+  type Skill,
+  type SkillSource,
+} from "@llmon/shared";
 import SkillModel, { type SkillRecord } from "../models/skill.model.js";
 import { ownedRecord } from "../platform/owned.js";
 
 type Stored = SkillRecord & { _id: unknown };
 export type SkillFields = Omit<
   SkillRecord,
-  "ownerId" | "key" | "createdAt" | "updatedAt" | "strategy"
-> & { strategy?: SkillRecord["strategy"] };
+  "ownerId" | "key" | "createdAt" | "updatedAt" | "strategy" | "color"
+> & { strategy?: SkillRecord["strategy"]; color?: string };
 
 function toSkill(record: Stored): Skill {
   return skillSchema.parse({
@@ -21,6 +28,9 @@ function toSkill(record: Stored): Skill {
     evidenceNote: record.evidenceNote ?? "",
     experienceIds: Array.isArray(record.experienceIds) ? record.experienceIds : [],
     strategy: record.strategy && typeof record.strategy === "object" ? record.strategy : null,
+    color: (SKILL_COLORS as readonly string[]).includes(record.color)
+      ? record.color
+      : fallbackSkillColor(String(record._id)),
     sources: Array.isArray(record.sources) ? record.sources : [],
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),

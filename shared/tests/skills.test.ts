@@ -25,6 +25,9 @@ import {
   skillKey,
   skillStatusCounts,
   filterSkills,
+  fallbackSkillColor,
+  nextSkillColor,
+  SKILL_COLORS,
   skillInputSchema,
   skillSchema,
   type Skill,
@@ -59,6 +62,7 @@ const skill = (n: number, over: Partial<Skill> = {}): Skill => ({
   experienceIds: [],
   sources: [],
   strategy: null,
+  color: "lime",
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
   ...over,
@@ -363,4 +367,16 @@ test("a strategic goal is optional, bounded and survives old records", () => {
     skillInputSchema.safeParse({ name: "Rust", strategy: { kind: "exam" } }).success,
     false,
   );
+});
+
+test("goal colours: ten of them, the least-used first and a stable fallback", () => {
+  assert.equal(SKILL_COLORS.length, 10);
+  assert.equal(nextSkillColor([]), "lime");
+  assert.equal(nextSkillColor(["lime"]), "sea");
+  assert.equal(nextSkillColor(["sea", "lime", "lime"]), "violet");
+  assert.equal(nextSkillColor([...SKILL_COLORS]), "lime", "all used once: start again");
+  assert.equal(fallbackSkillColor(id(7)), fallbackSkillColor(id(7)));
+  assert.ok(SKILL_COLORS.includes(fallbackSkillColor(id(8))));
+  assert.equal(skillInputSchema.safeParse({ name: "Rust", color: "purple" }).success, false);
+  assert.equal(skillInputSchema.parse({ name: "Rust" }).color, undefined);
 });

@@ -7,6 +7,7 @@ import { BriefList } from "../components/learn/BriefList";
 import { CvImportDialog } from "../components/learn/CvImportDialog";
 import { ExperienceDialog } from "../components/learn/ExperienceDialog";
 import { experienceTitle, period, sourceLabel, StatusTag } from "../components/learn/parts";
+import { GoalDot } from "../components/learn/GoalTag";
 import { SkillDialog } from "../components/learn/SkillDialog";
 import { SkillSelectionBar } from "../components/learn/SkillSelectionBar";
 import { useAssistantPage } from "../lib/assistant";
@@ -200,6 +201,7 @@ export function SkillsPage() {
                                 className="tabletitle"
                                 onClick={() => setOpen({ kind: "skill", id: skill.id })}
                               >
+                                {skill.status === "learning" && <GoalDot color={skill.color} />}
                                 {skill.name}
                               </button>
                               <small>{sourceLabel(copy, skill, briefs)}</small>
