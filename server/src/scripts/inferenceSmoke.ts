@@ -157,6 +157,7 @@ const sampleSkill = (id: string, name: string, status: Skill["status"]): Skill =
   evidenceNote: "",
   experienceIds: [],
   sources: [],
+  strategy: null,
   createdAt: new Date(0).toISOString(),
   updatedAt: new Date(0).toISOString(),
 });

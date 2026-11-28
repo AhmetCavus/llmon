@@ -1471,6 +1471,56 @@ test("skills in bulk: status for several, removal with plans, foreign ids change
   assert.equal((await call("GET", api("/skills"), other)).json.data.length, 1, "Rust stays");
 });
 
+test("skills: a strategic goal is set, kept by other changes and removed with null", async () => {
+  const token = await account("strategist");
+  const strategy = {
+    kind: "certification",
+    certification: "HL7 FHIR R4 Proficiency",
+    description: "",
+    targetDate: "2027-03-31",
+  };
+  const created = await call("POST", api("/skills"), token, { name: "HL7 FHIR R4", strategy });
+  assert.equal(created.status, 200, JSON.stringify(created.json));
+  const id = created.json.data.id as string;
+  assert.deepEqual(created.json.data.strategy, strategy);
+  const read = async () =>
+    (
+      (await call("GET", api("/skills"), token)).json.data as { id: string; strategy: unknown }[]
+    ).find((skill) => skill.id === id)!.strategy;
+
+  const saved = await call("PUT", api(`/skills/${id}`), token, {
+    name: "HL7 FHIR R4",
+    level: "new",
+    status: "learning",
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.json));
+  assert.deepEqual(await read(), strategy, "a whole save without strategy keeps it");
+  await call("POST", api("/skills/bulk/status"), token, { ids: [id], status: "deferred" });
+  assert.deepEqual(await read(), strategy, "bulk status keeps it");
+  const unnamed = await call("PUT", api(`/skills/${id}`), token, {
+    name: "HL7 FHIR R4",
+    strategy: { kind: "certification" },
+  });
+  assert.equal(unnamed.status, 200);
+  assert.deepEqual(await read(), {
+    kind: "certification",
+    certification: "",
+    description: "",
+    targetDate: "",
+  });
+  for (const bad of [{ kind: "exam" }, { kind: "project", targetDate: "soon" }]) {
+    assert.equal(
+      (await call("PUT", api(`/skills/${id}`), token, { name: "HL7 FHIR R4", strategy: bad }))
+        .status,
+      400,
+    );
+  }
+  await call("PUT", api(`/skills/${id}`), token, { name: "HL7 FHIR R4", strategy: null });
+  assert.equal(await read(), null, "null removes it");
+  const plain = await call("POST", api("/skills"), token, { name: "Rust" });
+  assert.equal(plain.json.data.strategy, null);
+});
+
 test("assistant: page data as context, only offered actions on the learner's own records", async () => {
   const token = await account("asker");
   const other = await account("snoop");
@@ -1889,6 +1939,139 @@ test("plans: model preview, template fallback, full week and apply checks", asyn
       !JSON.stringify(documents).includes(answers.aim) &&
         !JSON.stringify(documents).includes(answers.setup),
       `${collection.name} holds a builder answer`,
+    );
+  }
+});
+
+test("plans: toward the strategic goal, a suggested certification and revision with feedback", async () => {
+  const token = await account("pacer");
+  const { today } = thisWeek();
+  const target = new Date(Date.parse(`${today}T00:00:00Z`) + 70 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const created = await call("POST", api("/skills"), token, {
+    name: "AWS",
+    status: "learning",
+    strategy: { kind: "certification", targetDate: target },
+  });
+  const skill = created.json.data;
+  const preview = (body: object = {}) =>
+    call("POST", api("/plans/preview"), token, {
+      today,
+      now: "00:00",
+      skillId: skill.id,
+      minutes: 90,
+      locale: "en",
+      ...body,
+    });
+  const session = (title: string) => ({
+    title,
+    outcome: "You can deploy it.",
+    steps: [
+      { text: "Do one", minutes: 30 },
+      { text: "Do two", minutes: 30 },
+      { text: "Do three", minutes: 30 },
+    ],
+    deliverable: "A running stack",
+    doneWhen: "It answers",
+    resources: [],
+  });
+  const finished = async (started: { json: { data: { job: { id: string } | null } } }) =>
+    (await waitForJob(`/plans/jobs/${started.json.data.job!.id}`, token)) as {
+      state: string;
+      error: string | null;
+      preview: {
+        weekGoal: string;
+        suggestedCertification: string;
+        sessions: { title: string; minutes: number }[];
+      };
+    };
+
+  stub.handlers.plan = () => ({
+    weekGoal: "Pass the IAM part of a practice exam",
+    certification: "AWS Certified Solutions Architect – Associate (Amazon Web Services)",
+    sessions: [session("Write IAM policies for a sample app")],
+    resources: [],
+    certificates: [],
+  });
+  const first = await finished(await preview());
+  assert.equal(first.state, "done", JSON.stringify(first));
+  const request = lastPrompt("plan");
+  assert.match(request, /<strategic_goal>[\s\S]*pass a certification/);
+  assert.match(request, /none named; suggest one/);
+  assert.match(request, /10 weeks left/);
+  assert.equal(first.preview.weekGoal, "Pass the IAM part of a practice exam");
+  assert.equal(
+    first.preview.suggestedCertification,
+    "AWS Certified Solutions Architect – Associate (Amazon Web Services)",
+  );
+  // The learner's own aim wins over the model's week goal.
+  const aimed = await finished(await preview({ aim: "deploy one Lambda" }));
+  assert.equal(aimed.preview.weekGoal, "deploy one Lambda");
+
+  // Revising with feedback: the plan on screen and the feedback reach the model, durations stay.
+  const feedback = "Too much IAM, I want to deploy something — feedback-marker-7731";
+  stub.handlers.plan = () => ({
+    weekGoal: "Deploy a first Lambda",
+    certification: "",
+    sessions: [session("Deploy a Lambda behind API Gateway")],
+    resources: [],
+    certificates: [],
+  });
+  const revised = await finished(
+    await preview({
+      revision: {
+        feedback,
+        weekGoal: first.preview.weekGoal,
+        sessions: first.preview.sessions,
+      },
+    }),
+  );
+  assert.equal(revised.state, "done", JSON.stringify(revised));
+  const revisionRequest = lastPrompt("plan");
+  assert.match(revisionRequest, /<learner_feedback>[\s\S]*feedback-marker-7731/);
+  assert.match(revisionRequest, /<current_plan>[\s\S]*Write IAM policies/);
+  assert.deepEqual(
+    revised.preview.sessions.map((entry) => [entry.title, entry.minutes]),
+    [["Deploy a Lambda behind API Gateway", 90]],
+  );
+
+  // An unusable revision fails instead of replacing the plan with the template.
+  stub.handlers.plan = () => ({ raw: "not json" });
+  const broken = await finished(
+    await preview({ revision: { feedback: "shorter", sessions: first.preview.sessions } }),
+  );
+  assert.equal(broken.state, "failed");
+  assert.equal(broken.error, "unreadable");
+  assert.equal(
+    (await preview({ revision: { feedback: "", sessions: first.preview.sessions } })).status,
+    400,
+  );
+
+  // A named certification is not replaced by a suggestion.
+  await call("PUT", api(`/skills/${skill.id}`), token, {
+    name: "AWS",
+    status: "learning",
+    strategy: { kind: "certification", certification: "AWS Certified Cloud Practitioner" },
+  });
+  stub.handlers.plan = () => ({
+    weekGoal: "",
+    certification: "Something else",
+    sessions: [session("Write IAM policies for a sample app")],
+    resources: [],
+    certificates: [],
+  });
+  const named = await finished(await preview());
+  assert.equal(named.preview.suggestedCertification, "");
+  assert.match(lastPrompt("plan"), /Certification: AWS Certified Cloud Practitioner/);
+  assert.ok(named.preview.weekGoal.length > 0, "the template's week goal fills in");
+
+  // The feedback reached the model but is stored nowhere.
+  for (const collection of await database.db!.listCollections().toArray()) {
+    const documents = await database.db!.collection(collection.name).find({}).toArray();
+    assert.ok(
+      !JSON.stringify(documents).includes("feedback-marker-7731"),
+      `${collection.name} holds plan feedback`,
     );
   }
 });

@@ -3,7 +3,10 @@ import SkillModel, { type SkillRecord } from "../models/skill.model.js";
 import { ownedRecord } from "../platform/owned.js";
 
 type Stored = SkillRecord & { _id: unknown };
-export type SkillFields = Omit<SkillRecord, "ownerId" | "key" | "createdAt" | "updatedAt">;
+export type SkillFields = Omit<
+  SkillRecord,
+  "ownerId" | "key" | "createdAt" | "updatedAt" | "strategy"
+> & { strategy?: SkillRecord["strategy"] };
 
 function toSkill(record: Stored): Skill {
   return skillSchema.parse({
@@ -17,6 +20,7 @@ function toSkill(record: Stored): Skill {
     outcome: record.outcome ?? "",
     evidenceNote: record.evidenceNote ?? "",
     experienceIds: Array.isArray(record.experienceIds) ? record.experienceIds : [],
+    strategy: record.strategy && typeof record.strategy === "object" ? record.strategy : null,
     sources: Array.isArray(record.sources) ? record.sources : [],
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),

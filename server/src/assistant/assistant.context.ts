@@ -46,6 +46,32 @@ const PAGE_LINES: Record<AssistantRequest["view"]["page"], string> = {
   account: "The account settings: name, password, two-factor sign-in and deleting the account.",
 };
 
+function strategyLine(strategy: NonNullable<Skill["strategy"]>): string {
+  return [
+    strategy.kind,
+    strategy.certification && `"${clip(strategy.certification, 120)}"`,
+    strategy.description && clip(strategy.description, 160),
+    strategy.targetDate && `by ${strategy.targetDate}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** The preview the plan builder shows; it exists only in the browser until it is added. */
+function planLines(plan: NonNullable<AssistantRequest["context"]["plan"]>): string {
+  return [
+    `Goal: ${plan.goal}`,
+    plan.strategy ? `Strategic goal: ${strategyLine(plan.strategy)}` : "No strategic goal.",
+    plan.weekGoal ? `Week goal: ${plan.weekGoal}` : "",
+    ...plan.sessions.map(
+      (session, index) =>
+        `${index + 1}. ${session.title} (${session.minutes} min)${session.deliverable ? ` → ${session.deliverable}` : ""}`,
+    ),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 function skillLines(list: Skill[], detailed: boolean): string {
   if (list.length === 0) {
     return "No skills yet.";
@@ -56,6 +82,7 @@ function skillLines(list: Skill[], detailed: boolean): string {
       [
         `- ${skill.name} · ${skill.status} · level ${skill.level}, target ${skill.target}`,
         detailed && skill.outcome && ` · goal: ${clip(skill.outcome, 160)}`,
+        skill.strategy && ` · strategic goal: ${strategyLine(skill.strategy)}`,
       ]
         .filter(Boolean)
         .join(""),
@@ -178,6 +205,10 @@ export async function buildContext(
       tag: "resources",
       text: resourceLines(await resources.list(account.id), list),
     });
+    // Only the plan builder offers revise_plan and sends its preview.
+    if (context.plan && request.services.includes("revise_plan")) {
+      sections.push({ tag: "plan", text: planLines(context.plan) });
+    }
   }
 
   return { sections, page: PAGE_LINES[view.page], skills: list, sessions };

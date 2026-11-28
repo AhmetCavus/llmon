@@ -34,6 +34,29 @@ export function dayLabel(locale: string, date: string): string {
   }).format(utcDay(date));
 }
 
+/** "31 Mar 2027" for a target date. */
+export function dateText(locale: string, date: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(utcDay(date));
+}
+
+/** The strategic goal's tag: "Certification · by 31 Mar 2027". */
+export function strategyTag(
+  copy: Copy,
+  locale: string,
+  strategy: { kind: keyof Copy["skillProfile"]["strategyKinds"]; targetDate: string },
+): string {
+  const text = copy.skillProfile;
+  return text.strategyTag(
+    text.strategyKinds[strategy.kind],
+    strategy.targetDate ? dateText(locale, strategy.targetDate) : "",
+  );
+}
+
 /** "23–29 Nov 2026". */
 export function weekRange(locale: string, week: readonly string[]): string {
   const format = new Intl.DateTimeFormat(locale, {

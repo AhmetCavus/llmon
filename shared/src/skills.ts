@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { identifier, isoTimestamp } from "./contracts.js";
+import { calendarDate } from "./plans.js";
 
 /**
  * The learner's skill profile: current and target level, status, outcome, evidence and where
@@ -30,7 +31,25 @@ export const SKILL_LIMITS = {
   experienceIds: 40,
   sources: 20,
   skills: 500,
+  certification: 120,
+  strategyText: 300,
 } as const;
+
+/**
+ * What a learning goal's weekly plans work toward: a certification, a project or portfolio
+ * piece, a job or brief requirement, or simply reaching the target level.
+ */
+export const SKILL_STRATEGY_KINDS = ["certification", "project", "requirement", "level"] as const;
+export type SkillStrategyKind = (typeof SKILL_STRATEGY_KINDS)[number];
+
+export const skillStrategySchema = z.object({
+  kind: z.enum(SKILL_STRATEGY_KINDS),
+  /** Only for a certification; empty asks the plan to suggest one. */
+  certification: z.string().trim().max(SKILL_LIMITS.certification, "too_long").default(""),
+  description: z.string().trim().max(SKILL_LIMITS.strategyText, "too_long").default(""),
+  targetDate: z.union([calendarDate, z.literal("")]).default(""),
+});
+export type SkillStrategy = z.infer<typeof skillStrategySchema>;
 
 /**
  * The key two skill names share when they mean the same skill: lower case, accents removed,
@@ -66,6 +85,8 @@ export const skillInputSchema = z.object({
   outcome: z.string().trim().max(SKILL_LIMITS.outcome, "too_long").default(""),
   evidenceNote: z.string().trim().max(SKILL_LIMITS.evidenceNote, "too_long").default(""),
   experienceIds: z.array(identifier).max(SKILL_LIMITS.experienceIds).default([]),
+  /** Omitted on an update keeps the stored strategic goal; null removes it. */
+  strategy: skillStrategySchema.nullable().optional(),
 });
 export type SkillInput = z.input<typeof skillInputSchema>;
 
@@ -80,6 +101,7 @@ export const skillSchema = z.object({
   outcome: z.string(),
   evidenceNote: z.string(),
   experienceIds: z.array(identifier),
+  strategy: skillStrategySchema.nullable().default(null),
   sources: z.array(skillSourceSchema),
   createdAt: isoTimestamp,
   updatedAt: isoTimestamp,

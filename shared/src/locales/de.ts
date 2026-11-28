@@ -318,7 +318,25 @@ export const de: Copy = {
       removed: "Fähigkeit entfernt.",
       duplicate: (name: string) => `„${name}“ ist schon in deinem Profil.`,
       openExisting: "Vorhandene Fähigkeit öffnen",
+      strategy: "Strategisches Ziel",
+      strategyHint:
+        "Optional. Worauf die Wochenpläne dieses Ziels hinarbeiten; jeder Plan leitet das Wochenziel daraus ab.",
+      strategyKind: "Art",
+      strategyNone: "Kein strategisches Ziel",
+      certification: "Zertifizierung",
+      certificationPlaceholder: "z. B. AWS Certified Developer – Associate",
+      certificationHint: "Leer lassen, dann schlägt der nächste Plan eine vor.",
+      strategyDescription: "Was du erreichen willst",
+      strategyDescriptionPlaceholder: "z. B. eine Portfolio-App mit gemeinsamem Kameramodul",
+      targetDate: "Zieldatum",
     },
+    strategyKinds: {
+      certification: "Zertifizierung",
+      project: "Projekt oder Portfolio-Stück",
+      requirement: "Anforderung aus Job oder Projekt",
+      level: "Zielniveau erreichen",
+    },
+    strategyTag: (kind: string, date: string) => (date ? `${kind} · bis ${date}` : kind),
   },
 
   experience: {
@@ -593,6 +611,21 @@ export const de: Copy = {
         count === 1
           ? "1 Einheit zu deiner Woche hinzugefügt."
           : `${count} Einheiten zu deiner Woche hinzugefügt.`,
+      strategy: "Strategisches Ziel",
+      strategyNone:
+        "Noch kein strategisches Ziel. Leg eins in der Fähigkeit fest, um auf eine Zertifizierung, ein Projekt oder ein Datum hinzuplanen.",
+      weeksLeft: (weeks: number) =>
+        weeks === 0 ? "Zieldatum erreicht" : weeks === 1 ? "noch 1 Woche" : `noch ${weeks} Wochen`,
+      weekGoal: "Ziel dieser Woche",
+      suggestedCertification: "Vorgeschlagene Zertifizierung",
+      useCertification: "Als Ziel übernehmen",
+      certificationAdopted: (name: string) =>
+        `„${name}“ ist jetzt die Zertifizierung dieses Ziels.`,
+      revise: "Plan ändern",
+      revisePlaceholder: "z. B. weniger Lesen, ich will etwas bauen",
+      reviseAction: "Plan überarbeiten",
+      revising: "Plan wird überarbeitet…",
+      revisionUnavailable: "Kein Modell verfügbar, daher kann der Plan nicht überarbeitet werden.",
     },
     session: {
       title: "Lerneinheit",
@@ -655,6 +688,8 @@ export const de: Copy = {
       finalDeliverable: (skill: string) => `Eine kleine Demo, die ${skill} nutzt`,
       doneWhen: (_skill: string) =>
         "Du kannst das Ergebnis zeigen und jeden Schritt ohne Notizen erklären",
+      weekGoal: (skill: string, outcome: string) =>
+        outcome ? `Näher heran an: ${outcome}` : `${skill} praktisch üben und ein Ergebnis zeigen`,
     },
   },
 
@@ -852,7 +887,7 @@ export const de: Copy = {
           body: [
             "Dein Konto: Vorname, E-Mail-Adresse und ein gehashtes Passwort.",
             "Wenn du die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel deiner Authenticator-App verschlüsselt und deine Ersatzcodes nur als Fingerabdrücke. Wenn du ein Zurücksetzen anforderst: einen Fingerabdruck des Links, bis er benutzt wird oder nach 30 Minuten abläuft.",
-            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, Nachweisnotizen und Quellen, die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität und ob sie erledigt sind) sowie die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung).",
+            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierung, Beschreibung, Zieldatum), Nachweisnotizen und Quellen, die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität und ob sie erledigt sind) sowie die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung).",
             "Eine Lebenslauf-Datei, die du wählst, wird in deinem Browser gelesen und nie hochgeladen; nur ihr Text geht zum Lesen an llmon. llmon behält diesen Text nicht: Gespeichert werden nur die Einträge und Fähigkeiten, die du behalten willst. Links in einer Projektbeschreibung und in vorgeschlagenen Ressourcen werden als Text gespeichert und von llmon nie geöffnet oder geprüft.",
             "Wir nutzen diese Daten nur, um dir llmon bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Es gibt keine Werbung, keine Analyse und kein Profiling.",
           ],
@@ -881,7 +916,7 @@ export const de: Copy = {
           title: "Lesen durch ein Sprachmodell",
           body: [
             "Wenn du einen Lebenslauf importierst oder eine Projektbeschreibung analysierst, schickt llmon diesen Text an das Sprachmodell, das der Betreiber eingerichtet hat. Es schlägt Erfahrungseinträge, Fähigkeiten, Anforderungen und deren Bezug zu deiner Erfahrung vor. llmons eigene Regeln prüfen jeden Vorschlag, und nichts wird gespeichert, bevor du es annimmst.",
-            "Wenn du einen Lernplan erstellst, schickt llmon an das Modell: das Lernziel (Name der Fähigkeit, aktuelles und Zielniveau, angestrebtes Ergebnis), die Anforderungen und Titel der Projektbeschreibungen dahinter mit Vergleichsergebnis und Notiz, deine zum Ziel passenden Erfahrungseinträge, die Namen deiner gefestigten Fähigkeiten, die erledigten Einheiten zu diesem Ziel und deine Angaben im Planer (dein Wochenziel, wie du lernst und deine Ausstattung). Es schlägt Titel, Schritte, Ergebnisse, Prüfungen, Ressourcen und Zertifikate vor. Erfüllen Einheiten llmons Regeln nicht, bittet llmon das Modell einmal um Verbesserung. Deine Angaben im Planer werden nicht auf dem Server gespeichert. Dauer und Uhrzeiten folgen llmons eigenen Regeln. Vorgeschlagene Links stammen vom Modell und werden von llmon nicht geprüft; gespeichert werden nur die Einheiten und Ressourcen, die du hinzufügst.",
+            "Wenn du einen Lernplan erstellst, schickt llmon an das Modell: das Lernziel (Name der Fähigkeit, aktuelles und Zielniveau, angestrebtes Ergebnis sowie sein strategisches Ziel mit den Wochen bis zum Zieldatum), die Anforderungen und Titel der Projektbeschreibungen dahinter mit Vergleichsergebnis und Notiz, deine zum Ziel passenden Erfahrungseinträge, die Namen deiner gefestigten Fähigkeiten, die erledigten Einheiten zu diesem Ziel und deine Angaben im Planer (dein Wochenziel, wie du lernst und deine Ausstattung). Es schlägt Titel, Schritte, Ergebnisse, Prüfungen, Ressourcen und Zertifikate vor. Erfüllen Einheiten llmons Regeln nicht, bittet llmon das Modell einmal um Verbesserung. Bittest du um Änderungen an einem Plan, im Planer oder über den Assistenten, schickt llmon auch den angezeigten Plan und deine Rückmeldung dazu. Deine Angaben im Planer und deine Rückmeldung werden nicht auf dem Server gespeichert. Dauer und Uhrzeiten folgen llmons eigenen Regeln. Vorgeschlagene Links stammen vom Modell und werden von llmon nicht geprüft; gespeichert werden nur die Einheiten und Ressourcen, die du hinzufügst.",
             "Standardmäßig läuft das Modell auf dem eigenen Server des Betreibers, der Text verlässt ihn also nicht. Eine Installation, die stattdessen einen externen Anbieter nutzt (etwa OpenAI oder Anthropic), muss diesen Anbieter auf dieser Seite nennen; der Text wird dann von diesem Anbieter verarbeitet.",
             "Wenn du den llmon-Assistenten fragst, schickt llmon deine Nachricht, die letzten Gesprächsschritte und das, worum es auf der offenen Seite geht, an das Modell: deine Fähigkeiten mit Niveau und Status und je nach Seite die Einheiten dieser Woche, deine Projektbeschreibungen mit Anforderungen und Entscheidungen, deine Erfahrungseinträge oder deine behaltenen Ressourcen. Das Modell antwortet und kann eine Aktion vorschlagen, etwa eine Fähigkeit hinzufügen oder eine Seite öffnen; die Seite führt sie mit ihren üblichen Prüfungen aus. Das Gespräch wird nicht auf dem Server gespeichert. Wenn du sprichst statt zu schreiben, macht dein Browser die Spracherkennung; Chrome und Edge schicken die Aufnahme dafür an Google oder Microsoft.",
             "Ein Lesevorgang läuft als Hintergrundaufgabe. Sein Ergebnis bleibt höchstens 30 Minuten im Arbeitsspeicher des Servers und wird verworfen, wenn du es nicht speicherst. Die Texte an das Modell und seine Antworten werden nicht protokolliert.",
@@ -1046,7 +1081,10 @@ export const de: Copy = {
       set_skill_status: "Lernstatus gesetzt",
       build_plan: "Planer geöffnet",
       complete_session: "Einheit abgehakt",
+      revise_plan: "Plan wird überarbeitet",
     },
+    askPlan:
+      "Sag mir, was ich ändern soll, zum Beispiel weniger Lesen oder ein anderer Schwerpunkt. Passt dieser Plan zu dem, was du brauchst?",
     theme: "Darstellung gewechselt.",
     cleared: "Gespräch geleert.",
     errors: {

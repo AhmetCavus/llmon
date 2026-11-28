@@ -13,6 +13,7 @@ import { useAssistantPage } from "../lib/assistant";
 import { useLearning } from "../lib/learning";
 import { usePreferences } from "../lib/preferences";
 import { navigate, useRoute } from "../lib/router";
+import { strategyTag } from "../lib/plan";
 
 type Open =
   | { kind: "skill"; id: string | null }
@@ -202,6 +203,11 @@ export function SkillsPage() {
                                 {skill.name}
                               </button>
                               <small>{sourceLabel(copy, skill, briefs)}</small>
+                              {skill.strategy && (
+                                <small className="edu-tag active strategy-tag">
+                                  {strategyTag(copy, locale, skill.strategy)}
+                                </small>
+                              )}
                             </span>
                           </span>
                         </td>

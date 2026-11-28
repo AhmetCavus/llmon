@@ -3,7 +3,9 @@ import {
   SKILL_LEVELS,
   SKILL_LIMITS,
   SKILL_STATUSES,
+  SKILL_STRATEGY_KINDS,
   toApiError,
+  type SkillStrategyKind,
   type Skill,
   type SkillInput,
 } from "@llmon/shared";
@@ -15,7 +17,8 @@ import { experienceTitle, names, period } from "./parts";
 
 /**
  * Add, edit or review a skill, as the design kit's skill modal. A skill that needs review
- * opens with a notice asking the learner to confirm their level or defer it.
+ * opens with a notice asking the learner to confirm their level or defer it. The optional
+ * strategic goal is what the goal's weekly plans work toward.
  */
 export function SkillDialog({
   skill,
@@ -41,6 +44,10 @@ export function SkillDialog({
     outcome: skill?.outcome ?? "",
     evidenceNote: skill?.evidenceNote ?? "",
     experienceIds: skill?.experienceIds ?? [],
+    strategyKind: (skill?.strategy?.kind ?? "") as SkillStrategyKind | "",
+    certification: skill?.strategy?.certification ?? "",
+    strategyDescription: skill?.strategy?.description ?? "",
+    targetDate: skill?.strategy?.targetDate ?? "",
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -53,7 +60,19 @@ export function SkillDialog({
     setBusy(true);
     setError("");
     setDuplicate(null);
-    const input: SkillInput = { ...form, aliases: names(form.aliases) };
+    const { strategyKind, certification, strategyDescription, targetDate, ...fields } = form;
+    const input: SkillInput = {
+      ...fields,
+      aliases: names(form.aliases),
+      strategy: strategyKind
+        ? {
+            kind: strategyKind,
+            certification: strategyKind === "certification" ? certification : "",
+            description: strategyDescription,
+            targetDate,
+          }
+        : null,
+    };
     try {
       if (skill) {
         await session.api.updateSkill(skill.id, input);
@@ -174,6 +193,59 @@ export function SkillDialog({
             onChange={(event) => set("outcome", event.target.value)}
           />
         </label>
+        <fieldset className="checklist strategy-fields">
+          <legend>{text.strategy}</legend>
+          <p className="hint">{text.strategyHint}</p>
+          <label>
+            {text.strategyKind}
+            <select
+              value={form.strategyKind}
+              onChange={(event) =>
+                set("strategyKind", event.target.value as typeof form.strategyKind)
+              }
+            >
+              <option value="">{text.strategyNone}</option>
+              {SKILL_STRATEGY_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {copy.skillProfile.strategyKinds[kind]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {form.strategyKind === "certification" && (
+            <label>
+              {text.certification}
+              <input
+                maxLength={SKILL_LIMITS.certification}
+                value={form.certification}
+                placeholder={text.certificationPlaceholder}
+                onChange={(event) => set("certification", event.target.value)}
+              />
+              <small className="hint">{text.certificationHint}</small>
+            </label>
+          )}
+          {form.strategyKind && (
+            <div className="dual">
+              <label>
+                {text.strategyDescription}
+                <input
+                  maxLength={SKILL_LIMITS.strategyText}
+                  value={form.strategyDescription}
+                  placeholder={text.strategyDescriptionPlaceholder}
+                  onChange={(event) => set("strategyDescription", event.target.value)}
+                />
+              </label>
+              <label>
+                {text.targetDate}
+                <input
+                  type="date"
+                  value={form.targetDate}
+                  onChange={(event) => set("targetDate", event.target.value)}
+                />
+              </label>
+            </div>
+          )}
+        </fieldset>
         <fieldset className="checklist">
           <legend>{text.experience}</legend>
           {experience.length === 0 && <p className="hint">{text.noExperience}</p>}

@@ -61,6 +61,12 @@ export const PLAN_LIMITS = {
   /** What the learner tells the plan builder. */
   aim: 200,
   setup: 200,
+  /** The week's goal a plan states, and what the learner says to revise a preview. */
+  weekGoal: 200,
+  weekGoalWords: 25,
+  feedback: 500,
+  /** A suggested certification's name and issuer. */
+  certification: 120,
   /** Placement window and grid, in minutes after midnight. */
   dayStart: 9 * 60,
   dayEnd: 21 * 60,
@@ -96,6 +102,18 @@ export function addDays(date: string, days: number): string {
 /** The UTC calendar date of an instant as `YYYY-MM-DD`. */
 export function dateOf(instant: Date): string {
   return dateText(instant.getTime());
+}
+
+/**
+ * Whole weeks from the learner's today to a target date, rounded up: null without a date,
+ * 0 when the date is today or has passed.
+ */
+export function weeksLeft(targetDate: string, today: string): number | null {
+  if (!isCalendarDate(targetDate) || !isCalendarDate(today)) {
+    return null;
+  }
+  const days = Math.round((dateValue(targetDate) - dateValue(today)) / DAY_MS);
+  return days <= 0 ? 0 : Math.ceil(days / 7);
 }
 
 /** The learner's local date and time of an instant in their browser. */
@@ -399,6 +417,21 @@ export const planPreviewInputSchema = z.object({
   style: z.enum(LEARNING_STYLES).default("mixed"),
   /** Tools and devices the learner has; sent to the model only, never stored. */
   setup: z.string().trim().max(PLAN_LIMITS.setup, "too_long").default(""),
+  /**
+   * Revise the preview on screen: its wording and what the learner says does not fit. Sent to
+   * the model only, never stored. The budget and so the sessions' durations stay the same.
+   */
+  revision: z
+    .object({
+      feedback: z.string().trim().min(1, "required").max(PLAN_LIMITS.feedback, "too_long"),
+      weekGoal: z.string().trim().max(PLAN_LIMITS.weekGoal, "too_long").default(""),
+      sessions: z
+        .array(z.object({ title, outcome, ...sessionDetail }))
+        .min(1)
+        .max(PLAN_LIMITS.planSessions),
+    })
+    .nullable()
+    .default(null),
 });
 export type PlanPreviewInput = z.input<typeof planPreviewInputSchema>;
 
@@ -434,6 +467,10 @@ export const planPreviewSchema = z.object({
   reason: z.enum(TEMPLATE_REASONS).nullable(),
   /** The sessions did not fit this week; nothing is proposed. */
   full: z.boolean(),
+  /** What this week works toward, in one sentence. */
+  weekGoal: z.string().default(""),
+  /** A certification the model suggests for a certification goal without a name; unverified. */
+  suggestedCertification: z.string().default(""),
 });
 export type PlanPreview = z.infer<typeof planPreviewSchema>;
 
@@ -490,6 +527,8 @@ export type PlanTemplateCopy = {
   deliverable: (skill: string) => string;
   finalDeliverable: (skill: string) => string;
   doneWhen: (skill: string) => string;
+  /** The week's goal without the learner's aim: from the goal's outcome, else its name. */
+  weekGoal: (skill: string, outcome: string) => string;
 };
 
 /** What a plan says for one session, before it is placed in the week. */
@@ -700,7 +739,13 @@ export function checkPlanSession(
 /** One session slot of a model answer: its wording and what is wrong with it. */
 export type PlanSlot = { wording: PlanWording; problems: PlanProblem[] };
 
-export type PlanAnswer = { slots: PlanSlot[]; resources: Suggestion[] };
+export type PlanAnswer = {
+  slots: PlanSlot[];
+  resources: Suggestion[];
+  /** The model's week goal and certification suggestion, cleaned; empty when not given. */
+  weekGoal: string;
+  certification: string;
+};
 
 /**
  * The model's answer read against the template's durations: text cleaned but never
@@ -736,10 +781,58 @@ export function readPlanAnswer(raw: unknown, template: readonly PlanWording[]): 
     };
     return { wording, problems: checkPlanSession(wording) };
   });
-  return { slots, resources };
+  const answer = record(raw);
+  return {
+    slots,
+    resources,
+    weekGoal: line(answer.weekGoal),
+    certification: line(answer.certification),
+  };
 }
 
 /** Problems of an answer's failing sessions, numbered from 1, for the revision request. */
+/** The template's week goal for a goal. */
+export function templateWeekGoal(
+  copy: PlanTemplateCopy,
+  goal: { name: string; outcome: string },
+): string {
+  return clip(copy.weekGoal(goal.name, goal.outcome), PLAN_LIMITS.weekGoal);
+}
+
+const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+/**
+ * The week goal a plan states: the learner's own aim when given, else the model's goal when
+ * it is one usable sentence, else the template's.
+ */
+export function pickWeekGoal(aim: string, modelGoal: string, fallback: string): string {
+  const own = line(aim);
+  if (own) {
+    return own.slice(0, PLAN_LIMITS.aim);
+  }
+  const proposed = line(modelGoal);
+  return proposed &&
+    proposed.length <= PLAN_LIMITS.weekGoal &&
+    words(proposed) <= PLAN_LIMITS.weekGoalWords
+    ? proposed
+    : fallback;
+}
+
+/**
+ * The certification suggestion a preview may show: only for a certification goal without a
+ * name, one line, dropped rather than shortened when too long.
+ */
+export function pickCertification(
+  strategy: { kind: string; certification: string } | null,
+  suggestion: string,
+): string {
+  if (strategy?.kind !== "certification" || strategy.certification) {
+    return "";
+  }
+  const name = line(suggestion);
+  return name.length <= PLAN_LIMITS.certification ? name : "";
+}
+
 export function planProblems(answer: PlanAnswer): { session: number; problems: PlanProblem[] }[] {
   return answer.slots.flatMap((slot, index) =>
     slot.problems.length > 0 ? [{ session: index + 1, problems: slot.problems }] : [],
@@ -750,6 +843,9 @@ export type NormalisedPlan = {
   sessions: PlanWording[];
   resources: Suggestion[];
   source: "model" | "template";
+  /** The model's week goal and certification suggestion; empty for a template plan. */
+  weekGoal: string;
+  certification: string;
 };
 
 /**
@@ -773,7 +869,13 @@ export function mergePlanAnswers(
     return null;
   });
   if (chosen.every((wording) => wording === null)) {
-    return { sessions: [...template], resources: [], source: "template" };
+    return {
+      sessions: [...template],
+      resources: [],
+      source: "template",
+      weekGoal: "",
+      certification: "",
+    };
   }
   const resources: Suggestion[] = [];
   const counts = { resource: 0, certificate: 0 };
@@ -799,6 +901,8 @@ export function mergePlanAnswers(
     ),
     resources,
     source: "model",
+    weekGoal: (revised?.weekGoal || first.weekGoal) ?? "",
+    certification: (revised?.certification || first.certification) ?? "",
   };
 }
 

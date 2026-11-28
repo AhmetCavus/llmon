@@ -20,7 +20,7 @@ test("assistant requests take assma's parameters with llmon's pages and services
   assert.equal(parsed.voice, false);
   assert.deepEqual(parsed.view, { page: "skills", briefId: null });
   assert.deepEqual(parsed.services, ["set_skill_status", "add_skill"], "services kept once");
-  assert.deepEqual(parsed.context, { today: null });
+  assert.deepEqual(parsed.context, { today: null, plan: null });
   assert.deepEqual(parsed.history, []);
 
   const invalid = [
@@ -70,4 +70,41 @@ test("replies are cleaned and split into sentences for reading aloud", () => {
     sentences: [],
     rest: "Version 2.0 is out",
   });
+});
+
+test("the plan builder can share its preview and offer a revision", () => {
+  const parsed = assistantRequestSchema.parse({
+    message: "too much reading",
+    view: { page: "education" },
+    services: ["revise_plan"],
+    context: {
+      today: "2026-11-28",
+      plan: {
+        goal: "Rust",
+        weekGoal: "Ship a CLI",
+        strategy: { kind: "certification" },
+        sessions: [{ title: "Read the book", minutes: 90 }],
+      },
+    },
+  });
+  assert.deepEqual(parsed.services, ["revise_plan"]);
+  assert.equal(parsed.context.plan?.strategy?.certification, "");
+  assert.equal(parsed.context.plan?.sessions[0]?.deliverable, "");
+  assert.equal(
+    assistantRequestSchema.parse({ message: "hi", view: { page: "education" } }).context.plan,
+    null,
+  );
+  assert.equal(
+    assistantRequestSchema.safeParse({
+      message: "hi",
+      view: { page: "education" },
+      context: {
+        plan: {
+          goal: "Rust",
+          sessions: Array.from({ length: 8 }, () => ({ title: "x", minutes: 30 })),
+        },
+      },
+    }).success,
+    false,
+  );
 });

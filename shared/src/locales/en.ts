@@ -304,7 +304,25 @@ export const en = {
       removed: "Skill removed.",
       duplicate: (name: string) => `"${name}" is already in your profile.`,
       openExisting: "Open the existing skill",
+      strategy: "Strategic goal",
+      strategyHint:
+        "Optional. What this goal's weekly plans work toward; each plan derives the week's goal from it.",
+      strategyKind: "Kind",
+      strategyNone: "No strategic goal",
+      certification: "Certification",
+      certificationPlaceholder: "e.g. AWS Certified Developer – Associate",
+      certificationHint: "Leave empty and the next plan suggests one.",
+      strategyDescription: "What you want to reach",
+      strategyDescriptionPlaceholder: "e.g. a portfolio app with a shared camera module",
+      targetDate: "Target date",
     },
+    strategyKinds: {
+      certification: "Certification",
+      project: "Project or portfolio piece",
+      requirement: "Job or brief requirement",
+      level: "Reach the target level",
+    },
+    strategyTag: (kind: string, date: string) => (date ? `${kind} · by ${date}` : kind),
   },
 
   experience: {
@@ -571,6 +589,20 @@ export const en = {
       kinds: { resource: "Resource", certificate: "Certificate" },
       added: (count: number) =>
         count === 1 ? "1 session added to your week." : `${count} sessions added to your week.`,
+      strategy: "Strategic goal",
+      strategyNone:
+        "No strategic goal yet. Set one in the skill to plan toward a certification, a project or a date.",
+      weeksLeft: (weeks: number) =>
+        weeks === 0 ? "target date reached" : weeks === 1 ? "1 week left" : `${weeks} weeks left`,
+      weekGoal: "This week's goal",
+      suggestedCertification: "Suggested certification",
+      useCertification: "Use as target",
+      certificationAdopted: (name: string) => `“${name}” is now this goal's certification.`,
+      revise: "Change the plan",
+      revisePlaceholder: "e.g. less reading, I want to build something",
+      reviseAction: "Revise plan",
+      revising: "Revising the plan…",
+      revisionUnavailable: "No model is available, so the plan cannot be revised.",
     },
     session: {
       title: "Learning session",
@@ -629,6 +661,8 @@ export const en = {
       deliverable: (skill: string) => `A working ${skill} example with short notes`,
       finalDeliverable: (skill: string) => `A small demo that uses ${skill}`,
       doneWhen: (_skill: string) => "You can show the result and explain each step without notes",
+      weekGoal: (skill: string, outcome: string) =>
+        outcome ? `Move closer to: ${outcome}` : `Practise ${skill} hands-on and show one result`,
     },
   },
 
@@ -825,7 +859,7 @@ export const en = {
           body: [
             "Your account: first name, email address and a hashed password.",
             "If you switch on two-factor sign-in: the key of your authenticator app in encrypted form, and your backup codes as fingerprints only. If you ask for a password reset: a fingerprint of the reset link until it is used or expires after 30 minutes.",
-            "Your learning content: the experience entries (organisation, role, period, description, skills) you add or keep from a CV import, your skills with their levels, goals, evidence notes and sources, the project briefs you add with their requirements, comparison results and your decisions, the learning sessions in your Education Plan (title, what it demonstrates, day, time, duration, priority and whether it is complete), and the learning resources and certificates you keep from a plan's suggestions (title, provider, link and reason).",
+            "Your learning content: the experience entries (organisation, role, period, description, skills) you add or keep from a CV import, your skills with their levels, goals, strategic goals (kind, certification, description, target date), evidence notes and sources, the project briefs you add with their requirements, comparison results and your decisions, the learning sessions in your Education Plan (title, what it demonstrates, day, time, duration, priority and whether it is complete), and the learning resources and certificates you keep from a plan's suggestions (title, provider, link and reason).",
             "A CV file you choose is read in your browser and never uploaded; only its text is sent to llmon for reading. llmon does not keep that text: only the entries and skills you choose to save are stored. Links in a project brief and in suggested resources are kept as text and never opened or checked by llmon.",
             "We use this data only to provide llmon to you (Art. 6(1)(b) GDPR). There is no advertising, no analytics and no profiling.",
           ],
@@ -854,7 +888,7 @@ export const en = {
           title: "Reading by a language model",
           body: [
             "When you import a CV or analyse a project brief, llmon sends that text to the language model the operator configured, which suggests experience entries, skills, requirements and how they relate to your experience. llmon's own rules check every suggestion, and nothing is saved until you accept it.",
-            "When you build a learning plan, llmon sends the goal (skill name, current and target level, intended outcome), the requirements and titles of the project briefs behind it with the comparison result and note for each, your experience entries related to the goal, the names of your Established skills, the sessions you completed for this goal, and what you entered in the plan builder (your aim for the week, how you like to learn and your setup) to the model. It suggests session titles, steps, results, checks, resources and certificates. If some sessions do not meet llmon's rules, llmon asks the model once more to improve them. Your plan builder answers are not stored on the server. Durations and times come from llmon's own rules. Suggested links come from the model and are not checked by llmon; only the sessions and resources you add are saved.",
+            "When you build a learning plan, llmon sends the goal (skill name, current and target level, intended outcome, and its strategic goal with the weeks left until its target date), the requirements and titles of the project briefs behind it with the comparison result and note for each, your experience entries related to the goal, the names of your Established skills, the sessions you completed for this goal, and what you entered in the plan builder (your aim for the week, how you like to learn and your setup) to the model. It suggests session titles, steps, results, checks, resources and certificates. If some sessions do not meet llmon's rules, llmon asks the model once more to improve them. When you ask for changes to a plan, in the plan builder or through the assistant, llmon also sends the plan on screen and what you said about it. Your plan builder answers and your feedback are not stored on the server. Durations and times come from llmon's own rules. Suggested links come from the model and are not checked by llmon; only the sessions and resources you add are saved.",
             "By default the model runs on the operator's own server, so the text does not leave it. An installation that uses an external provider (such as OpenAI or Anthropic) instead must name that provider on this page; the text is then processed by that provider.",
             "When you ask the llmon assistant, llmon sends your message, the last turns of the conversation and what the open page is about to the model: your skills with their levels and status, and depending on the page this week's sessions, your project briefs with their requirements and decisions, your experience entries or your kept resources. The model answers and may propose an action such as adding a skill or opening a page; the page carries it out with its usual checks. The conversation is not stored on the server. If you talk instead of writing, your browser does the speech recognition; Chrome and Edge send the recording to Google or Microsoft for it.",
             "A reading runs as a background task. Its result is kept in the server's memory for at most 30 minutes and is discarded unless you save it. The texts sent to the model and its answers are not written to logs.",
@@ -1019,7 +1053,10 @@ export const en = {
       set_skill_status: "Learning status set",
       build_plan: "Plan builder opened",
       complete_session: "Session marked complete",
+      revise_plan: "Revising the plan",
     },
+    askPlan:
+      "Tell me what to change, for example less reading or another focus. Does this plan fit what you need?",
     theme: "Theme switched.",
     cleared: "Conversation cleared.",
     errors: {

@@ -1,39 +1,45 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useDockHost } from "../lib/assistant";
 import { usePreferences } from "../lib/preferences";
 import { Icon } from "./Icon";
 
+/**
+ * A modal dialog. It closes on Esc, its close button or its own actions, never on a click
+ * beside it, so nothing it shows is lost by accident. With `assistant`, the assistant dock
+ * is shown inside it and stays usable while it is open.
+ */
 export function Dialog({
   title,
   onClose,
   children,
   wide = false,
+  assistant = false,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  assistant?: boolean;
 }) {
   const { copy } = usePreferences();
   const dialog = useRef<HTMLDialogElement>(null);
+  const [element, setElement] = useState<HTMLDialogElement | null>(null);
+  useDockHost(element, assistant);
   useEffect(() => {
     const element = dialog.current;
     if (element && !element.open) {
       element.showModal();
     }
+    setElement(element);
     return () => element?.close();
   }, []);
   return (
     <dialog
       ref={dialog}
-      className={`modal ${wide ? "modal-wide" : ""}`}
+      className={`modal ${wide ? "modal-wide" : ""} ${assistant ? "modal-assistant" : ""}`}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === dialog.current) {
-          onClose();
-        }
       }}
       aria-label={title}
     >

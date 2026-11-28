@@ -44,13 +44,18 @@ export function assertUnique(
   }
 }
 
+/**
+ * A skill's fields from the request. `strategy` is left out when the request does not name it,
+ * so an update keeps the stored strategic goal; `null` removes it.
+ */
 async function fieldsOf(account: Account, input: unknown) {
-  const fields = skillInputSchema.parse(input);
+  const { strategy, ...fields } = skillInputSchema.parse(input);
   const owned = await ownedIds(account.id, fields.experienceIds);
   return {
     ...fields,
     aliases: cleanAliases(fields.name, fields.aliases),
     experienceIds: fields.experienceIds.filter((id) => owned.has(id)),
+    ...(strategy === undefined ? {} : { strategy }),
   };
 }
 
@@ -67,7 +72,11 @@ export async function create(
   assertUnique(skills, fields);
   let created: Skill;
   try {
-    created = await repository.create(account.id, { ...fields, sources });
+    created = await repository.create(account.id, {
+      ...fields,
+      strategy: fields.strategy ?? null,
+      sources,
+    });
   } catch (error) {
     if (repository.isDuplicateKey(error)) {
       throw new LlmonError(409, "duplicate");

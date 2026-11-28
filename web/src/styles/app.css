@@ -1069,3 +1069,102 @@ th .skill-pick input {
     gap: 0.1rem;
   }
 }
+
+/* Strategic goal: in the skill dialog and as a tag under the skill's name. */
+.strategy-fields {
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+}
+.strategy-fields > .hint {
+  margin: 0;
+}
+.strategy-tag {
+  margin-top: 0.2rem;
+}
+
+/*
+ * The dock inside a dialog (the plan builder): the dialog's own text styles must not reach
+ * it, and the dialog leaves room at its end so its actions can scroll above the dock.
+ */
+.modal .dock p {
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+}
+.modal .dock .meta,
+.modal .dock .dock-field-keys {
+  color: var(--sub);
+  font-size: 0.8rem;
+}
+.modal-assistant:has(.dock) {
+  padding-bottom: 210px;
+}
+/* Narrow in a dialog: the tools take their own row, the page's chips and key hints stay out. */
+.modal .dock {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: min(640px, calc(100vw - 16px));
+  margin-inline: auto;
+  transform: none;
+}
+.modal .dock-bar {
+  flex-wrap: wrap;
+}
+.modal .dock-tools {
+  order: -1;
+  flex-basis: 100%;
+  max-width: none;
+}
+.modal .dock-hints,
+.modal .dock-field-keys > span:not(.dock-count) {
+  display: none;
+}
+@media (min-width: 1240px) {
+  /* Wide screens: the dialog moves left and the dock sits beside it. */
+  .modal-assistant:has(.dock) {
+    padding-bottom: 1.15rem;
+    margin-left: max(16px, calc(50vw - 310px - 210px));
+  }
+  .modal .dock {
+    left: auto;
+    right: 16px;
+    bottom: 16px;
+    width: min(420px, calc(100vw - 620px - 64px));
+    margin: 0;
+  }
+}
+
+/* Plan builder: the strategic goal, the week's goal and revising a preview. */
+.strategy-line {
+  margin: 0;
+  font-size: 0.86rem;
+}
+.week-goal {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 13px;
+  background: var(--tint);
+  border: 1px solid var(--tint-edge);
+}
+.week-goal strong {
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+.certification-suggestion h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.plan-preview.is-revising > .evidence:not(.certification-suggestion) {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+.plan-revise {
+  margin-top: 0.2rem;
+}
+.plan-revise textarea {
+  resize: vertical;
+}

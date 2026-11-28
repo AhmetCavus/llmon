@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import {
   useEffect,
   useLayoutEffect,
@@ -59,6 +60,12 @@ function History({ onClose }: { onClose: () => void }) {
  * kit's round dock button.
  */
 export function LlmonDock() {
+  const host = useAssistant().dockHost;
+  // Inside an open modal dialog the dock must be part of it, or the modal makes it inert.
+  return host ? createPortal(<Dock />, host) : <Dock />;
+}
+
+function Dock() {
   const text = usePreferences().copy.assistant;
   const assistant = useAssistant();
   const { phase, exchange, view } = assistant;
@@ -161,6 +168,14 @@ export function LlmonDock() {
     if (event.nativeEvent.isComposing || event.keyCode === 229) {
       return;
     }
+    // Inside a dialog, Esc closes the conversation, not the dialog.
+    if (event.key === "Escape" && assistant.dockHost) {
+      event.preventDefault();
+      event.stopPropagation();
+      assistant.setWriting(false);
+      assistant.dismiss();
+      return;
+    }
     const element = event.currentTarget;
     // On touch keyboards Enter writes a new line, as in most chat apps; the button sends.
     const touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
@@ -208,9 +223,11 @@ export function LlmonDock() {
   } else if (exchange) {
     line = (
       <div className="dock-line" key="exchange">
-        <p className="dock-you">
-          <span>{text.you}</span> {exchange.question}
-        </p>
+        {exchange.question && (
+          <p className="dock-you">
+            <span>{text.you}</span> {exchange.question}
+          </p>
+        )}
         {exchange.done && (
           <p className="dock-done">
             <Icon name="check" size={14} /> {text.done[exchange.done]}

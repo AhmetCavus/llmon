@@ -1,4 +1,9 @@
-import { PLAN_LIMITS, type LearningStyle, type PlanProblem } from "@llmon/shared";
+import {
+  PLAN_LIMITS,
+  type LearningStyle,
+  type PlanProblem,
+  type SkillStrategyKind,
+} from "@llmon/shared";
 import { fenced } from "../platform/inference/fence.js";
 import type { InferenceMessage, JsonSchema } from "../platform/inference/provider.js";
 
@@ -6,7 +11,9 @@ import type { InferenceMessage, JsonSchema } from "../platform/inference/provide
  * Instructions and output schema for wording a learning plan. Code has already decided how
  * many sessions there are and how long each one is; the model writes what each session does
  * (steps, a deliverable, a done-when check, what it demonstrates) and suggests resources and
- * certificates. Code checks every session and may ask for one revision.
+ * certificates, and states the week's goal toward the learner's strategic goal. Code checks
+ * every session and may ask for one revision. A plan can also be revised from the learner's
+ * feedback on the plan on screen.
  */
 
 const suggestion: JsonSchema = {
@@ -45,10 +52,12 @@ export const PLAN_SCHEMA: JsonSchema = {
         required: ["title", "steps", "deliverable", "doneWhen", "outcome", "resources"],
       },
     },
+    weekGoal: { type: "string" },
+    certification: { type: "string" },
     resources: { type: "array", items: suggestion },
     certificates: { type: "array", items: suggestion },
   },
-  required: ["sessions", "resources", "certificates"],
+  required: ["weekGoal", "certification", "sessions", "resources", "certificates"],
 };
 
 const LANGUAGES = { en: "English", de: "German" } as const;
@@ -64,6 +73,10 @@ export const PLAN_INSTRUCTIONS = `You plan learning sessions for one learner's s
 
 Levels mean: new = has not used it; exploring = tried tutorials; practising = used it in small projects with help; independent = delivers real work alone; advanced = designs solutions and teaches others.
 
+The plan:
+- weekGoal: what this week achieves, one sentence of at most ${PLAN_LIMITS.weekGoalWords} words. Use the learner's aim for this week when given; otherwise derive it from the strategic goal and how many weeks are left, or else from the intended outcome. A week is one realistic step, not the whole goal.
+- certification: only when the strategic goal is a certification and none is named: the one certification that fits the goal best, as "name (issuer)", at most ${PLAN_LIMITS.certification} characters, and only one you are confident exists. Otherwise "".
+
 Rules for each session:
 - sessions: exactly the number of sessions you are given, in the given order. Each duration is fixed; fit the work to it.
 - title: what the learner does, as a short imperative phrase naming a concrete task, at most ${PLAN_LIMITS.title} characters. Never start with explore, understand, learn about, get familiar, overview or introduction.
@@ -75,7 +88,8 @@ Rules for each session:
 
 Rules for the plan:
 - Start from what the learner already knows: their level, their related experience and the sessions they completed. Do not repeat completed work; continue from it.
-- Move towards the target level. The last session's deliverable serves the learner's aim for this week, or else the goal's intended outcome.
+- Move towards the target level. The last session's deliverable serves the week goal.
+- Work towards the strategic goal: for a certification, practise what its exam covers; for a project, build parts of it; for a requirement, produce evidence for it. With few weeks left, focus on what matters most for it.
 - Tie the sessions to the project requirements behind the goal, especially the mandatory ones and those the review marked as a gap or partial.
 - Follow the learner's preferred way of learning and their setup. Do not plan work their setup cannot do.
 - resources: at most ${PLAN_LIMITS.suggestedResources} learning resources (official documentation, courses, books) that sessions use. Use only https links you are confident exist, preferably the official source. Leave the list empty rather than guessing a link.
@@ -105,8 +119,57 @@ export type PlanPromptInput = {
   };
   /** The learner's answers in the plan builder. */
   answers?: { aim: string; style: LearningStyle; setup: string };
+  /** The goal's strategic goal, with the whole weeks left until its target date. */
+  strategy?: {
+    kind: SkillStrategyKind;
+    certification: string;
+    description: string;
+    targetDate: string;
+    weeksLeft: number | null;
+  } | null;
+  /** The plan on screen and what the learner says does not fit it. */
+  revision?: {
+    feedback: string;
+    weekGoal: string;
+    sessions: readonly {
+      title: string;
+      outcome: string;
+      steps: readonly { text: string; minutes: number }[];
+      deliverable: string;
+      doneWhen: string;
+    }[];
+  } | null;
   locale: keyof typeof LANGUAGES;
 };
+
+const KIND_TEXT: Record<SkillStrategyKind, string> = {
+  certification: "pass a certification",
+  project: "finish a project or portfolio piece",
+  requirement: "meet a job or project requirement",
+  level: "reach the target level",
+};
+
+function strategyText(strategy: PlanPromptInput["strategy"]): string {
+  if (!strategy) {
+    return "(none set; plan toward the target level and the intended outcome)";
+  }
+  const pace =
+    strategy.weeksLeft === null
+      ? "No target date."
+      : strategy.weeksLeft === 0
+        ? `The target date ${strategy.targetDate} has passed or is today.`
+        : `${strategy.weeksLeft} week${strategy.weeksLeft === 1 ? "" : "s"} left until ${strategy.targetDate}, including this one.`;
+  return [
+    `Kind: ${KIND_TEXT[strategy.kind]}`,
+    strategy.kind === "certification"
+      ? `Certification: ${strategy.certification || "(none named; suggest one in certification)"}`
+      : "",
+    strategy.description ? `Description: ${strategy.description}` : "",
+    pace,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
 
 const listOr = (lines: readonly string[], empty: string) =>
   lines.length > 0 ? lines.map((line) => `- ${line}`).join("\n") : empty;
@@ -165,6 +228,20 @@ export function planMessages(input: PlanPromptInput): InferenceMessage[] {
             `Setup: ${answers.setup || "(not given)"}`,
           ].join("\n"),
         ),
+        fenced("strategic_goal", strategyText(input.strategy)),
+        ...(input.revision
+          ? [
+              fenced(
+                "current_plan",
+                JSON.stringify({
+                  weekGoal: input.revision.weekGoal,
+                  sessions: input.revision.sessions,
+                }),
+              ),
+              fenced("learner_feedback", input.revision.feedback),
+              "The learner reviewed the current plan and says what does not fit in learner_feedback. Revise the plan accordingly: keep what the feedback does not ask to change, keep the number of sessions and their durations, and follow all rules above. If the feedback asks for more or less time, keep the durations; the learner changes the time in the plan builder.",
+            ]
+          : []),
         `Write exactly ${input.durations.length} session${input.durations.length === 1 ? "" : "s"}:\n${sessions}`,
       ].join("\n\n"),
     },

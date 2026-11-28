@@ -15,6 +15,13 @@ export type SkillRecord = {
   outcome: string;
   evidenceNote: string;
   experienceIds: string[];
+  /** The strategic goal: kind, certification, description, target date; null when none. */
+  strategy: {
+    kind: string;
+    certification: string;
+    description: string;
+    targetDate: string;
+  } | null;
   sources: { kind: string; briefId?: string; requirementId?: string }[];
   createdAt: Date;
   updatedAt: Date;
@@ -31,6 +38,7 @@ export default createCollection<SkillRecord>("LlmonSkill").withSchema({
   outcome: { ...Provider.String, default: "" },
   evidenceNote: { ...Provider.String, default: "" },
   experienceIds: { ...Provider.Mixed, default: [] },
+  strategy: { ...Provider.Mixed, default: null },
   sources: { ...Provider.Mixed, default: [] },
   createdAt: { ...Provider.Date, required: true },
   updatedAt: { ...Provider.Date, required: true },

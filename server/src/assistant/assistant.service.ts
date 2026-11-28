@@ -1,5 +1,6 @@
 import {
   ASSISTANT_LIMITS,
+  PLAN_LIMITS,
   SKILL_LIMITS,
   SKILL_STATUSES,
   assistantRequestSchema,
@@ -114,6 +115,11 @@ export function normaliseAnswer(
       .find((skill) => skill?.status === "learning");
     if (goal) {
       action = { kind, skillId: goal.id };
+    }
+  } else if (kind === "revise_plan" && offered.has(kind)) {
+    const feedback = cleanLine(data.feedback, PLAN_LIMITS.feedback);
+    if (feedback) {
+      action = { kind, feedback };
     }
   } else if (kind === "complete_session" && offered.has(kind)) {
     const id = cleanLine(data.session, 40);

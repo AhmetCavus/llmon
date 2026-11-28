@@ -26,8 +26,12 @@ import {
   sessionState,
   sessionUpdateSchema,
   splitBudget,
+  templateWeekGoal,
   templateWording,
+  pickCertification,
+  pickWeekGoal,
   weekOf,
+  weeksLeft,
   type Slot,
 } from "../src/plans.ts";
 
@@ -545,4 +549,108 @@ test("what the plan shows: state, priorities and the next session", () => {
   assert.equal(nextSession(sessions, "2026-11-26", "12:00")?.date, "2026-11-26");
   assert.equal(nextSession(sessions, "2026-11-26", "19:30")?.date, "2026-11-28");
   assert.equal(nextSession(sessions, "2026-11-29", "08:00"), null);
+});
+
+test("weeks left until a target date", () => {
+  assert.equal(weeksLeft("", "2026-11-28"), null);
+  assert.equal(weeksLeft("2026-11-20", "2026-11-28"), 0);
+  assert.equal(weeksLeft("2026-11-28", "2026-11-28"), 0);
+  assert.equal(weeksLeft("2026-11-29", "2026-11-28"), 1);
+  assert.equal(weeksLeft("2027-02-06", "2026-11-28"), 10);
+  assert.equal(weeksLeft("2027-02-07", "2026-11-28"), 11);
+});
+
+test("the week goal: the learner's aim, else a usable model goal, else the template", () => {
+  const copy = LOCALES.en.plan.template;
+  const fallback = templateWeekGoal(copy, { name: "Rust", outcome: "" });
+  assert.match(fallback, /Rust/);
+  assert.match(templateWeekGoal(copy, { name: "Rust", outcome: "Ship a CLI" }), /Ship a CLI/);
+  assert.equal(pickWeekGoal("  have a  preview ", "Model goal", fallback), "have a preview");
+  assert.equal(
+    pickWeekGoal("", "Pass the first mock exam section", fallback),
+    "Pass the first mock exam section",
+  );
+  assert.equal(pickWeekGoal("", "", fallback), fallback);
+  assert.equal(pickWeekGoal("", "word ".repeat(26), fallback), fallback);
+});
+
+test("a certification is suggested only for an unnamed certification goal", () => {
+  const unnamed = { kind: "certification", certification: "" };
+  assert.equal(
+    pickCertification(unnamed, " AWS Certified  Developer – Associate "),
+    "AWS Certified Developer – Associate",
+  );
+  assert.equal(pickCertification({ kind: "certification", certification: "CKA" }, "CKAD"), "");
+  assert.equal(pickCertification({ kind: "project", certification: "" }, "CKAD"), "");
+  assert.equal(pickCertification(null, "CKAD"), "");
+  assert.equal(pickCertification(unnamed, "x".repeat(121)), "");
+});
+
+test("answers carry the week goal and the suggestion; a revision's win", () => {
+  const durations = [90, 90];
+  const template = templateWording(
+    LOCALES.en.plan.template,
+    { name: "Rust", outcome: "" },
+    durations,
+  );
+  const session = (title: string) => ({
+    title,
+    outcome: "You can run it.",
+    steps: [
+      { text: "Do a", minutes: 30 },
+      { text: "Do b", minutes: 30 },
+      { text: "Do c", minutes: 30 },
+    ],
+    deliverable: "A repo",
+    doneWhen: "It runs",
+    resources: [],
+  });
+  const first = readPlanAnswer(
+    {
+      sessions: [session("Write a CLI"), session("Add tests")],
+      weekGoal: "Ship a CLI",
+      certification: "",
+      resources: [],
+      certificates: [],
+    },
+    template,
+  );
+  assert.equal(first.weekGoal, "Ship a CLI");
+  const revised = readPlanAnswer(
+    {
+      sessions: [session("Write a parser"), session("Add tests")],
+      weekGoal: "Parse files",
+      certification: "X",
+      resources: [],
+      certificates: [],
+    },
+    template,
+  );
+  const merged = mergePlanAnswers(first, revised, template);
+  assert.equal(merged.weekGoal, "Parse files");
+  assert.equal(merged.certification, "X");
+  const fallback = mergePlanAnswers(readPlanAnswer({}, template), null, template);
+  assert.equal(fallback.source, "template");
+  assert.equal(fallback.weekGoal, "");
+});
+
+test("a revision request carries bounded feedback and the previous wording", () => {
+  const base = { today: "2026-11-28", now: "08:00", skillId: "a".repeat(24), minutes: 180 };
+  assert.equal(planPreviewInputSchema.parse(base).revision, null);
+  const sessions = [
+    { title: "Write a CLI", outcome: "", steps: [], deliverable: "", doneWhen: "" },
+  ];
+  const parsed = planPreviewInputSchema.parse({
+    ...base,
+    revision: { feedback: " no Mac ", sessions },
+  });
+  assert.equal(parsed.revision?.feedback, "no Mac");
+  assert.equal(parsed.revision?.weekGoal, "");
+  for (const revision of [
+    { feedback: "", sessions },
+    { feedback: "x".repeat(501), sessions },
+    { feedback: "ok", sessions: [] },
+  ]) {
+    assert.equal(planPreviewInputSchema.safeParse({ ...base, revision }).success, false);
+  }
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LOCALES, templateWording } from "@llmon/shared";
+import { fitSteps, LOCALES, templateWording } from "@llmon/shared";
 import {
   useInferenceProvider,
   type InferenceProvider,
@@ -111,4 +111,53 @@ test("an unreadable first answer is revised, then falls back to the template", a
   assert.equal(result.revised, true);
   assert.equal(result.plan.source, "template");
   assert.deepEqual(result.plan.sessions, template);
+});
+
+test("a revision from feedback keeps the durations, passes the gate and falls back to the plan on screen", async () => {
+  // As the plans service passes it: the plan on screen, steps fitted to each slot.
+  const previous = [session("Build the iOS camera"), session("Build the Android adapter")].map(
+    ({ resources: _resources, ...entry }, index) => ({
+      ...entry,
+      steps: fitSteps(entry.steps, durations[index]!),
+      resourceUrls: [],
+    }),
+  );
+  const revision = {
+    feedback: "I have no Mac, drop iOS",
+    weekGoal: "Two platforms",
+    sessions: previous.map(({ resourceUrls: _urls, ...rest }) => rest),
+  };
+  const requests = fakeProvider([
+    JSON.stringify({
+      weekGoal: "Ship the Android camera",
+      certification: "",
+      sessions: [session("Explore the Android camera"), session("Wire the shared contract")],
+      resources: [],
+      certificates: [],
+    }),
+    JSON.stringify({
+      weekGoal: "Ship the Android camera",
+      certification: "",
+      sessions: [session("Explore it again"), session("Wire the shared contract")],
+      resources: [],
+      certificates: [],
+    }),
+  ]);
+  const result = await generatePlan(
+    { ...input, revision, template: previous },
+    new AbortController().signal,
+  );
+  assert.equal(requests.length, 2, "the feedback call plus one quality revision");
+  assert.match(String(requests[0]!.messages.at(-1)!.content), /<learner_feedback>/);
+  assert.match(String(requests[1]!.messages.at(-1)!.content), /Session 1/);
+  assert.deepEqual(
+    result.plan.sessions.map((entry) => entry.title),
+    ["Build the iOS camera", "Wire the shared contract"],
+    "a slot failing twice keeps the plan on screen, not the generic template",
+  );
+  assert.deepEqual(
+    result.plan.sessions.map((entry) => entry.steps.reduce((sum, step) => sum + step.minutes, 0)),
+    [90, 60],
+  );
+  assert.equal(result.plan.weekGoal, "Ship the Android camera");
 });

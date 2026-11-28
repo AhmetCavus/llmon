@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { identifier } from "./contracts.js";
-import { calendarDate } from "./plans.js";
-import { SKILL_LIMITS, SKILL_STATUSES } from "./skills.js";
+import { calendarDate, PLAN_LIMITS } from "./plans.js";
+import { SKILL_LIMITS, SKILL_STATUSES, skillStrategySchema } from "./skills.js";
 
 /**
  * The llmon assistant ("Ask llmon"): one helper on every signed-in page, spoken to or typed
@@ -44,6 +44,7 @@ export const ASSISTANT_SERVICES = [
   "set_skill_status",
   "build_plan",
   "complete_session",
+  "revise_plan",
 ] as const;
 export type AssistantService = (typeof ASSISTANT_SERVICES)[number];
 
@@ -57,10 +58,31 @@ export const NAVIGATION_TARGETS = [
 ] as const;
 export type NavigationTarget = (typeof NAVIGATION_TARGETS)[number];
 
-/** What the page knows that the server cannot: the learner's own calendar day. */
+/** A plan preview as the plan builder shows it, for the assistant to discuss and revise. */
+export const assistantPlanSchema = z.object({
+  goal: z.string().max(SKILL_LIMITS.name),
+  weekGoal: z.string().max(PLAN_LIMITS.weekGoal).default(""),
+  strategy: skillStrategySchema.nullable().default(null),
+  sessions: z
+    .array(
+      z.object({
+        title: z.string().max(PLAN_LIMITS.title),
+        minutes: z.number().int().min(0).max(PLAN_LIMITS.maxPart),
+        deliverable: z.string().max(PLAN_LIMITS.deliverable).default(""),
+      }),
+    )
+    .max(PLAN_LIMITS.planSessions),
+});
+export type AssistantPlan = z.input<typeof assistantPlanSchema>;
+
+/**
+ * What the page knows that the server cannot: the learner's own calendar day and, in the
+ * plan builder, the preview on screen (it exists only in the browser until it is added).
+ */
 export const assistantContextSchema = z.object({
   /** The browser's local date, for this week's sessions. */
   today: calendarDate.nullable().default(null),
+  plan: assistantPlanSchema.nullable().default(null),
 });
 export type AssistantContext = z.input<typeof assistantContextSchema>;
 
@@ -103,6 +125,10 @@ export const assistantActionSchema = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("build_plan"), skillId: identifier }),
   z.object({ kind: z.literal("complete_session"), sessionId: identifier }),
+  z.object({
+    kind: z.literal("revise_plan"),
+    feedback: z.string().min(1).max(PLAN_LIMITS.feedback),
+  }),
 ]);
 export type AssistantAction = z.infer<typeof assistantActionSchema>;
 

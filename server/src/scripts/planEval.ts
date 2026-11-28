@@ -7,14 +7,19 @@
  *
  * It runs a fixed set of sample goals (no personal data) through `generatePlan`, one after
  * the other, and prints per goal whether the model's wording was used, whether a revision was
- * needed, the quality problems before and after, the suggestions kept and the time taken,
- * then a summary. Nothing is stored. Run it once per model setting to compare models or
+ * needed, the quality problems before and after, the suggestions kept, the week goal, a
+ * suggested certification and the time taken, then a summary. Some goals have a strategic
+ * goal, and one revises a plan from the learner's feedback. Nothing is stored. Run it once per model setting to compare models or
  * prompt changes.
  */
 import "dotenv/config";
 import {
+  fitSteps,
   LOCALES,
+  pickCertification,
+  pickWeekGoal,
   splitBudget,
+  templateWeekGoal,
   templateWording,
   type LearningStyle,
   type PlanProblem,
@@ -36,7 +41,21 @@ type Fixture = {
   requirements?: PlanPromptInput["requirements"];
   context?: PlanPromptInput["context"];
   answers?: { aim: string; style: LearningStyle; setup: string };
+  strategy?: NonNullable<PlanPromptInput["strategy"]>;
+  revision?: NonNullable<PlanPromptInput["revision"]>;
 };
+
+const camera = (title: string, deliverable: string) => ({
+  title,
+  outcome: "You can show it running.",
+  steps: [
+    { text: "Set up the module", minutes: 20 },
+    { text: "Implement the feature", minutes: 50 },
+    { text: "Try it on a device", minutes: 20 },
+  ],
+  deliverable,
+  doneWhen: "It runs on the device",
+});
 
 const none = { experience: [], established: [], completed: [] };
 
@@ -175,6 +194,59 @@ const FIXTURES: Fixture[] = [
     locale: "de",
     answers: { aim: "einen 5-Minuten-Vortrag halten", style: "hands_on", setup: "" },
   },
+  {
+    name: "AWS, certification to suggest, 10 weeks left",
+    goal: { name: "AWS", level: "new", target: "practising", outcome: "" },
+    minutes: 180,
+    locale: "en",
+    strategy: {
+      kind: "certification",
+      certification: "",
+      description: "",
+      targetDate: "2027-02-06",
+      weeksLeft: 10,
+    },
+  },
+  {
+    name: "Kubernetes CKA in 3 weeks (German)",
+    goal: { name: "Kubernetes", level: "practising", target: "independent", outcome: "" },
+    minutes: 240,
+    locale: "de",
+    strategy: {
+      kind: "certification",
+      certification: "Certified Kubernetes Administrator (CKA)",
+      description: "",
+      targetDate: "2026-12-19",
+      weeksLeft: 3,
+    },
+  },
+  {
+    name: "KMP camera, revised from feedback",
+    goal: {
+      name: "Kotlin Multiplatform",
+      level: "exploring",
+      target: "independent",
+      outcome: "Build a camera demo with a shared Kotlin contract",
+    },
+    minutes: 180,
+    locale: "en",
+    strategy: {
+      kind: "project",
+      certification: "",
+      description: "a portfolio camera app for Android and iOS",
+      targetDate: "",
+      weeksLeft: null,
+    },
+    revision: {
+      feedback:
+        "I have no Mac, so drop the iOS part and focus on Android with the shared contract.",
+      weekGoal: "Run the camera on Android and iOS",
+      sessions: [
+        camera("Write the expect/actual camera contract", "A commit with the contract"),
+        camera("Implement the iOS camera with AVFoundation", "A preview on an iPhone"),
+      ],
+    },
+  },
 ];
 
 const verbose = process.argv.includes("--verbose");
@@ -201,7 +273,18 @@ let revisions = 0;
 let totalMs = 0;
 for (const fixture of FIXTURES) {
   const durations = splitBudget(fixture.minutes);
-  const template = templateWording(LOCALES[fixture.locale].plan.template, fixture.goal, durations);
+  const copy = LOCALES[fixture.locale].plan.template;
+  const generic = templateWording(copy, fixture.goal, durations);
+  // A revision falls back on the plan on screen, as the plans service does.
+  const template = fixture.revision
+    ? generic.map((fallback, index) => {
+        const previous = fixture.revision!.sessions[index];
+        return previous
+          ? { ...previous, steps: fitSteps(previous.steps, durations[index]!), resourceUrls: [] }
+          : fallback;
+      })
+    : generic;
+  const answers = fixture.answers ?? { aim: "", style: "mixed" as const, setup: "" };
   const started = Date.now();
   try {
     const result = await generatePlan(
@@ -210,7 +293,9 @@ for (const fixture of FIXTURES) {
         durations,
         requirements: fixture.requirements ?? [],
         context: fixture.context ?? none,
-        answers: fixture.answers ?? { aim: "", style: "mixed", setup: "" },
+        answers,
+        strategy: fixture.strategy ?? null,
+        revision: fixture.revision ?? null,
         locale: fixture.locale,
         template,
       },
@@ -230,6 +315,12 @@ for (const fixture of FIXTURES) {
         `  revision ${result.revised ? "yes" : "no"}; problems first: ${codes(result.firstProblems)}${result.revised ? `; after: ${codes(result.revisedProblems)}` : ""}`,
         `  suggestions ${result.plan.resources.length}; ${(ms / 1000).toFixed(1)} s`,
         `  first title: ${result.plan.sessions[0]?.title ?? ""}`,
+        `  week goal: ${pickWeekGoal(answers.aim, result.plan.weekGoal, fixture.revision?.weekGoal || templateWeekGoal(copy, fixture.goal))}`,
+        ...(fixture.strategy?.kind === "certification"
+          ? [
+              `  certification suggested: ${pickCertification(fixture.strategy, result.plan.certification) || "-"}`,
+            ]
+          : []),
       ].join("\n"),
     );
     if (verbose) {

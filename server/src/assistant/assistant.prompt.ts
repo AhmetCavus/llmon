@@ -54,6 +54,9 @@ export function answerSchema(
   if (services.includes("complete_session")) {
     properties.session = { type: "string" };
   }
+  if (services.includes("revise_plan")) {
+    properties.feedback = { type: "string" };
+  }
   return { type: "object", properties, required: Object.keys(properties) };
 }
 
@@ -62,6 +65,7 @@ const SERVICE_LINES: Record<AssistantService, string> = {
   set_skill_status: `- "set_skill_status": set the learning status of skills from <skills>. skills: their names exactly as in <skills>. status: one of ${SKILL_STATUSES.join(", ")} ("learning" makes a skill a learning goal).`,
   build_plan: `- "build_plan": open the plan builder for one learning goal (status learning in <skills>). skills: that goal's name exactly as in <skills>.`,
   complete_session: `- "complete_session": mark one session of <week> as complete. session: its id from <week>.`,
+  revise_plan: `- "revise_plan": revise the plan preview in <plan> when the person says what to change about it. feedback: what they want changed, in one or two sentences close to their words. The plan's total time and session durations cannot change here; for that they change the minutes in the plan builder. When they are happy with the plan, do not revise it; tell them to press "Add to week".`,
 };
 
 export function systemPrompt(request: AssistantRequest, targets: NavigationTarget[]): string {
@@ -69,7 +73,7 @@ export function systemPrompt(request: AssistantRequest, targets: NavigationTarge
   const services = request.services.map((service) => SERVICE_LINES[service]);
   return `You are the llmon assistant. llmon is a personal learning planner: learners compare project briefs with their experience, choose which skills to learn, plan learning sessions within their weekly time and keep evidence of progress. You help with whatever is on screen.
 
-You get the person's data in tagged sections such as <skills>, <week>, <briefs>, <brief>, <experience> and <resources>, and what is on screen in <page>. Then the person's message.
+You get the person's data in tagged sections such as <skills>, <week>, <briefs>, <brief>, <experience>, <resources> and <plan>, and what is on screen in <page>. Then the person's message.
 
 Answer as JSON:
 - reply: what you say, in ${locale}. One to three short sentences, plain text without Markdown; it may be read aloud. Speak to the person directly and informally${request.locale === "de" ? ' (with "du")' : ""}.

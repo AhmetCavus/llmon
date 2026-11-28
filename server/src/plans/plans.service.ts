@@ -3,18 +3,23 @@ import {
   filterSkills,
   fitSteps,
   LOCALES,
+  pickCertification,
+  pickWeekGoal,
   PLAN_LIMITS,
   planApplySchema,
   planPreviewInputSchema,
   planPriority,
   placeSessions,
   splitBudget,
+  templateWeekGoal,
   templateWording,
+  weeksLeft,
   type NormalisedPlan,
   type PlanApplied,
   type PlanJob,
   type PlanPreview,
   type PlanStarted,
+  type PlanWording,
   type Placement,
   type Skill,
   type TemplateReason,
@@ -45,8 +50,10 @@ import type { PlanPromptInput } from "./plan.prompt.js";
  * and placement; with a model available, `generatePlan` has the model word the sessions
  * (steps, deliverable, check) and suggest resources, checks every session and asks for one
  * revision when needed. The model gets the learner's context from `planContext` and the
- * builder answers, which are never stored. The preview is only a proposal:
- * nothing is saved until the learner applies it, and applying checks everything again.
+ * builder answers, which are never stored. Plans work toward the goal's strategic goal and
+ * state the week's goal. A preview can be revised from the learner's feedback; the feedback
+ * goes to the model only. The preview is only a proposal: nothing is saved until the learner
+ * applies it, and applying checks everything again.
  */
 
 const KIND = "plan";
@@ -151,7 +158,7 @@ async function planContext(
 }
 
 function compose(
-  base: Pick<PlanPreview, "skillId" | "minutes">,
+  base: Pick<PlanPreview, "skillId" | "minutes" | "weekGoal" | "suggestedCertification">,
   wording: NormalisedPlan,
   placement: Placement,
   priority: PlanPreview["sessions"][number]["priority"],
@@ -177,6 +184,30 @@ function compose(
   };
 }
 
+/** The strategic goal as the prompt gets it, paced from the learner's today. */
+function strategyFor(skill: Skill, today: string): PlanPromptInput["strategy"] {
+  return skill.strategy
+    ? { ...skill.strategy, weeksLeft: weeksLeft(skill.strategy.targetDate, today) }
+    : null;
+}
+
+/**
+ * The wording a revision falls back on per slot: the plan on screen, its steps fitted to the
+ * slot, else the template's.
+ */
+function previousWording(
+  revision: NonNullable<ReturnType<typeof planPreviewInputSchema.parse>["revision"]>,
+  template: readonly PlanWording[],
+  durations: readonly number[],
+): PlanWording[] {
+  return template.map((fallback, index) => {
+    const previous = revision.sessions[index];
+    return previous
+      ? { ...previous, steps: fitSteps(previous.steps, durations[index]!), resourceUrls: [] }
+      : fallback;
+  });
+}
+
 /**
  * Starts a preview: a model job when a model is available and the learner did not ask for
  * the template, otherwise the template preview at once. A week without room for the sessions
@@ -189,9 +220,23 @@ export async function preview(account: Account, input: unknown): Promise<PlanSta
   const requirements = await requirementsBehind(account.id, skill);
   const durations = splitBudget(fields.minutes);
   const priority = planPriority(requirements);
-  const template = templateWording(LOCALES[fields.locale].plan.template, skill, durations);
-  const templatePlan: NormalisedPlan = { sessions: template, resources: [], source: "template" };
-  const base = { skillId: skill.id, minutes: fields.minutes };
+  const copy = LOCALES[fields.locale].plan.template;
+  const template = templateWording(copy, skill, durations);
+  const templatePlan: NormalisedPlan = {
+    sessions: template,
+    resources: [],
+    source: "template",
+    weekGoal: "",
+    certification: "",
+  };
+  const fallbackGoal = templateWeekGoal(copy, skill);
+  const base = {
+    skillId: skill.id,
+    minutes: fields.minutes,
+    weekGoal: pickWeekGoal(fields.aim, "", fallbackGoal),
+    suggestedCertification: "",
+  };
+  const { revision } = fields;
   const place = async () =>
     placeSessions(
       durations.map((minutes) => ({ minutes })),
@@ -200,10 +245,14 @@ export async function preview(account: Account, input: unknown): Promise<PlanSta
     );
 
   const placement = await place();
+  if (revision && !(await cachedAvailability())) {
+    // A template would silently drop the feedback; the learner keeps the plan on screen.
+    throw new LlmonError(409, "model_unavailable");
+  }
   if (placement.full) {
     return { job: null, preview: compose(base, templatePlan, placement, priority, null) };
   }
-  const useModel = !fields.template && (await cachedAvailability());
+  const useModel = (Boolean(revision) || !fields.template) && (await cachedAvailability());
   if (!useModel) {
     const reason = fields.template ? "chosen" : "unavailable";
     return { job: null, preview: compose(base, templatePlan, placement, priority, reason) };
@@ -211,6 +260,7 @@ export async function preview(account: Account, input: unknown): Promise<PlanSta
   plansPerAccount.attempt(account.id);
   const view = modelJobs.start<PlanPreview>(account.id, KIND, async (signal, progress) => {
     const context = await planContext(account.id, skill, requirements);
+    const fallback = revision ? previousWording(revision, template, durations) : template;
     const { plan: wording } = await generatePlan(
       {
         goal: {
@@ -223,15 +273,25 @@ export async function preview(account: Account, input: unknown): Promise<PlanSta
         requirements: requirements.map(({ experienceIds: _cited, ...entry }) => entry),
         context,
         answers: { aim: fields.aim, style: fields.style, setup: fields.setup },
+        strategy: strategyFor(skill, fields.today),
+        revision,
         locale: fields.locale,
-        template,
+        template: fallback,
       },
       AbortSignal.any([signal, AbortSignal.timeout(STEP_TIMEOUT_MS)]),
       progress,
     );
     signal.throwIfAborted();
+    if (revision && wording.source === "template") {
+      // No usable revision: the learner keeps the plan on screen and sees why.
+      throw new Error("unreadable: revision");
+    }
+    const extras = {
+      weekGoal: pickWeekGoal(fields.aim, wording.weekGoal, revision?.weekGoal || fallbackGoal),
+      suggestedCertification: pickCertification(skill.strategy, wording.certification),
+    };
     // Placed again against the sessions stored now, which may have changed meanwhile.
-    return compose(base, wording, await place(), priority, "unusable");
+    return compose({ ...base, ...extras }, wording, await place(), priority, "unusable");
   });
   return { job: toPlanJob(view), preview: null };
 }

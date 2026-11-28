@@ -169,6 +169,24 @@ A small "Change the plan" field under the preview offers the same revision witho
 - **Deploy:** rebuild the llmon stack, then run the smoke and eval scripts. The eval gains two fixtures with a strategy, one of them with an unnamed certification.
 - **Rollback:** the previous image ignores the stored `strategy`.
 
+## Measured with the configured model
+
+`planEval` on 28 November 2026 against `Qwen/Qwen3-14B-AWQ` (OpenAI-compatible vLLM), 12 goals, 24 sessions:
+
+| Measure | Result |
+| --- | --- |
+| Sessions passing on the first answer | 96 % |
+| Sessions from the model after revision | 96 % |
+| Revisions asked | 1 of 12 |
+| Average time per plan | 21.1 s |
+
+The three new fixtures:
+- **AWS, unnamed certification, 10 weeks left.** Suggested "AWS Certified Solutions Architect - Associate (AWS)". The week goal was a realistic first step ("Set up AWS account and configure basic infrastructure using IAM and S3").
+- **CKA in 3 weeks, German.** One session's text was too long in both answers, so that slot used the template wording, and this plan took 85 s. The week goal was usable but written in the third person ("Der Lernende kann …").
+- **Revision from feedback** ("no Mac, drop iOS"). The revised plan dropped iOS and kept the durations; the week goal became "… implement the Android camera using a shared contract". No quality revision was needed.
+
+The smoke script passed after the rebuild: a model plan with 4 steps per session in 12.0 s, and the assistant in 1.4 s.
+
 ## Open Questions
 
 (none)

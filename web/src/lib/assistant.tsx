@@ -16,6 +16,7 @@ import {
   toApiError,
   type AssistantAction,
   type AssistantJob,
+  type AssistantPlan,
   type AssistantService,
   type AssistantTurn,
   type AssistantView,
@@ -35,10 +36,13 @@ export type AssistantHandlers = {
   set_skill_status: (input: { skillIds: string[]; status: SkillStatus }) => Promise<void>;
   build_plan: (skillId: string) => void;
   complete_session: (sessionId: string) => Promise<void>;
+  revise_plan: (feedback: string) => void;
 };
 
 export type PageRegistration = {
   services: Partial<AssistantHandlers>;
+  /** The plan preview on screen, sent with each question while the page offers revise_plan. */
+  plan?: AssistantPlan | null;
 };
 
 export type AssistantPhase = "idle" | "listening" | "thinking" | "answering" | "speaking";
@@ -74,7 +78,14 @@ type Assistant = {
   clear: () => void;
   toggleSpeak: () => void;
   setWriting: (on: boolean) => void;
-  register: (registration: MutableRefObject<PageRegistration>, services: string) => () => void;
+  /** llmon asks something in its own words, without the model, and opens the field. */
+  ask: (question: string) => void;
+  register: (registration: MutableRefObject<PageRegistration>) => () => void;
+  /** Re-reads the active page's services after they changed. */
+  announce: () => void;
+  /** The open dialog the dock is shown in, so it stays usable above the modal. */
+  dockHost: HTMLElement | null;
+  hostDock: (element: HTMLElement) => () => void;
 };
 
 const AssistantContext = createContext<Assistant | null>(null);
@@ -161,7 +172,12 @@ export function AssistantProvider({
   const [writing, setWriting] = useState(false);
   const [speakReplies, setSpeakReplies] = useState(() => readStorage("local", SPEAK_KEY) === "on");
   const [services, setServices] = useState<AssistantService[]>([]);
-  const page = useRef<MutableRefObject<PageRegistration> | null>(null);
+  /**
+   * The pages and dialogs offering services, oldest first; the newest one is active, so a
+   * dialog's services win while it is open and the page's return when it closes.
+   */
+  const pages = useRef<MutableRefObject<PageRegistration>[]>([]);
+  const [dockHost, setDockHost] = useState<HTMLElement | null>(null);
   const job = useRef<{ id: string; cancelled: boolean } | null>(null);
   const spoken = useRef("");
   const spaceHeldSince = useRef(0);
@@ -173,18 +189,44 @@ export function AssistantProvider({
     writeStorage("session", HISTORY_KEY, JSON.stringify(history.slice(-40)));
   }, [history]);
 
+  const announce = useCallback(() => {
+    const active = pages.current.at(-1)?.current.services ?? {};
+    setServices((Object.keys(active) as AssistantService[]).filter((name) => active[name]).sort());
+  }, []);
+
   const register = useCallback(
-    (registration: MutableRefObject<PageRegistration>, names: string) => {
-      page.current = registration;
-      setServices(names ? (names.split(",") as AssistantService[]) : []);
+    (registration: MutableRefObject<PageRegistration>) => {
+      pages.current = [...pages.current, registration];
+      announce();
       return () => {
-        if (page.current === registration) {
-          page.current = null;
-          setServices([]);
-        }
+        pages.current = pages.current.filter((entry) => entry !== registration);
+        announce();
       };
     },
-    [],
+    [announce],
+  );
+
+  const hostDock = useCallback((element: HTMLElement) => {
+    setDockHost(element);
+    return () => setDockHost((current) => (current === element ? null : current));
+  }, []);
+
+  const cancelSpeech = speaker.cancel;
+  const ask = useCallback(
+    (question: string) => {
+      cancelSpeech();
+      setExchange({
+        question: "",
+        reply: question,
+        pending: false,
+        position: 0,
+        done: null,
+        problem: "",
+      });
+      setHistory((previous) => [...previous, { role: "assistant", content: question }]);
+      setWriting(true);
+    },
+    [cancelSpeech],
   );
 
   const settle = (patch: Partial<Exchange>) =>
@@ -192,7 +234,7 @@ export function AssistantProvider({
 
   /** Carries out what the model chose, through the page's own handlers. */
   const act = useCallback(async (action: AssistantAction): Promise<boolean> => {
-    const handlers = page.current?.current.services ?? {};
+    const handlers = pages.current.at(-1)?.current.services ?? {};
     switch (action.kind) {
       case "none":
         return false;
@@ -214,6 +256,10 @@ export function AssistantProvider({
       case "complete_session":
         if (!handlers.complete_session) return false;
         await handlers.complete_session(action.sessionId);
+        return true;
+      case "revise_plan":
+        if (!handlers.revise_plan) return false;
+        handlers.revise_plan(action.feedback);
         return true;
     }
   }, []);
@@ -278,7 +324,7 @@ export function AssistantProvider({
       }
 
       setExchange(start);
-      const registration = page.current?.current;
+      const registration = pages.current.at(-1)?.current;
       const offered = (Object.keys(registration?.services ?? {}) as AssistantService[]).filter(
         (name) => registration?.services[name],
       );
@@ -290,7 +336,10 @@ export function AssistantProvider({
           voice: viaVoice,
           view,
           services: offered,
-          context: { today },
+          context: {
+            today,
+            plan: offered.includes("revise_plan") ? (registration?.plan ?? null) : null,
+          },
           history: history.slice(-ASSISTANT_LIMITS.history).map((turn) => ({
             ...turn,
             content: turn.content.slice(0, ASSISTANT_LIMITS.historyText),
@@ -543,7 +592,11 @@ export function AssistantProvider({
     },
     toggleSpeak,
     setWriting,
+    ask,
     register,
+    announce,
+    dockHost,
+    hostDock,
   };
 
   return <AssistantContext.Provider value={value}>{children}</AssistantContext.Provider>;
@@ -573,5 +626,17 @@ export function useAssistantPage(registration: PageRegistration): void {
     .sort()
     .join(",");
   const register = assistant?.register;
-  useEffect(() => register?.(latest, names), [register, names]);
+  const announce = assistant?.announce;
+  // Registered once, so the place in the stack stays; changed services are re-announced.
+  useEffect(() => register?.(latest), [register]);
+  useEffect(() => announce?.(), [announce, names]);
+}
+
+/** Shows the dock inside a dialog while it is open; outside the workspace it does nothing. */
+export function useDockHost(element: HTMLElement | null, enabled: boolean): void {
+  const hostDock = useContext(AssistantContext)?.hostDock;
+  useEffect(
+    () => (enabled && element && hostDock ? hostDock(element) : undefined),
+    [element, enabled, hostDock],
+  );
 }

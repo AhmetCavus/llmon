@@ -25,6 +25,8 @@ import {
   skillKey,
   skillStatusCounts,
   filterSkills,
+  skillInputSchema,
+  skillSchema,
   type Skill,
 } from "../src/skills.ts";
 
@@ -56,6 +58,7 @@ const skill = (n: number, over: Partial<Skill> = {}): Skill => ({
   evidenceNote: "",
   experienceIds: [],
   sources: [],
+  strategy: null,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
   ...over,
@@ -308,6 +311,56 @@ test("the review counts decisions and notices outdated results", () => {
   // Never matched: nothing is outdated yet.
   assert.equal(
     reviewState({ ...brief, matching: null }, "2026-01-02T00:00:00.000Z").outdated,
+    false,
+  );
+});
+
+test("a strategic goal is optional, bounded and survives old records", () => {
+  const stored = {
+    id: id(1),
+    name: "HL7 FHIR R4",
+    key: "hl7fhirr4",
+    aliases: [],
+    level: "new",
+    target: "practising",
+    status: "learning",
+    outcome: "",
+    evidenceNote: "",
+    experienceIds: [],
+    sources: [],
+    createdAt: "2026-11-01T10:00:00.000Z",
+    updatedAt: "2026-11-01T10:00:00.000Z",
+  };
+  assert.equal(skillSchema.parse(stored).strategy, null);
+
+  const input = skillInputSchema.parse({
+    name: "HL7 FHIR R4",
+    strategy: { kind: "certification", targetDate: "2027-03-31" },
+  });
+  assert.deepEqual(input.strategy, {
+    kind: "certification",
+    certification: "",
+    description: "",
+    targetDate: "2027-03-31",
+  });
+  assert.equal(skillInputSchema.parse({ name: "Rust" }).strategy, undefined);
+  assert.equal(skillInputSchema.parse({ name: "Rust", strategy: null }).strategy, null);
+  assert.equal(
+    skillInputSchema.safeParse({
+      name: "Rust",
+      strategy: { kind: "certification", targetDate: "31.03.2027" },
+    }).success,
+    false,
+  );
+  assert.equal(
+    skillInputSchema.safeParse({
+      name: "Rust",
+      strategy: { kind: "project", description: "x".repeat(301) },
+    }).success,
+    false,
+  );
+  assert.equal(
+    skillInputSchema.safeParse({ name: "Rust", strategy: { kind: "exam" } }).success,
     false,
   );
 });
