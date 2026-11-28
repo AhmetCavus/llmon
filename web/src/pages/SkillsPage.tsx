@@ -9,6 +9,7 @@ import { ExperienceDialog } from "../components/learn/ExperienceDialog";
 import { experienceTitle, period, sourceLabel, StatusTag } from "../components/learn/parts";
 import { SkillDialog } from "../components/learn/SkillDialog";
 import { SkillSelectionBar } from "../components/learn/SkillSelectionBar";
+import { useAssistantPage } from "../lib/assistant";
 import { useLearning } from "../lib/learning";
 import { usePreferences } from "../lib/preferences";
 import { navigate, useRoute } from "../lib/router";
@@ -30,7 +31,7 @@ const FILTERS: SkillFilter[] = ["all", "learning", "needs_review", "established"
  */
 export function SkillsPage() {
   const { copy, locale } = usePreferences();
-  const { loaded, skills, experience, briefs } = useLearning();
+  const { session, loaded, skills, experience, briefs, refresh } = useLearning();
   const route = useRoute();
   const text = copy.skillProfile;
   const [filter, setFilter] = useState<SkillFilter>("all");
@@ -53,6 +54,20 @@ export function SkillsPage() {
   const toggleAll = () =>
     setSelected(allChosen ? new Set() : new Set(shown.map((skill) => skill.id)));
   const clearSelection = () => setSelected(new Set());
+
+  // The assistant adds skills and sets their learning status through the normal API.
+  useAssistantPage({
+    services: {
+      add_skill: async ({ name, status }) => {
+        await session.api.createSkill({ name, status });
+        await refresh("skills");
+      },
+      set_skill_status: async ({ skillIds, status }) => {
+        await session.api.setSkillStatus({ ids: skillIds, status });
+        await refresh("skills", "briefs");
+      },
+    },
+  });
 
   // Opening a skill from a link: show its dialog once the skills are loaded.
   // `?add=skill` opens the add dialog, as the rail's "Add skill" does.

@@ -29,6 +29,7 @@ import {
   type DecisionInput,
   type RequirementInput,
 } from "../briefs.js";
+import { assistantJobSchema, type AssistantInput } from "../assistant.js";
 import { cvImportAppliedSchema, cvImportJobSchema, type CvImportApply } from "../cvImport.js";
 import { experienceSchema, type ExperienceInput } from "../experience.js";
 import { modelStatusSchema } from "../model.js";
@@ -252,6 +253,18 @@ export class LlmonApi {
   }
 
   /** Starts a plan preview: a model job to follow, or the template preview at once. */
+  askAssistant(input: AssistantInput) {
+    return this.call("post", "/assistant", assistantJobSchema, input);
+  }
+
+  assistantJob(jobId: string) {
+    return this.call("get", `/assistant/${jobId}`, assistantJobSchema);
+  }
+
+  cancelAssistant(jobId: string) {
+    return this.call("delete", `/assistant/${jobId}`, z.object({ id: z.string() }));
+  }
+
   previewPlan(input: PlanPreviewInput) {
     return this.call("post", "/plans/preview", planStartedSchema, input);
   }

@@ -27,7 +27,7 @@ let serverLog = "";
 // A stand-in Ollama server, so model tasks run without a real model. Each kind of prompt
 // (CV, extraction, judgement) is answered by a replaceable handler; calls are recorded.
 
-type StubKind = "cv" | "extraction" | "judgement" | "plan";
+type StubKind = "cv" | "extraction" | "judgement" | "plan" | "assistant";
 type StubAnswer = unknown | { raw: string } | { status: number };
 const stub = {
   calls: [] as { kind: StubKind; user: string }[],
@@ -36,6 +36,7 @@ const stub = {
     extraction: (_user: string): StubAnswer => ({ requirements: [] }),
     judgement: (_user: string): StubAnswer => ({ results: [] }),
     plan: (_user: string): StubAnswer => ({ sessions: [], resources: [], certificates: [] }),
+    assistant: (_user: string): StubAnswer => ({ reply: "Hello.", action: "none", target: "" }),
   } as Record<StubKind, (user: string) => StubAnswer>,
   count(kind: StubKind) {
     return this.calls.filter((call) => call.kind === kind).length;
@@ -47,6 +48,7 @@ function stubKind(system: string): StubKind {
   if (system.startsWith("You extract a learner's experience")) return "cv";
   if (system.startsWith("You split a project brief")) return "extraction";
   if (system.startsWith("You plan learning sessions")) return "plan";
+  if (system.startsWith("You are the llmon assistant")) return "assistant";
   return "judgement";
 }
 
@@ -1457,6 +1459,109 @@ test("skills in bulk: status for several, removal with plans, foreign ids change
   const ownerId = (await call("GET", api("/account"), token)).json.data.id;
   assert.equal(await ownedCount("LlmonSession", { ownerId, skillId: kotlin }), 0);
   assert.equal((await call("GET", api("/skills"), other)).json.data.length, 1, "Rust stays");
+});
+
+test("assistant: page data as context, only offered actions on the learner's own records", async () => {
+  const token = await account("asker");
+  const other = await account("snoop");
+  const kotlin = await learningSkill(token, "Kotlin Multiplatform");
+  const swift = await learningSkill(token, "Swift", "needs_review");
+  await learningSkill(other, "Secret Skill");
+  const { today, week } = thisWeek();
+  const session = await call("POST", api("/sessions"), token, {
+    today,
+    skillId: kotlin,
+    title: "Shared camera contract",
+    date: week[0],
+    start: "18:00",
+    minutes: 60,
+  });
+  assert.equal(session.status, 200, JSON.stringify(session.json));
+  const foreignBrief = await call("POST", api("/briefs"), other, {
+    ...BRIEF,
+    title: "Other's brief",
+    description: "Must know COBOL and mainframe batch processing.",
+  });
+  assert.equal(foreignBrief.status, 200, JSON.stringify(foreignBrief.json));
+  const ask = (body: object, who = token) =>
+    call("POST", api("/assistant"), who, { message: "Make Swift a learning goal", ...body });
+
+  // As raw text: the stub reads a "status" key as an HTTP status.
+  stub.handlers.assistant = () => ({
+    raw: JSON.stringify({
+      reply: "Swift is now a learning goal.",
+      action: "set_skill_status",
+      target: "",
+      status: "learning",
+      skills: ["swift", "Secret Skill"],
+      name: "",
+    }),
+  });
+  const started = await ask({
+    view: { page: "skills" },
+    services: ["set_skill_status", "add_skill"],
+    context: { today },
+  });
+  assert.equal(started.status, 200, JSON.stringify(started.json));
+  const done = await waitForJob(`/assistant/${started.json.data.id}`, token);
+  assert.equal(done.state, "done", JSON.stringify(done));
+  assert.equal(done.partial, "Swift is now a learning goal.");
+  assert.deepEqual(done.answer.action, {
+    kind: "set_skill_status",
+    skillIds: [swift],
+    status: "learning",
+  });
+  const sent = stub.calls.at(-1)!.user;
+  assert.match(sent, /<skills>[\s\S]*Swift · needs_review/);
+  assert.match(sent, /<briefs>/);
+  assert.doesNotMatch(sent, /Secret Skill|COBOL/, "nothing of another learner");
+  assert.doesNotMatch(sent, /<week>/, "the Skills page does not need the week");
+  assert.equal(
+    (await call("GET", api(`/assistant/${started.json.data.id}`), other)).status,
+    404,
+    "another learner cannot read the answer",
+  );
+
+  // Education: the week is context; completing a session needs the service and an open one.
+  stub.handlers.assistant = () => ({
+    reply: "Marked.",
+    action: "complete_session",
+    target: "",
+    session: session.json.data.id,
+  });
+  const education = await ask({
+    message: "I finished the camera contract",
+    view: { page: "education" },
+    services: ["complete_session"],
+    context: { today },
+  });
+  const completed = await waitForJob(`/assistant/${education.json.data.id}`, token);
+  assert.deepEqual(completed.answer.action, {
+    kind: "complete_session",
+    sessionId: session.json.data.id,
+  });
+  assert.match(stub.calls.at(-1)!.user, new RegExp(`<week>[\\s\\S]*id ${session.json.data.id}`));
+  const unoffered = await ask({ view: { page: "education" }, services: [], context: { today } });
+  assert.deepEqual(
+    (await waitForJob(`/assistant/${unoffered.json.data.id}`, token)).answer.action,
+    {
+      kind: "none",
+    },
+  );
+
+  // A foreign brief in view is not read.
+  stub.handlers.assistant = () => ({ reply: "Hello.", action: "none", target: "" });
+  const brief = await ask({ view: { page: "brief", briefId: foreignBrief.json.data.brief.id } });
+  await waitForJob(`/assistant/${brief.json.data.id}`, token);
+  assert.doesNotMatch(stub.calls.at(-1)!.user, /<brief>|COBOL/);
+
+  // An unreadable answer fails the job; invalid requests are refused.
+  stub.handlers.assistant = () => ({ raw: "not json" });
+  const broken = await ask({ view: { page: "dashboard" } });
+  assert.equal((await waitForJob(`/assistant/${broken.json.data.id}`, token)).state, "failed");
+  assert.equal((await ask({ view: { page: "nowhere" } })).status, 400);
+  assert.equal((await ask({ message: "", view: { page: "dashboard" } })).status, 400);
+  assert.equal((await call("GET", api("/assistant/not-a-uuid"), token)).status, 400);
 });
 
 test("plans: model preview, template fallback, full week and apply checks", async () => {

@@ -6,6 +6,7 @@ import { Icon } from "../components/Icon";
 import { PlanBuilderDialog } from "../components/plan/PlanBuilderDialog";
 import { SessionDialog } from "../components/plan/SessionDialog";
 import { SessionRows } from "../components/plan/SessionRows";
+import { useAssistantPage } from "../lib/assistant";
 import { useLearning } from "../lib/learning";
 import { useNotice } from "../lib/notice";
 import { dayNumber, dayShort, durationText, weekRange } from "../lib/plan";
@@ -15,7 +16,8 @@ import { linkHandler, navigate, useRoute } from "../lib/router";
 type Tab = "week" | "priorities" | "resources";
 const TABS: Tab[] = ["week", "priorities", "resources"];
 
-type Open = { kind: "build" } | { kind: "add" } | { kind: "session"; id: string } | null;
+type Open =
+  { kind: "build"; skillId?: string } | { kind: "add" } | { kind: "session"; id: string } | null;
 
 /**
  * The Education Plan from the design kit: this week's sessions (Week), open sessions by
@@ -46,6 +48,29 @@ export function EducationPage() {
   const openSession = (id: string) => setOpen({ kind: "session", id });
   const current =
     open?.kind === "session" ? (sessions.find((entry) => entry.id === open.id) ?? null) : null;
+
+  // The assistant opens the plan builder for a goal and completes sessions of this week.
+  useAssistantPage({
+    services: {
+      build_plan: (skillId) => setOpen({ kind: "build", skillId }),
+      complete_session: async (sessionId) => {
+        const entry = sessions.find((candidate) => candidate.id === sessionId);
+        if (!entry) {
+          throw new Error("unknown session");
+        }
+        const { date, start, minutes, priority } = entry;
+        await session.api.updateSession(entry.id, {
+          today,
+          date,
+          start,
+          minutes,
+          priority,
+          done: true,
+        });
+        await refresh("sessions");
+      },
+    },
+  });
 
   async function removeResource(resource: Resource) {
     if (!confirmAction(text.removeResourceConfirm(resource.title))) {
@@ -231,7 +256,9 @@ export function EducationPage() {
           {tab === "week" ? weekView : tab === "priorities" ? prioritiesView : resourcesView}
         </>
       )}
-      {open?.kind === "build" && <PlanBuilderDialog onClose={() => setOpen(null)} />}
+      {open?.kind === "build" && (
+        <PlanBuilderDialog skillId={open.skillId} onClose={() => setOpen(null)} />
+      )}
       {open?.kind === "add" && <SessionDialog session={null} onClose={() => setOpen(null)} />}
       {open?.kind === "session" && current && (
         <SessionDialog session={current} onClose={() => setOpen(null)} />

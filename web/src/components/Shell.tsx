@@ -7,6 +7,7 @@ import type { Session } from "../lib/session";
 import { isPlainShortcut, SHORTCUTS_EVENT } from "../lib/shortcuts";
 import { BrandMark, Wordmark } from "./BrandMark";
 import { Icon } from "./Icon";
+import { LlmonDock } from "./LlmonDock";
 import { ProjectGitHubLink } from "./ProjectGitHubLink";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { LegalLinks } from "./SiteFooter";
@@ -49,7 +50,8 @@ function LanguageSelect() {
 
 /**
  * The signed-in workspace: navigation rail (a drawer on narrow screens), keys 1–4 for the
- * four views, D for the theme and ? for the shortcut overview, as in the design kit.
+ * four views, D for the theme and ? for the shortcut overview, as in the design kit. The
+ * llmon assistant's dock sits on every page; it owns /, Space, V and Ctrl/⌘ J.
  */
 export function Shell({
   session,
@@ -194,6 +196,7 @@ export function Shell({
           {children}
         </main>
       </div>
+      <LlmonDock />
       {shortcuts && <ShortcutsDialog onClose={() => setShortcuts(false)} />}
     </div>
   );

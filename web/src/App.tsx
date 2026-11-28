@@ -24,6 +24,7 @@ import { BriefReviewPage } from "./pages/BriefReviewPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EducationPage } from "./pages/EducationPage";
 import { SkillsPage } from "./pages/SkillsPage";
+import { AssistantProvider } from "./lib/assistant";
 import { LearningProvider } from "./lib/learning";
 
 const PUBLIC_PATHS = ["/", "/login", "/signup", "/forgot-password"];
@@ -105,9 +106,11 @@ function Routes() {
   if (signedIn) {
     return (
       <LearningProvider session={session}>
-        <Shell session={session} path={route.path}>
-          <SignedInPage path={route.path} view={view} session={session} />
-        </Shell>
+        <AssistantProvider session={session} path={route.path}>
+          <Shell session={session} path={route.path}>
+            <SignedInPage path={route.path} view={view} session={session} />
+          </Shell>
+        </AssistantProvider>
       </LearningProvider>
     );
   }
