@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BrandMark, Wordmark } from "../components/BrandMark";
 import { Icon } from "../components/Icon";
+import { GoalMark } from "../components/learn/GoalTag";
 import { ProjectGitHubLink } from "../components/ProjectGitHubLink";
 import { SiteFooter } from "../components/SiteFooter";
 import { useReducedMotion } from "../lib/motion";
@@ -87,6 +88,38 @@ function DemoShowcase() {
   );
 }
 
+/** The recordings in public/tour, in the order of the tour copy (`-light` for the light theme). */
+const TOUR = ["import", "brief", "plan", "week"] as const;
+
+/** The colours of the three steps: find (secondary), schedule (tertiary), keep (primary). */
+const STEP_COLORS = ["sea", "violet", "lime"] as const;
+
+/** One recording of the tour; people who prefer less motion see its still frame. */
+function TourShot({ name, alt }: { name: string; alt: string }) {
+  const { theme } = usePreferences();
+  const file = `/tour/${name}${theme === "light" ? "-light" : ""}`;
+  return (
+    <figure className="tour-shot">
+      <div className="window-bar" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcSet={`${file}.png`} />
+        <img
+          src={`${file}.gif`}
+          alt={alt}
+          width={960}
+          height={600}
+          loading="lazy"
+          decoding="async"
+        />
+      </picture>
+    </figure>
+  );
+}
+
 export function LandingPage() {
   const { copy, theme, toggleTheme } = usePreferences();
   const text = copy.landing;
@@ -135,6 +168,9 @@ export function LandingPage() {
             </h1>
             <p className="lead">{text.lead}</p>
             <p className="llmon-foundation">{text.foundation}</p>
+            <a className="tour-link" href="#tour">
+              {text.tourLink} <Icon name="arrow" size={15} />
+            </a>
             <div className="acts">
               <a
                 href="/dashboard"
@@ -155,13 +191,32 @@ export function LandingPage() {
           <ol className="phases">
             {text.steps.map((step, index) => (
               <li key={step.title}>
-                <div className={`phase-fruit llm-fruit-${index}`}>
-                  <BrandMark size={56} />
+                <div className="phase-fruit">
+                  <GoalMark color={STEP_COLORS[index] ?? "lime"} size={56} />
                 </div>
-                <h3>
+                <h3 className={`step-${index}`}>
                   <b>{index + 1}.</b> {step.title}
                 </h3>
                 <p>{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section className="outer tour" id="tour">
+          <p className="kicker">{text.tour.eyebrow}</p>
+          <h2 className="section-title">{text.tour.title}</h2>
+          <p className="section-lead">{text.tour.lead}</p>
+          <ol className="tour-list">
+            {text.tour.items.map((item, index) => (
+              <li key={item.title} className="tour-item">
+                <div className="tour-text">
+                  <span className={`tour-number step-${index}`}>
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
+                </div>
+                <TourShot name={TOUR[index] ?? "import"} alt={item.alt} />
               </li>
             ))}
           </ol>

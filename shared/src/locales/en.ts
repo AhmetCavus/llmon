@@ -29,6 +29,34 @@ export const en = {
         text: "Save a demo, a work sample or a certificate alongside the skill it demonstrates.",
       },
     ],
+    tourLink: "See it in action",
+    tour: {
+      eyebrow: "In action",
+      title: "From a project brief to your week",
+      lead: "Recorded in llmon itself, with a sample profile.",
+      items: [
+        {
+          title: "Import your CV",
+          body: "Paste your CV or choose a PDF or Word file. The model suggests your experience and skills, and you keep only what you confirm.",
+          alt: "A CV is pasted, llmon reads it and suggests experience entries and skills that are saved as skills to review",
+        },
+        {
+          title: "Match a project brief",
+          body: "Each requirement is compared with your experience and cites the entry that supports it. You decide what you already know, what to learn and what to skip.",
+          alt: "A project brief is analysed; each requirement shows its match with cited experience, and one becomes a learning goal",
+        },
+        {
+          title: "Plan toward a strategic goal",
+          body: "Give a learning goal a target such as a certification and a date. The plan sets a goal for the week, and the assistant asks whether it fits and revises it from your answer.",
+          alt: "A certification target is set, a weekly plan is previewed, and the assistant revises it after the learner says they have no Mac",
+        },
+        {
+          title: "Work through your week",
+          body: "Sessions appear in your week in the colour of their goal, with concrete steps, a result and a done-when check. Tick them off as you go.",
+          alt: "The week shows the planned sessions; one session's steps are opened and marked complete",
+        },
+      ],
+    },
     seedTitleStart: "What will you",
     seedTitleEmphasis: "learn next?",
     seedText: "Create your account and add your first project brief.",

@@ -30,7 +30,7 @@ Use strict TypeScript, descriptive names and small feature components. Keep cont
 - `--negative` (red): errors and destructive actions;
 - amber (`--amber`) stays for suggestions that need review.
 
-Each learning goal has one of ten colours (`SKILL_COLORS`, chosen in the skill dialog, the least-used one by default); show it with `GoalMark` (the lime mark tinted, in the rail), `GoalDot` or `GoalTag` (`components/learn/GoalTag.tsx`) and the `--goal-*` tokens, never as a role colour. Do not use lime for anything else; the kit's lime states are re-pointed to these roles in `app.css`. Never commit `.env`, credentials or user data.
+Each learning goal has one of ten colours (`SKILL_COLORS`, chosen in the skill dialog, the least-used one by default); show it with `GoalMark` (the lime mark tinted, in the rail), `GoalDot` or `GoalTag` (`components/learn/GoalTag.tsx`) and the `--goal-*` tokens, never as a role colour. Do not use lime for anything else; the kit's lime states are re-pointed to these roles in `app.css`. The landing page and the admin app (`admin/src/styles.css`) use the same roles. The landing tour (`web/public/tour`) is recorded in llmon itself with a sample profile and a stub model; re-record it when the screens it shows change. Never commit `.env`, credentials or user data.
 
 ## Accounts and data
 

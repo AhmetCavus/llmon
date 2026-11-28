@@ -31,6 +31,34 @@ export const de: Copy = {
         text: "Speichere eine Demo, eine Arbeitsprobe oder ein Zertifikat bei der Fähigkeit, die es belegt.",
       },
     ],
+    tourLink: "In Aktion ansehen",
+    tour: {
+      eyebrow: "In Aktion",
+      title: "Von der Projektbeschreibung zu deiner Woche",
+      lead: "Aufgenommen in llmon selbst, mit einem Beispielprofil.",
+      items: [
+        {
+          title: "Lebenslauf importieren",
+          body: "Füge deinen Lebenslauf ein oder wähle eine PDF- oder Word-Datei. Das Modell schlägt Erfahrungen und Fähigkeiten vor, und du behältst nur, was du bestätigst.",
+          alt: "Ein Lebenslauf wird eingefügt, llmon liest ihn und schlägt Erfahrungen und Fähigkeiten vor, die zur Prüfung gespeichert werden",
+        },
+        {
+          title: "Projektbeschreibung abgleichen",
+          body: "Jede Anforderung wird mit deiner Erfahrung verglichen und nennt den Eintrag, der sie belegt. Du entscheidest, was du schon kannst, was du lernst und was du auslässt.",
+          alt: "Eine Projektbeschreibung wird analysiert; jede Anforderung zeigt ihren Abgleich mit belegter Erfahrung, und eine wird zum Lernziel",
+        },
+        {
+          title: "Auf ein strategisches Ziel hin planen",
+          body: "Gib einem Lernziel ein Ziel wie eine Zertifizierung und ein Datum. Der Plan setzt ein Wochenziel, und der Assistent fragt, ob er passt, und überarbeitet ihn nach deiner Antwort.",
+          alt: "Ein Zertifizierungsziel wird gesetzt, ein Wochenplan erscheint, und der Assistent überarbeitet ihn, nachdem die Lernende sagt, dass sie keinen Mac hat",
+        },
+        {
+          title: "Deine Woche abarbeiten",
+          body: "Lerneinheiten stehen in der Farbe ihres Ziels in deiner Woche, mit konkreten Schritten, einem Ergebnis und einer Erledigt-Prüfung. Hak sie ab, wenn du fertig bist.",
+          alt: "Die Woche zeigt die geplanten Lerneinheiten; die Schritte einer Einheit werden geöffnet und sie wird als erledigt markiert",
+        },
+      ],
+    },
     seedTitleStart: "Was lernst du",
     seedTitleEmphasis: "als Nächstes?",
     seedText: "Erstelle dein Konto und füge deine erste Projektbeschreibung hinzu.",

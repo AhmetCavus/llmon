@@ -1493,3 +1493,183 @@ th .skill-pick input {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/*
+ * Landing page colour roles: the headline's emphasis runs from primary into secondary, the
+ * closing one from secondary into tertiary, and each step and tour item has its own role.
+ */
+.llm-landing .hero h1 em,
+.llm-landing .seed h2 em {
+  padding-right: 0.08em;
+  background: linear-gradient(100deg, var(--primary) 10%, var(--secondary) 95%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.llm-landing .seed h2 em {
+  background-image: linear-gradient(100deg, var(--secondary) 5%, var(--tertiary) 90%);
+}
+.llm-landing .showcase::before {
+  background:
+    radial-gradient(
+      ellipse at 30% 35%,
+      color-mix(in srgb, var(--secondary) 13%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse at 75% 70%,
+      color-mix(in srgb, var(--tertiary) 13%, transparent),
+      transparent 60%
+    );
+}
+.llm-landing .step-0 b,
+.llm-landing .tour-number.step-0 {
+  color: var(--secondary);
+}
+.llm-landing .step-1 b,
+.llm-landing .tour-number.step-1 {
+  color: var(--tertiary);
+}
+.llm-landing .step-2 b,
+.llm-landing .tour-number.step-2 {
+  color: var(--primary);
+}
+.llm-landing .tour-number.step-3 {
+  color: var(--positive);
+}
+.llm-landing .phases::before {
+  border-image: linear-gradient(
+      90deg,
+      var(--secondary-edge),
+      var(--tertiary-edge),
+      var(--primary-edge)
+    )
+    1;
+}
+.llm-landing .phase-fruit .goal-mark {
+  transition: transform 0.25s ease;
+}
+.llm-landing .phases li:hover .goal-mark {
+  transform: translateY(-3px) rotate(-6deg);
+}
+
+/* The hero's link to the tour and the tour itself, after assma's. */
+.tour-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+  color: var(--secondary);
+  font-size: 0.9rem;
+  font-weight: 620;
+}
+.tour-link .icon {
+  transition: transform 0.2s ease;
+}
+.tour-link:hover .icon {
+  transform: translateX(3px);
+}
+.llm-landing .tour {
+  padding: 1rem 0 5.5rem;
+  text-align: center;
+  scroll-margin-top: 1rem;
+}
+.llm-landing .tour .section-title {
+  margin-top: 0.6rem;
+}
+.section-lead {
+  margin: 0.8rem auto 0;
+  max-width: 34rem;
+  color: var(--sub);
+}
+.tour-list {
+  display: grid;
+  gap: clamp(3rem, 7vw, 5.5rem);
+  margin: clamp(2.5rem, 5vw, 4rem) 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.tour-item {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  align-items: center;
+  gap: clamp(1.8rem, 4.5vw, 4rem);
+}
+.tour-item:nth-child(even) {
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.72fr);
+}
+.tour-item:nth-child(even) .tour-text {
+  order: 2;
+}
+.tour-number {
+  display: block;
+  font-family: var(--serif);
+  font-size: 2.4rem;
+  font-style: italic;
+  line-height: 1;
+}
+.tour-text h3 {
+  margin: 0.6rem 0 0.7rem;
+  font-size: clamp(1.35rem, 2.2vw, 1.65rem);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.tour-text p {
+  margin: 0;
+  color: var(--sub);
+  line-height: 1.6;
+}
+.tour-shot {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow:
+    0 30px 60px -30px color-mix(in srgb, var(--secondary) 30%, transparent),
+    var(--shade);
+}
+.tour-item:nth-child(even) .tour-shot {
+  box-shadow:
+    0 30px 60px -30px color-mix(in srgb, var(--tertiary) 30%, transparent),
+    var(--shade);
+}
+.window-bar {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--raised);
+}
+.window-bar i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.window-bar i:nth-child(1) {
+  background: color-mix(in srgb, var(--negative) 70%, var(--line));
+}
+.window-bar i:nth-child(2) {
+  background: color-mix(in srgb, var(--amber) 70%, var(--line));
+}
+.window-bar i:nth-child(3) {
+  background: color-mix(in srgb, var(--positive) 70%, var(--line));
+}
+.tour-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 900px) {
+  .tour-item,
+  .tour-item:nth-child(even) {
+    grid-template-columns: 1fr;
+  }
+  .tour-item:nth-child(even) .tour-text {
+    order: 0;
+  }
+}
