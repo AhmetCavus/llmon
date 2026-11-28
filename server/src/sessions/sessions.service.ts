@@ -1,5 +1,6 @@
 import {
   calendarDate,
+  fitSteps,
   isPlausibleToday,
   overlaps,
   PLAN_LIMITS,
@@ -133,7 +134,13 @@ export async function update(account: Account, id: string, input: unknown): Prom
     : session.done && session.doneAt
       ? new Date(session.doneAt)
       : new Date();
+  // A resized planned session keeps steps that add up to its new duration.
+  const steps =
+    fields.minutes !== session.minutes && session.steps.length > 0
+      ? { steps: fitSteps(session.steps, fields.minutes) }
+      : {};
   const updated = await repository.update(account.id, id, {
+    ...steps,
     date: fields.date,
     start: fields.start,
     minutes: fields.minutes,

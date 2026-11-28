@@ -1,12 +1,32 @@
 import { useCallback, useState, type FormEvent } from "react";
-import { filterSkills, PLAN_LIMITS, type PlanJob, type PlanPreview } from "@llmon/shared";
+import {
+  filterSkills,
+  LEARNING_STYLES,
+  PLAN_LIMITS,
+  type LearningStyle,
+  type PlanJob,
+  type PlanPreview,
+} from "@llmon/shared";
 import { useLearning } from "../../lib/learning";
 import { useNotice } from "../../lib/notice";
 import { dayShort, durationText } from "../../lib/plan";
 import { usePreferences } from "../../lib/preferences";
+import { readStored, writeStored } from "../../lib/storage";
 import { useModelJob } from "../../lib/useModelJob";
 import { Dialog } from "../Dialog";
 import { JobProgress } from "../learn/JobProgress";
+import { SessionDetail } from "./SessionDetail";
+
+const STYLE_KEY = "llmon.plan.style";
+const SETUP_KEY = "llmon.plan.setup";
+
+/** The style remembered in this browser, when it is still a known one. */
+function storedStyle(): LearningStyle {
+  const value = readStored(STYLE_KEY);
+  return (LEARNING_STYLES as readonly string[]).includes(value ?? "")
+    ? (value as LearningStyle)
+    : "mixed";
+}
 
 type Choice = "keep" | "dismiss";
 
@@ -14,6 +34,8 @@ type Choice = "keep" | "dismiss";
  * Build a plan for a learning goal: choose the goal and this week's minutes, follow the model
  * task (or get the template plan at once), then review the placed sessions and the unverified
  * suggestions. Nothing is saved until "Add to week"; closing the dialog discards the preview.
+ * The optional week aim, style and setup go to the model with this request only; style and
+ * setup are remembered in this browser, the aim starts empty each time.
  */
 export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onClose: () => void }) {
   const { copy, locale } = usePreferences();
@@ -23,6 +45,9 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
   const goals = filterSkills(skills, "learning", locale);
   const [goalId, setGoalId] = useState(skillId ?? goals[0]?.id ?? "");
   const [minutes, setMinutes] = useState(180);
+  const [aim, setAim] = useState("");
+  const [style, setStyle] = useState<LearningStyle>(storedStyle);
+  const [setup, setSetup] = useState(() => readStored(SETUP_KEY) ?? "");
   const [preview, setPreview] = useState<PlanPreview | null>(null);
   const [choices, setChoices] = useState<Record<number, Choice>>({});
   const [busy, setBusy] = useState(false);
@@ -45,6 +70,8 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
     setError("");
     setPreview(null);
     task.reset();
+    writeStored(STYLE_KEY, style === "mixed" ? null : style);
+    writeStored(SETUP_KEY, setup.trim() || null);
     try {
       const started = await session.api.previewPlan({
         skillId: goalId,
@@ -53,6 +80,9 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
         now,
         locale,
         template,
+        aim,
+        style,
+        setup,
       });
       if (started.preview) {
         setPreview(started.preview);
@@ -140,6 +170,14 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
               </span>
               <h3>{draft.title}</h3>
               {draft.outcome && <p>{draft.outcome}</p>}
+              <SessionDetail
+                steps={draft.steps}
+                deliverable={draft.deliverable}
+                doneWhen={draft.doneWhen}
+                resources={preview.resources.filter((entry) =>
+                  draft.resourceUrls.includes(entry.url),
+                )}
+              />
               <span className={`edu-tag ${draft.priority === "high" ? "review" : ""}`}>
                 {copy.plan.priorityTag(copy.plan.priorities[draft.priority])}
               </span>
@@ -241,9 +279,50 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
           />
           <small className="hint">{text.minutesHint}</small>
         </label>
+        <label>
+          {text.aim}
+          <input
+            maxLength={PLAN_LIMITS.aim}
+            value={aim}
+            placeholder={text.aimPlaceholder}
+            onChange={(event) => setAim(event.target.value)}
+            disabled={task.running}
+          />
+        </label>
+        <div className="dual">
+          <label>
+            {text.style}
+            <select
+              value={style}
+              onChange={(event) => setStyle(event.target.value as LearningStyle)}
+              disabled={task.running}
+            >
+              {LEARNING_STYLES.map((entry) => (
+                <option key={entry} value={entry}>
+                  {text.styles[entry]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {text.setup}
+            <input
+              maxLength={PLAN_LIMITS.setup}
+              value={setup}
+              placeholder={text.setupPlaceholder}
+              onChange={(event) => setSetup(event.target.value)}
+              disabled={task.running}
+            />
+          </label>
+        </div>
+        <small className="hint">{text.answersNote}</small>
         <p className="hint">{modelAvailable ? text.modelNote : text.noModelNote}</p>
         {task.job && (
-          <JobProgress job={task.job} text={text.working} onCancel={() => void task.cancel()} />
+          <JobProgress
+            job={task.job}
+            text={task.job.part === 2 ? text.improving : text.working}
+            onCancel={() => void task.cancel()}
+          />
         )}
         {errorLine}
         <footer className="actionsrow">

@@ -37,7 +37,11 @@ export function SessionRows({
               <button type="button" className="tabletitle" onClick={() => onOpen(session.id)}>
                 {session.title}
               </button>
-              <small>{goal}</small>
+              <small>
+                {session.steps.length > 0
+                  ? `${goal} · ${copy.plan.session.stepCount(session.steps.length)}`
+                  : goal}
+              </small>
               {showPriority && (
                 <span className={`edu-tag ${session.priority === "high" ? "review" : ""}`}>
                   {copy.plan.priorityTag(priority)}

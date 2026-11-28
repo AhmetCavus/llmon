@@ -538,6 +538,15 @@ export const en = {
         "The model suggests titles and resources. Durations and times come from llmon's rules.",
       noModelNote: "No model is available, so llmon will build a template plan.",
       working: "Writing session suggestions…",
+      improving: "Improving the plan…",
+      aim: "By the end of this week I want to…",
+      aimPlaceholder: "e.g. have a camera preview running on Android",
+      style: "How do you like to learn?",
+      styles: { mixed: "Mixed", hands_on: "Hands-on", reading: "Reading", video: "Video" },
+      setup: "Your setup",
+      setupPlaceholder: "e.g. Windows laptop, Android phone, no Mac",
+      answersNote:
+        "Optional. Sent to the model with this plan only; llmon does not store them. Your style and setup are remembered in this browser.",
       useTemplate: "Use a template plan",
       reviewTitle: "Review learning plan",
       levels: (level: string, target: string) => `${level} → ${target}`,
@@ -574,6 +583,11 @@ export const en = {
       minutes: "Duration in minutes",
       priority: "Learning priority",
       complete: "Session complete",
+      steps: "Steps",
+      deliverable: "Result",
+      doneWhen: "Done when",
+      resources: "Resources for this session",
+      stepCount: (count: number) => (count === 1 ? "1 step" : `${count} steps`),
       save: "Save session",
       delete: "Delete",
       deleteConfirm: (title: string) => `Delete the session “${title}”?`,
@@ -606,6 +620,15 @@ export const en = {
       ],
       finalTitle: (skill: string) => `Build a small ${skill} demo`,
       finalOutcome: (skill: string) => `You can show a small result that uses ${skill}.`,
+      steps: {
+        review: "Look over your last result and pick one thing to improve",
+        core: (title: string) => `Main task: ${title}`,
+        notes: "Write down what worked, what did not and one open question",
+        check: "Check the result against the done-when check",
+      },
+      deliverable: (skill: string) => `A working ${skill} example with short notes`,
+      finalDeliverable: (skill: string) => `A small demo that uses ${skill}`,
+      doneWhen: (_skill: string) => "You can show the result and explain each step without notes",
     },
   },
 
@@ -817,7 +840,7 @@ export const en = {
         {
           title: "Cookies and storage in your browser",
           body: [
-            "llmon sets no cookies and uses no tracking. It uses your browser's local storage for your sign-in, language and theme, which are necessary for the app to work, and for whether the assistant reads replies aloud. Your conversation with the assistant is kept only in this browser tab (session storage) and is gone when you close it.",
+            "llmon sets no cookies and uses no tracking. It uses your browser's local storage for your sign-in, language and theme, which are necessary for the app to work, for whether the assistant reads replies aloud, and for how you like to learn and your setup notes from the plan builder, so it can fill them in next time. Your conversation with the assistant is kept only in this browser tab (session storage) and is gone when you close it.",
           ],
         },
         {
@@ -831,7 +854,7 @@ export const en = {
           title: "Reading by a language model",
           body: [
             "When you import a CV or analyse a project brief, llmon sends that text to the language model the operator configured, which suggests experience entries, skills, requirements and how they relate to your experience. llmon's own rules check every suggestion, and nothing is saved until you accept it.",
-            "When you build a learning plan, llmon sends the goal (skill name, current and target level, intended outcome) and the requirements and titles of the project briefs behind it to the model, which suggests session titles, resources and certificates. Durations and times come from llmon's own rules. Suggested links come from the model and are not checked by llmon; only the sessions and resources you add are saved.",
+            "When you build a learning plan, llmon sends the goal (skill name, current and target level, intended outcome), the requirements and titles of the project briefs behind it with the comparison result and note for each, your experience entries related to the goal, the names of your Established skills, the sessions you completed for this goal, and what you entered in the plan builder (your aim for the week, how you like to learn and your setup) to the model. It suggests session titles, steps, results, checks, resources and certificates. If some sessions do not meet llmon's rules, llmon asks the model once more to improve them. Your plan builder answers are not stored on the server. Durations and times come from llmon's own rules. Suggested links come from the model and are not checked by llmon; only the sessions and resources you add are saved.",
             "By default the model runs on the operator's own server, so the text does not leave it. An installation that uses an external provider (such as OpenAI or Anthropic) instead must name that provider on this page; the text is then processed by that provider.",
             "When you ask the llmon assistant, llmon sends your message, the last turns of the conversation and what the open page is about to the model: your skills with their levels and status, and depending on the page this week's sessions, your project briefs with their requirements and decisions, your experience entries or your kept resources. The model answers and may propose an action such as adding a skill or opening a page; the page carries it out with its usual checks. The conversation is not stored on the server. If you talk instead of writing, your browser does the speech recognition; Chrome and Edge send the recording to Google or Microsoft for it.",
             "A reading runs as a background task. Its result is kept in the server's memory for at most 30 minutes and is discarded unless you save it. The texts sent to the model and its answers are not written to logs.",
@@ -918,7 +941,7 @@ export const en = {
       lead: "llmon sets no cookies and uses no tracking. It only uses storage in your browser.",
       necessaryTitle: "Necessary",
       necessaryText:
-        "Your sign-in, language and theme, and the assistant's conversation in this tab and whether it reads aloud. Without these the app does not work.",
+        "Your sign-in, language and theme, the assistant's conversation in this tab and whether it reads aloud, and your plan builder preferences. Without these the app does not work.",
       alwaysOn: "Always on",
       trackingTitle: "Statistics and marketing",
       trackingText: "None. There is nothing to switch off.",

@@ -995,3 +995,77 @@ th .skill-pick input {
     display: none;
   }
 }
+
+/* A planned session's steps, result, check and resources (plan preview and session dialog) */
+.session-detail {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+.session-detail h4 {
+  margin: 0.2rem 0 0;
+  font-size: 0.74rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.session-steps {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.88rem;
+}
+.session-steps li {
+  padding-left: 0.2rem;
+}
+.session-steps li span {
+  margin-right: 0.45rem;
+}
+.session-steps small,
+.session-resources small {
+  color: var(--sub);
+  white-space: nowrap;
+}
+.session-result {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: var(--raised);
+  font-size: 0.87rem;
+}
+.session-result div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.session-result dt {
+  color: var(--sub);
+  font-weight: 620;
+}
+.session-result dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.session-resources {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.87rem;
+}
+.session-resources a {
+  color: var(--accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  .session-result div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
+}

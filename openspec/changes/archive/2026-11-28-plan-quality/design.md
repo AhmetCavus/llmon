@@ -152,6 +152,28 @@ It never stores anything and is documented next to the inference smoke script. T
 - **Deploy:** rebuild the llmon stack, then run the smoke and eval scripts in `llmon-api` against the configured model and record the summary in this design.
 - **Rollback:** redeploying the previous image ignores the extra stored fields.
 
+## Measured with the configured model
+
+`planEval` on 28 November 2026 against `Qwen/Qwen3-14B-AWQ` (OpenAI-compatible vLLM), 9 goals, 17 sessions:
+
+| Measure | Result |
+| --- | --- |
+| Sessions passing on the first answer | 100 % |
+| Sessions from the model after revision | 100 % |
+| Revisions asked | 0 of 9 |
+| Average time per plan | 12.1 s (6.4–20.2 s) |
+
+First titles include:
+- "Create a shared Kotlin contract for camera functionality";
+- "Set up a local Kubernetes cluster using Minikube";
+- "Indizes für eine Tabelle erstellen und deren Auswirkung messen".
+
+What the checks do not catch:
+- "Set up a FHIR server and explore its structure" passes, because the vague-verb check only looks at the first word;
+- one German title uses a wrong imperative ("Lese" instead of "Lies").
+
+Neither is worth an extra rule yet. With answers this clean, the revision path is exercised by the tests rather than by this model. Latency stayed well under the 25–35 s estimated in the risks.
+
 ## Open Questions
 
 - Whether the vague-verb list needs more German forms. Tune it from the eval output; this does not change the approach.

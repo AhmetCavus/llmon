@@ -3,7 +3,11 @@ import SessionModel, { type SessionRecord } from "../models/session.model.js";
 import { ownedRecord } from "../platform/owned.js";
 
 type Stored = SessionRecord & { _id: unknown };
-export type SessionFields = Omit<SessionRecord, "ownerId" | "createdAt" | "updatedAt">;
+export type SessionFields = Omit<
+  SessionRecord,
+  "ownerId" | "createdAt" | "updatedAt" | "steps" | "deliverable" | "doneWhen" | "resourceIds"
+> &
+  Partial<Pick<SessionRecord, "steps" | "deliverable" | "doneWhen" | "resourceIds">>;
 
 function toSession(record: Stored): Session {
   return sessionSchema.parse({
@@ -18,17 +22,42 @@ function toSession(record: Stored): Session {
     done: Boolean(record.done),
     doneAt: record.doneAt ? record.doneAt.toISOString() : null,
     source: record.source,
+    steps: Array.isArray(record.steps) ? record.steps : [],
+    deliverable: record.deliverable ?? "",
+    doneWhen: record.doneWhen ?? "",
+    resourceIds: Array.isArray(record.resourceIds) ? record.resourceIds : [],
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   });
 }
 
-/** Sessions are read by week, so `(ownerId, date)` is indexed. */
+/**
+ * Sessions are read by week, so `(ownerId, date)` is indexed; a plan reads a goal's completed
+ * sessions, so `(ownerId, skillId, done)` is too.
+ */
 export async function ensureIndexes(): Promise<void> {
   await SessionModel.model.collection.createIndex(
     { ownerId: 1, date: 1 },
     { name: "owner_session_date" },
   );
+  await SessionModel.model.collection.createIndex(
+    { ownerId: 1, skillId: 1, done: 1 },
+    { name: "owner_session_skill_done" },
+  );
+}
+
+/** The most recent completed sessions of one goal, newest first. */
+export async function listDoneForSkill(
+  ownerId: string,
+  skillId: string,
+  limit: number,
+): Promise<Session[]> {
+  const records = await SessionModel.model
+    .find({ ownerId, skillId, done: true })
+    .sort({ date: -1, start: -1 })
+    .limit(limit)
+    .lean<Stored[]>();
+  return records.map(toSession);
 }
 
 /** Sessions from `from` to `to` (inclusive, `YYYY-MM-DD`). */

@@ -1,7 +1,8 @@
 import {
   clockMinutes,
+  filterSkills,
+  fitSteps,
   LOCALES,
-  normalisePlanAnswer,
   PLAN_LIMITS,
   planApplySchema,
   planPreviewInputSchema,
@@ -19,9 +20,9 @@ import {
   type TemplateReason,
 } from "@llmon/shared";
 import * as briefs from "../briefs/briefs.repository.js";
+import * as experience from "../experience/experience.repository.js";
 import type { Account } from "../platform/access.js";
 import { LlmonError } from "../platform/errors.js";
-import { structuredAnswer } from "../platform/inference/answer.js";
 import { cachedAvailability } from "../platform/inference/provider.js";
 import { modelJobs, type JobView } from "../platform/modelJobs.js";
 import { RateLimiter } from "../platform/rateLimit.js";
@@ -35,12 +36,16 @@ import {
   weekSessions,
 } from "../sessions/sessions.service.js";
 import * as sessions from "../sessions/sessions.repository.js";
-import { PLAN_SCHEMA, planMessages } from "./plan.prompt.js";
+import * as skills from "../skills/skills.repository.js";
+import { generatePlan } from "./plan.generate.js";
+import type { PlanPromptInput } from "./plan.prompt.js";
 
 /**
  * Building a plan for a learning goal. Code decides the session count, durations, priority
- * and placement; with a model available, one model call words the sessions and suggests
- * resources, and `normalisePlanAnswer` checks the answer. The preview is only a proposal:
+ * and placement; with a model available, `generatePlan` has the model word the sessions
+ * (steps, deliverable, check) and suggest resources, checks every session and asks for one
+ * revision when needed. The model gets the learner's context from `planContext` and the
+ * builder answers, which are never stored. The preview is only a proposal:
  * nothing is saved until the learner applies it, and applying checks everything again.
  */
 
@@ -58,13 +63,19 @@ function toPlanJob(view: JobView<PlanPreview>): PlanJob {
     position: view.position,
     startedAt: view.startedAt,
     preview: view.result,
+    part: view.progress.part || 1,
     error: (view.error as PlanJob["error"]) ?? null,
   };
 }
 
-/** The brief requirements a goal came from, with their brief's title. */
-async function requirementsBehind(ownerId: string, skill: Skill) {
-  const result: { brief: string; text: string; mandatory: boolean }[] = [];
+type Behind = PlanPromptInput["requirements"][number] & { experienceIds: string[] };
+
+/**
+ * The brief requirements a goal came from, with their brief's title, the review's verdict
+ * and the experience entries the review cited for them.
+ */
+async function requirementsBehind(ownerId: string, skill: Skill): Promise<Behind[]> {
+  const result: Behind[] = [];
   const briefIds = [
     ...new Set(
       skill.sources.flatMap((source) =>
@@ -80,15 +91,63 @@ async function requirementsBehind(ownerId: string, skill: Skill) {
           ? brief?.extraction?.requirements.find((entry) => entry.id === source.requirementId)
           : undefined;
       if (brief && requirement) {
+        const verdict = brief.matching?.results[requirement.id];
         result.push({
           brief: brief.title,
           text: requirement.text,
           mandatory: requirement.mandatory,
+          verdict: verdict ? { state: verdict.state, note: verdict.note } : null,
+          experienceIds: (verdict?.cites ?? [])
+            .filter((cite) => cite.kind === "experience")
+            .map((cite) => cite.id),
         });
       }
     }
   }
   return result;
+}
+
+const clipText = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+
+/**
+ * What the model may know about the learner for this goal, all of it the learner's own: the
+ * related experience (linked to the skill or cited by the review), Established skills, and
+ * the goal's completed sessions, newest first.
+ */
+async function planContext(
+  ownerId: string,
+  skill: Skill,
+  requirements: readonly Behind[],
+): Promise<NonNullable<PlanPromptInput["context"]>> {
+  const related = new Set([
+    ...skill.experienceIds,
+    ...requirements.flatMap((entry) => entry.experienceIds),
+  ]);
+  const entries = (await experience.list(ownerId)).filter((entry) => related.has(entry.id));
+  const established = filterSkills(await skills.list(ownerId), "established").map(
+    (entry) => entry.name,
+  );
+  const completed = await sessions.listDoneForSkill(ownerId, skill.id, 10);
+  return {
+    experience: entries
+      .slice(0, 6)
+      .map((entry) =>
+        [
+          [entry.organization, entry.role].filter(Boolean).join(" · "),
+          entry.skills.length > 0 && `skills: ${entry.skills.slice(0, 12).join(", ")}`,
+          entry.description && clipText(entry.description.replace(/\s+/g, " "), 300),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      ),
+    established: established.slice(0, 30),
+    completed: completed.map((entry) => ({
+      title: entry.title,
+      outcome: entry.outcome,
+      deliverable: entry.deliverable,
+    })),
+  };
 }
 
 function compose(
@@ -105,6 +164,7 @@ function compose(
     ...base,
     sessions: placement.slots.map((slot, index) => ({
       ...wording.sessions[index]!,
+      steps: fitSteps(wording.sessions[index]!.steps, slot.minutes),
       date: slot.date,
       start: slot.start,
       minutes: slot.minutes,
@@ -129,7 +189,7 @@ export async function preview(account: Account, input: unknown): Promise<PlanSta
   const requirements = await requirementsBehind(account.id, skill);
   const durations = splitBudget(fields.minutes);
   const priority = planPriority(requirements);
-  const template = templateWording(LOCALES[fields.locale].plan.template, skill, durations.length);
+  const template = templateWording(LOCALES[fields.locale].plan.template, skill, durations);
   const templatePlan: NormalisedPlan = { sessions: template, resources: [], source: "template" };
   const base = { skillId: skill.id, minutes: fields.minutes };
   const place = async () =>
@@ -150,25 +210,25 @@ export async function preview(account: Account, input: unknown): Promise<PlanSta
   }
   plansPerAccount.attempt(account.id);
   const view = modelJobs.start<PlanPreview>(account.id, KIND, async (signal, progress) => {
-    progress({ found: 0, part: 1, parts: 1 });
-    const raw = await structuredAnswer(
+    const context = await planContext(account.id, skill, requirements);
+    const { plan: wording } = await generatePlan(
       {
-        messages: planMessages({
-          goal: {
-            name: skill.name,
-            level: skill.level,
-            target: skill.target,
-            outcome: skill.outcome,
-          },
-          durations,
-          requirements,
-          locale: fields.locale,
-        }),
-        schema: PLAN_SCHEMA,
+        goal: {
+          name: skill.name,
+          level: skill.level,
+          target: skill.target,
+          outcome: skill.outcome,
+        },
+        durations,
+        requirements: requirements.map(({ experienceIds: _cited, ...entry }) => entry),
+        context,
+        answers: { aim: fields.aim, style: fields.style, setup: fields.setup },
+        locale: fields.locale,
+        template,
       },
       AbortSignal.any([signal, AbortSignal.timeout(STEP_TIMEOUT_MS)]),
+      progress,
     );
-    const wording = normalisePlanAnswer(raw, template);
     signal.throwIfAborted();
     // Placed again against the sessions stored now, which may have changed meanwhile.
     return compose(base, wording, await place(), priority, "unusable");
@@ -207,6 +267,14 @@ export async function apply(account: Account, input: unknown): Promise<PlanAppli
   if ((await resources.count(account.id)) + fields.resources.length > PLAN_LIMITS.resources) {
     throw new LlmonError(409, "resource_limit");
   }
+  // Kept suggestions are saved first, so sessions can point at them by id.
+  const saved = await resources.addForSkill(account.id, fields.skillId, fields.resources);
+  const kept = new Set(fields.resources.map((entry) => entry.url.toLowerCase()));
+  const idByUrl = new Map(
+    (await resources.list(account.id))
+      .filter((entry) => entry.skillId === fields.skillId && kept.has(entry.url.toLowerCase()))
+      .map((entry) => [entry.url.toLowerCase(), entry.id]),
+  );
   const created = await sessions.createMany(
     account.id,
     accepted.map((session) => ({
@@ -220,8 +288,18 @@ export async function apply(account: Account, input: unknown): Promise<PlanAppli
       done: false,
       doneAt: null,
       source: fields.source,
+      steps: fitSteps(session.steps, session.minutes),
+      deliverable: session.deliverable,
+      doneWhen: session.doneWhen,
+      resourceIds: [
+        ...new Set(
+          session.resourceUrls.flatMap((url) => {
+            const id = idByUrl.get(url.toLowerCase());
+            return id ? [id] : [];
+          }),
+        ),
+      ],
     })),
   );
-  const saved = await resources.addForSkill(account.id, fields.skillId, fields.resources);
   return { sessions: created.length, resources: saved.length };
 }

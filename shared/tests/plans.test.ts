@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LOCALES } from "../src/locales/index.ts";
 import {
+  checkPlanSession,
   cleanSuggestions,
+  fitSteps,
+  mergePlanAnswers,
+  planDraftSchema,
+  planProblems,
+  readPlanAnswer,
+  sessionSchema,
   httpsUrl,
   isPlausibleToday,
   nextSession,
@@ -206,8 +213,8 @@ test("overlaps names the conflicting session and ignores the session itself", ()
 const TEMPLATE = LOCALES.en.plan.template;
 const goal = { name: "Kotlin Multiplatform", outcome: "" };
 
-test("the template ends with the goal's outcome or a demo", () => {
-  const wording = templateWording(TEMPLATE, goal, 3);
+test("the template ends with the goal's outcome or a demo, with steps that fill each session", () => {
+  const wording = templateWording(TEMPLATE, goal, [90, 90, 45]);
   assert.deepEqual(
     wording.map((entry) => entry.title),
     [
@@ -216,15 +223,103 @@ test("the template ends with the goal's outcome or a demo", () => {
       "Build a small Kotlin Multiplatform demo",
     ],
   );
-  assert.equal(
-    templateWording(TEMPLATE, { ...goal, outcome: "Ship the camera demo" }, 1)[0]!.title,
-    "Ship the camera demo",
-  );
-  assert.equal(templateWording(LOCALES.de.plan.template, goal, 7).length, 7);
+  for (const [index, entry] of wording.entries()) {
+    assert.equal(entry.steps.length, 4);
+    assert.equal(
+      entry.steps.reduce((sum, step) => sum + step.minutes, 0),
+      [90, 90, 45][index],
+    );
+    assert.ok(entry.deliverable && entry.doneWhen);
+    assert.deepEqual(
+      checkPlanSession(entry).filter((problem) => problem === "steps" || problem === "deliverable"),
+      [],
+    );
+  }
+  const outcome = templateWording(TEMPLATE, { ...goal, outcome: "Ship the camera demo" }, [60]);
+  assert.equal(outcome[0]!.title, "Ship the camera demo");
+  assert.equal(outcome[0]!.deliverable, "Ship the camera demo");
+  assert.equal(templateWording(LOCALES.de.plan.template, goal, Array(7).fill(90)).length, 7);
 });
 
+test("step minutes are fitted to the session", () => {
+  const step = (minutes: number) => ({ text: "Do it", minutes });
+  const splits = [
+    [step(20), step(30), step(20)],
+    [step(1), step(1), step(1)],
+    [step(100), step(100), step(100)],
+    [step(0), step(Number.NaN), step(40), step(5), step(60)],
+  ];
+  for (let total = 15; total <= 120; total += 5) {
+    for (const split of splits) {
+      const fitted = fitSteps(split, total);
+      assert.equal(
+        fitted.reduce((sum, entry) => sum + entry.minutes, 0),
+        total,
+        `${total}: ${JSON.stringify(split)}`,
+      );
+      assert.ok(fitted.every((entry) => entry.minutes >= 5 && entry.minutes % 5 === 0));
+    }
+  }
+  assert.deepEqual(
+    fitSteps([step(20), step(30), step(20)], 90).map((entry) => entry.minutes),
+    [25, 40, 25],
+  );
+  assert.equal(fitSteps(Array(5).fill(step(10)), 15).length, 3, "only steps that get 5 minutes");
+  assert.equal(
+    fitSteps([step(10), step(10), step(10)], 47).reduce((sum, entry) => sum + entry.minutes, 0),
+    47,
+  );
+});
+
+const passing = {
+  title: "Write an expect/actual camera contract",
+  outcome: "You can show a shared camera interface with an Android implementation.",
+  steps: [
+    { text: "Sketch the camera interface", minutes: 20 },
+    { text: "Implement the Android side with CameraX", minutes: 50 },
+    { text: "Call it from shared code", minutes: 20 },
+  ],
+  deliverable: "A commit with the shared interface and the Android implementation",
+  doneWhen: "The shared test calls the Android camera stub",
+  resourceUrls: [],
+};
+
+test("the quality checks flag vague titles, long outcomes and missing parts", () => {
+  assert.deepEqual(checkPlanSession(passing), []);
+  assert.deepEqual(
+    checkPlanSession({ ...passing, title: "Build a camera preview with CameraX" }),
+    [],
+  );
+  for (const title of [
+    "Explore Kotlin Multiplatform architecture",
+    "Understand coroutines",
+    "Get familiar with Compose",
+    "Learn about expect/actual",
+    "Erkunde die Architektur",
+    "Einführung in Kotlin",
+    "Überblick über FHIR",
+  ]) {
+    assert.deepEqual(checkPlanSession({ ...passing, title }), ["vague_title"], title);
+  }
+  assert.deepEqual(checkPlanSession({ ...passing, title: "" }), ["missing_title"]);
+  assert.deepEqual(checkPlanSession({ ...passing, outcome: Array(26).fill("word").join(" ") }), [
+    "long_outcome",
+  ]);
+  assert.deepEqual(checkPlanSession({ ...passing, outcome: Array(25).fill("w").join(" ") }), []);
+  assert.deepEqual(checkPlanSession({ ...passing, deliverable: "" }), ["deliverable"]);
+  assert.deepEqual(checkPlanSession({ ...passing, steps: passing.steps.slice(0, 2) }), ["steps"]);
+  assert.deepEqual(checkPlanSession({ ...passing, deliverable: "x".repeat(161) }), ["too_long"]);
+});
+
+const VALID_RESOURCE = {
+  title: "CameraX overview",
+  provider: "Android Developers",
+  url: "https://developer.android.com/media/camera/camerax",
+  why: "Explains the library the adapter wraps.",
+};
+
 test("an empty or unreadable answer gives the template", () => {
-  const template = templateWording(TEMPLATE, goal, 2);
+  const template = templateWording(TEMPLATE, goal, [90, 90]);
   for (const raw of [null, "text", {}, { sessions: [] }, { sessions: [{ title: "  " }, 3] }]) {
     const plan = normalisePlanAnswer(raw, template);
     assert.equal(plan.source, "template");
@@ -233,28 +328,82 @@ test("an empty or unreadable answer gives the template", () => {
   }
 });
 
-test("missing titles are filled per slot; text is trimmed and limited", () => {
-  const template = templateWording(TEMPLATE, goal, 3);
-  const plan = normalisePlanAnswer(
+test("answers are read without cutting text, steps fitted and resources mapped by title", () => {
+  const template = templateWording(TEMPLATE, goal, [90, 60, 45]);
+  const raw = {
+    sessions: [
+      {
+        ...passing,
+        title: "  Write an   expect/actual camera contract ",
+        resources: ["camerax overview", "Unknown book"],
+      },
+      { ...passing, title: "x".repeat(200), resources: [] },
+      { ...passing, title: "Explore the camera API", resources: [] },
+      { ...passing, title: "One too many" },
+    ],
+    resources: [VALID_RESOURCE],
+  };
+  const answer = readPlanAnswer(raw, template);
+  assert.equal(answer.slots.length, 3, "the session count always equals the drafts");
+  assert.equal(answer.slots[0]!.wording.title, "Write an expect/actual camera contract");
+  assert.deepEqual(answer.slots[0]!.wording.resourceUrls, [VALID_RESOURCE.url]);
+  assert.equal(answer.slots[1]!.wording.title.length, 200, "never cut");
+  assert.deepEqual(answer.slots[1]!.problems, ["too_long"]);
+  assert.deepEqual(answer.slots[2]!.problems, ["vague_title"]);
+  assert.deepEqual(
+    answer.slots.map((slot) => slot.wording.steps.reduce((sum, step) => sum + step.minutes, 0)),
+    [90, 60, 45],
+  );
+  assert.deepEqual(planProblems(answer), [
+    { session: 2, problems: ["too_long"] },
+    { session: 3, problems: ["vague_title"] },
+  ]);
+
+  const plan = normalisePlanAnswer(raw, template);
+  assert.equal(plan.source, "model");
+  assert.equal(plan.sessions[0]!.title, "Write an expect/actual camera contract");
+  assert.deepEqual(plan.sessions[1], template[1], "a failing slot takes the template");
+  assert.deepEqual(plan.sessions[2], template[2]);
+  assert.ok(plan.sessions.every((session) => !session.title.endsWith("…")));
+});
+
+test("a revision replaces failing slots; passing first answers stay", () => {
+  const template = templateWording(TEMPLATE, goal, [90, 90]);
+  const first = readPlanAnswer(
     {
       sessions: [
-        { title: "  Define the   shared camera contract ", outcome: "" },
-        { title: "", outcome: "ignored" },
-        { title: "x".repeat(200), outcome: "y".repeat(400) },
-        { title: "One too many", outcome: "" },
+        { ...passing, resources: ["CameraX overview"] },
+        { ...passing, title: "Explore Compose" },
       ],
+      resources: [VALID_RESOURCE],
     },
     template,
   );
-  assert.equal(plan.source, "model");
-  assert.equal(plan.sessions.length, 3, "the session count always equals the drafts");
-  assert.equal(plan.sessions[0]!.title, "Define the shared camera contract");
-  assert.equal(plan.sessions[0]!.outcome, template[0]!.outcome);
-  assert.deepEqual(plan.sessions[1], template[1]);
-  assert.equal(plan.sessions[2]!.title.length, PLAN_LIMITS.title);
-  assert.equal(plan.sessions[2]!.outcome.length, PLAN_LIMITS.outcome);
-  const short = normalisePlanAnswer({ sessions: [{ title: "Only one" }] }, template);
-  assert.equal(short.sessions.length, 3);
+  const revised = readPlanAnswer(
+    {
+      sessions: [
+        { ...passing, title: "Understand it" },
+        { ...passing, title: "Build a Compose camera screen", deliverable: "A screen" },
+      ],
+      resources: [],
+    },
+    template,
+  );
+  const plan = mergePlanAnswers(first, revised, template);
+  assert.deepEqual(
+    plan.sessions.map((session) => session.title),
+    [passing.title, "Build a Compose camera screen"],
+  );
+  assert.deepEqual(plan.sessions[0]!.resourceUrls, [VALID_RESOURCE.url], "kept from the first");
+  assert.equal(plan.resources.length, 1);
+
+  const stillFailing = readPlanAnswer(
+    { sessions: [{ ...passing }, { ...passing, deliverable: "" }] },
+    template,
+  );
+  const mixed = mergePlanAnswers(first, stillFailing, template);
+  assert.deepEqual(mixed.sessions[1], template[1], "fails twice: template for that slot");
+  assert.equal(mixed.sessions[0]!.title, passing.title);
 });
 
 test("suggestions need an https link, a provider and a reason, each link once", () => {
@@ -298,10 +447,56 @@ test("suggestions need an https link, a provider and a reason, each link once", 
   );
   assert.equal(httpsUrl("https://example.com/" + "a".repeat(600)), null);
   const plan = normalisePlanAnswer(
-    { sessions: [{ title: "Practise" }], resources: [valid] },
-    templateWording(TEMPLATE, goal, 1),
+    { sessions: [passing], resources: [valid] },
+    templateWording(TEMPLATE, goal, [90]),
   );
   assert.equal(plan.resources.length, 1);
+});
+
+test("sessions and drafts: old records parse, steps and texts are bounded", () => {
+  const old = {
+    id: "a".repeat(24),
+    skillId: "b".repeat(24),
+    title: "Practise",
+    outcome: "",
+    date: "2026-11-27",
+    start: "10:00",
+    minutes: 90,
+    priority: "normal",
+    done: false,
+    doneAt: null,
+    source: "manual",
+    createdAt: "2026-11-27T10:00:00.000Z",
+    updatedAt: "2026-11-27T10:00:00.000Z",
+  };
+  const parsed = sessionSchema.parse(old);
+  assert.deepEqual(
+    [parsed.steps, parsed.deliverable, parsed.doneWhen, parsed.resourceIds],
+    [[], "", "", []],
+  );
+  const draft = {
+    title: "Practise",
+    outcome: "",
+    date: "2026-11-27",
+    start: "10:00",
+    minutes: 90,
+    priority: "normal",
+  };
+  assert.ok(planDraftSchema.safeParse(draft).success);
+  assert.ok(planDraftSchema.safeParse({ ...draft, steps: passing.steps }).success);
+  assert.ok(
+    !planDraftSchema.safeParse({ ...draft, steps: Array(6).fill(passing.steps[0]) }).success,
+  );
+  assert.ok(!planDraftSchema.safeParse({ ...draft, steps: passing.steps.slice(0, 2) }).success);
+  assert.ok(!planDraftSchema.safeParse({ ...draft, deliverable: "x".repeat(161) }).success);
+  assert.ok(!planDraftSchema.safeParse({ ...draft, doneWhen: "x".repeat(201) }).success);
+  const input = { today: "2026-11-27", now: "10:00", skillId: "a".repeat(24), minutes: 90 };
+  assert.deepEqual(
+    (({ aim, style, setup }) => ({ aim, style, setup }))(planPreviewInputSchema.parse(input)),
+    { aim: "", style: "mixed", setup: "" },
+  );
+  assert.ok(!planPreviewInputSchema.safeParse({ ...input, aim: "x".repeat(201) }).success);
+  assert.ok(!planPreviewInputSchema.safeParse({ ...input, style: "osmosis" }).success);
 });
 
 test("apply accepts only bounded sessions and valid suggestions", () => {

@@ -6,8 +6,8 @@ import { identifier, isoTimestamp } from "./contracts.js";
  * the resources and certificates the learner kept from a plan's suggestions.
  *
  * Code owns the plan: the number of sessions, their durations, priority and placement follow
- * the rules below. A model only supplies wording (titles, outcomes) and suggestions, which
- * `normalisePlanAnswer` checks. Dates and times are the learner's local calendar values
+ * the rules below. A model only supplies wording (titles, outcomes, steps, deliverables) and
+ * suggestions, which `readPlanAnswer` and `checkPlanSession` check. Dates and times are the learner's local calendar values
  * (`YYYY-MM-DD`, `HH:MM`); the server stores no time zone.
  */
 
@@ -18,6 +18,10 @@ export const SESSION_SOURCES = ["model", "template", "manual"] as const;
 export type SessionSource = (typeof SESSION_SOURCES)[number];
 
 export const RESOURCE_KINDS = ["resource", "certificate"] as const;
+
+/** How the learner prefers to learn, as chosen in the plan builder. */
+export const LEARNING_STYLES = ["mixed", "hands_on", "reading", "video"] as const;
+export type LearningStyle = (typeof LEARNING_STYLES)[number];
 export type ResourceKind = (typeof RESOURCE_KINDS)[number];
 
 export const PLAN_LIMITS = {
@@ -45,6 +49,18 @@ export const PLAN_LIMITS = {
   why: 300,
   suggestedResources: 4,
   suggestedCertificates: 2,
+  /** A planned session's steps, deliverable and done-when check. */
+  minSteps: 3,
+  maxSteps: 5,
+  minStepMinutes: 5,
+  stepText: 140,
+  deliverable: 160,
+  doneWhen: 200,
+  /** The longest outcome a planned session may have, in words. */
+  outcomeWords: 25,
+  /** What the learner tells the plan builder. */
+  aim: 200,
+  setup: 200,
   /** Placement window and grid, in minutes after midnight. */
   dayStart: 9 * 60,
   dayEnd: 21 * 60,
@@ -261,6 +277,24 @@ export function httpsUrl(value: unknown): string | null {
   }
 }
 
+/** One step of a planned session. */
+export const planStepSchema = z.object({
+  text: z.string().trim().min(1, "required").max(PLAN_LIMITS.stepText, "too_long"),
+  minutes: z.number().int().min(1).max(PLAN_LIMITS.maxMinutes),
+});
+export type PlanStep = z.infer<typeof planStepSchema>;
+
+/** What makes a planned session actionable. Sessions added by hand have none of it. */
+const sessionDetail = {
+  steps: z
+    .array(planStepSchema)
+    .max(PLAN_LIMITS.maxSteps, "too_many")
+    .refine((steps) => steps.length === 0 || steps.length >= PLAN_LIMITS.minSteps, "too_few")
+    .default([]),
+  deliverable: z.string().trim().max(PLAN_LIMITS.deliverable, "too_long").default(""),
+  doneWhen: z.string().trim().max(PLAN_LIMITS.doneWhen, "too_long").default(""),
+};
+
 export const sessionSchema = z.object({
   id: identifier,
   skillId: identifier,
@@ -273,6 +307,9 @@ export const sessionSchema = z.object({
   done: z.boolean(),
   doneAt: isoTimestamp.nullable(),
   source: z.enum(SESSION_SOURCES),
+  ...sessionDetail,
+  /** Kept resources this session uses. */
+  resourceIds: z.array(identifier).default([]),
   createdAt: isoTimestamp,
   updatedAt: isoTimestamp,
 });
@@ -357,6 +394,11 @@ export const planPreviewInputSchema = z.object({
   template: z.boolean().default(false),
   /** The language of the template wording and of the model's answer. */
   locale: z.enum(["en", "de"]).default("en"),
+  /** What the learner wants by the end of the week; sent to the model only, never stored. */
+  aim: z.string().trim().max(PLAN_LIMITS.aim, "too_long").default(""),
+  style: z.enum(LEARNING_STYLES).default("mixed"),
+  /** Tools and devices the learner has; sent to the model only, never stored. */
+  setup: z.string().trim().max(PLAN_LIMITS.setup, "too_long").default(""),
 });
 export type PlanPreviewInput = z.input<typeof planPreviewInputSchema>;
 
@@ -368,6 +410,12 @@ export const planDraftSchema = z
     start: clockTime,
     minutes: z.number().int().min(PLAN_LIMITS.minPart).max(PLAN_LIMITS.maxPart),
     priority: z.enum(SESSION_PRIORITIES),
+    ...sessionDetail,
+    /** Suggestions of the same preview this session uses, by link. */
+    resourceUrls: z
+      .array(z.string().max(PLAN_LIMITS.url))
+      .max(PLAN_LIMITS.suggestedResources + PLAN_LIMITS.suggestedCertificates)
+      .default([]),
   })
   .refine((value) => endsInDay(value.start, value.minutes), pastMidnight);
 export type PlanDraft = z.output<typeof planDraftSchema>;
@@ -395,6 +443,8 @@ export const planJobSchema = z.object({
   position: z.number().int().min(0),
   startedAt: z.string().datetime(),
   preview: planPreviewSchema.nullable(),
+  /** 1 while the model words the plan, 2 while it revises sessions that failed the checks. */
+  part: z.number().int().min(1).default(1),
   error: z.enum(["model_unavailable", "unreadable", "timeout", "cancelled"]).nullable(),
 });
 export type PlanJob = z.infer<typeof planJobSchema>;
@@ -435,27 +485,98 @@ export type PlanTemplateCopy = {
   /** The last session when the goal states no outcome. */
   finalTitle: (skill: string) => string;
   finalOutcome: (skill: string) => string;
+  /** Four steps: look back, the core task, notes, check. Shares 10/60/20/10 per cent. */
+  steps: { review: string; core: (title: string) => string; notes: string; check: string };
+  deliverable: (skill: string) => string;
+  finalDeliverable: (skill: string) => string;
+  doneWhen: (skill: string) => string;
 };
 
-export type PlanWording = { title: string; outcome: string };
+/** What a plan says for one session, before it is placed in the week. */
+export type PlanWording = {
+  title: string;
+  outcome: string;
+  steps: PlanStep[];
+  deliverable: string;
+  doneWhen: string;
+  /** Links of the plan's suggestions this session uses. */
+  resourceUrls: string[];
+};
+
+/**
+ * Step minutes that add up to `total`: rescaled to the model's proportions, each a multiple
+ * of 5 and at least 5, the remainder on the last step. Steps that cannot get 5 minutes each
+ * are dropped from the end.
+ */
+export function fitSteps(steps: readonly PlanStep[], total: number): PlanStep[] {
+  const usable = steps.slice(0, Math.floor(total / PLAN_LIMITS.minStepMinutes));
+  if (usable.length === 0) {
+    return [];
+  }
+  const weights = usable.map((step) =>
+    Number.isFinite(step.minutes) && step.minutes > 0 ? step.minutes : 1,
+  );
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const result = usable.map((step, index) => ({
+    text: step.text,
+    minutes: Math.max(5, Math.round(((weights[index]! / sum) * total) / 5) * 5),
+  }));
+  const others = () => result.slice(0, -1).reduce((a, step) => a + step.minutes, 0);
+  let last = total - others();
+  while (last < PLAN_LIMITS.minStepMinutes) {
+    let largest = -1;
+    for (let index = 0; index < result.length - 1; index += 1) {
+      if (
+        result[index]!.minutes > 5 &&
+        (largest < 0 || result[index]!.minutes > result[largest]!.minutes)
+      ) {
+        largest = index;
+      }
+    }
+    if (largest < 0) {
+      break;
+    }
+    result[largest]!.minutes -= 5;
+    last += 5;
+  }
+  result[result.length - 1]!.minutes = last;
+  return result;
+}
 
 /** The template sessions for a goal: practice first, the goal's outcome last. */
 export function templateWording(
   copy: PlanTemplateCopy,
   goal: { name: string; outcome: string },
-  count: number,
+  durations: readonly number[],
 ): PlanWording[] {
-  return Array.from({ length: count }, (_, index) => {
-    if (index === count - 1) {
-      return {
-        title: clip(goal.outcome, PLAN_LIMITS.title) || copy.finalTitle(goal.name),
-        outcome: copy.finalOutcome(goal.name),
-      };
-    }
+  const count = durations.length;
+  return durations.map((minutes, index) => {
+    const last = index === count - 1;
     const turn = index % copy.titles.length;
+    const title = last
+      ? clip(goal.outcome, PLAN_LIMITS.title) || copy.finalTitle(goal.name)
+      : clip(copy.titles[turn]!(goal.name), PLAN_LIMITS.title);
+    const { review, core, notes, check } = copy.steps;
     return {
-      title: clip(copy.titles[turn]!(goal.name), PLAN_LIMITS.title),
-      outcome: clip(copy.outcomes[turn % copy.outcomes.length]!(goal.name), PLAN_LIMITS.outcome),
+      title,
+      outcome: last
+        ? copy.finalOutcome(goal.name)
+        : clip(copy.outcomes[turn % copy.outcomes.length]!(goal.name), PLAN_LIMITS.outcome),
+      steps: fitSteps(
+        [
+          { text: review, minutes: 10 },
+          { text: clip(core(title), PLAN_LIMITS.stepText), minutes: 60 },
+          { text: notes, minutes: 20 },
+          { text: check, minutes: 10 },
+        ],
+        minutes,
+      ),
+      deliverable: clip(
+        last ? goal.outcome || copy.finalDeliverable(goal.name) : copy.deliverable(goal.name),
+        PLAN_LIMITS.deliverable,
+      ),
+      doneWhen: clip(copy.doneWhen(goal.name), PLAN_LIMITS.doneWhen),
+      resourceUrls: [],
     };
   });
 }
@@ -466,6 +587,16 @@ function clip(value: unknown, limit: number): string {
   }
   const text = value.replace(/\s+/g, " ").trim();
   return text.length <= limit ? text : `${text.slice(0, limit - 1).trimEnd()}…`;
+}
+
+/** One line of model text: single spaces, no control characters, never shortened. */
+function line(value: unknown): string {
+  return typeof value === "string"
+    ? value
+        .replace(/[\u0000-\u001f\u007f]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+    : "";
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -515,6 +646,106 @@ export function cleanSuggestions(raw: unknown): Suggestion[] {
   return result;
 }
 
+// ---------------------------------------------------------------------------------------
+// Quality checks on the model's sessions
+
+export const PLAN_PROBLEMS = [
+  "missing_title",
+  "vague_title",
+  "long_outcome",
+  "steps",
+  "deliverable",
+  "too_long",
+] as const;
+export type PlanProblem = (typeof PLAN_PROBLEMS)[number];
+
+/**
+ * Openings that name a topic instead of something to do. Matched at the start of a title,
+ * case-insensitive, English and German.
+ */
+const VAGUE_TITLE =
+  /^(explore|exploring|understand|understanding|learn about|learning about|learn the basics|get familiar|getting familiar|get to know|familiari[sz]e|overview|an overview|introduction|intro to|dive into|look into|research|erkunde|erkunden|verstehe|verstehen|lerne über|lernen über|kennenlernen|lerne .{1,40} kennen|mach dich vertraut|sich vertraut machen|vertraut machen|überblick|einen überblick|einführung|einstieg in|tauche ein|beschäftige dich)\b/iu;
+
+/** What is wrong with one proposed session; an empty list means it passes. */
+export function checkPlanSession(
+  session: Pick<PlanWording, "title" | "outcome" | "steps" | "deliverable" | "doneWhen">,
+): PlanProblem[] {
+  const problems: PlanProblem[] = [];
+  if (!session.title) {
+    problems.push("missing_title");
+  } else if (VAGUE_TITLE.test(session.title)) {
+    problems.push("vague_title");
+  }
+  if (session.outcome.split(/\s+/).filter(Boolean).length > PLAN_LIMITS.outcomeWords) {
+    problems.push("long_outcome");
+  }
+  if (session.steps.length < PLAN_LIMITS.minSteps || session.steps.length > PLAN_LIMITS.maxSteps) {
+    problems.push("steps");
+  }
+  if (!session.deliverable) {
+    problems.push("deliverable");
+  }
+  if (
+    session.title.length > PLAN_LIMITS.title ||
+    session.outcome.length > PLAN_LIMITS.outcome ||
+    session.deliverable.length > PLAN_LIMITS.deliverable ||
+    session.doneWhen.length > PLAN_LIMITS.doneWhen ||
+    session.steps.some((step) => step.text.length > PLAN_LIMITS.stepText)
+  ) {
+    problems.push("too_long");
+  }
+  return problems;
+}
+
+/** One session slot of a model answer: its wording and what is wrong with it. */
+export type PlanSlot = { wording: PlanWording; problems: PlanProblem[] };
+
+export type PlanAnswer = { slots: PlanSlot[]; resources: Suggestion[] };
+
+/**
+ * The model's answer read against the template's durations: text cleaned but never
+ * shortened, step minutes fitted, each session's resources mapped from titles to the links of
+ * this answer's own suggestions, and each slot checked.
+ */
+export function readPlanAnswer(raw: unknown, template: readonly PlanWording[]): PlanAnswer {
+  const resources = cleanSuggestions(raw);
+  const byTitle = new Map(resources.map((entry) => [entry.title.toLowerCase(), entry.url]));
+  const answered = list(record(raw).sessions);
+  const slots = template.map((fallback, index) => {
+    const entry = record(answered[index]);
+    const total = fallback.steps.reduce((sum, step) => sum + step.minutes, 0);
+    const steps = list(entry.steps)
+      .map((item) => {
+        const step = record(item);
+        return { text: line(step.text), minutes: Number(step.minutes) };
+      })
+      .filter((step) => step.text);
+    const wording: PlanWording = {
+      title: line(entry.title),
+      outcome: line(entry.outcome),
+      steps: steps.length <= PLAN_LIMITS.maxSteps ? fitSteps(steps, total) : steps,
+      deliverable: line(entry.deliverable),
+      doneWhen: line(entry.doneWhen),
+      resourceUrls: [
+        ...new Set(
+          list(entry.resources)
+            .map((title) => byTitle.get(line(title).toLowerCase()))
+            .filter((url): url is string => Boolean(url)),
+        ),
+      ],
+    };
+    return { wording, problems: checkPlanSession(wording) };
+  });
+  return { slots, resources };
+}
+
+/** Problems of an answer's failing sessions, numbered from 1, for the revision request. */
+export function planProblems(answer: PlanAnswer): { session: number; problems: PlanProblem[] }[] {
+  return answer.slots.flatMap((slot, index) =>
+    slot.problems.length > 0 ? [{ session: index + 1, problems: slot.problems }] : [],
+  );
+}
+
 export type NormalisedPlan = {
   sessions: PlanWording[];
   resources: Suggestion[];
@@ -522,30 +753,61 @@ export type NormalisedPlan = {
 };
 
 /**
- * The model's answer as wording for exactly `template.length` sessions. Text is trimmed and
- * limited; a slot without a usable title gets the template's wording. An answer without any
- * usable title becomes the template plan, without suggestions.
+ * The plan from a first answer and, when it was asked for, a revised one. Each slot takes
+ * the first passing version (revised, then original), else the template's wording. Resources
+ * are both answers' suggestions, each link once; sessions refer only to links kept. Without
+ * any passing slot the result is the template plan, without suggestions.
  */
+export function mergePlanAnswers(
+  first: PlanAnswer,
+  revised: PlanAnswer | null,
+  template: readonly PlanWording[],
+): NormalisedPlan {
+  const chosen = template.map((_, index) => {
+    for (const answer of [revised, first]) {
+      const slot = answer?.slots[index];
+      if (slot && slot.problems.length === 0) {
+        return slot.wording;
+      }
+    }
+    return null;
+  });
+  if (chosen.every((wording) => wording === null)) {
+    return { sessions: [...template], resources: [], source: "template" };
+  }
+  const resources: Suggestion[] = [];
+  const counts = { resource: 0, certificate: 0 };
+  const limits = {
+    resource: PLAN_LIMITS.suggestedResources,
+    certificate: PLAN_LIMITS.suggestedCertificates,
+  };
+  for (const suggestion of [...(revised?.resources ?? []), ...first.resources]) {
+    const known = resources.some(
+      (entry) => entry.url.toLowerCase() === suggestion.url.toLowerCase(),
+    );
+    if (!known && counts[suggestion.kind] < limits[suggestion.kind]) {
+      counts[suggestion.kind] += 1;
+      resources.push(suggestion);
+    }
+  }
+  const kept = new Set(resources.map((entry) => entry.url));
+  return {
+    sessions: chosen.map((wording, index) =>
+      wording
+        ? { ...wording, resourceUrls: wording.resourceUrls.filter((url) => kept.has(url)) }
+        : template[index]!,
+    ),
+    resources,
+    source: "model",
+  };
+}
+
+/** A single answer as a plan, without a revision. */
 export function normalisePlanAnswer(
   raw: unknown,
   template: readonly PlanWording[],
 ): NormalisedPlan {
-  const answered = list(record(raw).sessions);
-  const sessions = template.map((fallback, index) => {
-    const entry = record(answered[index]);
-    const title = clip(entry.title, PLAN_LIMITS.title);
-    return title
-      ? { title, outcome: clip(entry.outcome, PLAN_LIMITS.outcome) || fallback.outcome }
-      : null;
-  });
-  if (sessions.every((session) => session === null)) {
-    return { sessions: [...template], resources: [], source: "template" };
-  }
-  return {
-    sessions: sessions.map((session, index) => session ?? template[index]!),
-    resources: cleanSuggestions(raw),
-    source: "model",
-  };
+  return mergePlanAnswers(readPlanAnswer(raw, template), null, template);
 }
 
 // ---------------------------------------------------------------------------------------

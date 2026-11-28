@@ -1293,6 +1293,16 @@ test("sessions: CRUD, overlaps, the current week, foreign ids and the week limit
     [created.json.data.source, created.json.data.priority, created.json.data.done],
     ["manual", "normal", false],
   );
+  assert.deepEqual(
+    [
+      created.json.data.steps,
+      created.json.data.deliverable,
+      created.json.data.doneWhen,
+      created.json.data.resourceIds,
+    ],
+    [[], "", "", []],
+    "a session added by hand has no plan details",
+  );
   const overlap = await add({ title: "Docs", start: "19:00", minutes: 30 });
   assert.equal(overlap.status, 409);
   assert.equal(overlap.json.error, "session_overlap");
@@ -1566,7 +1576,36 @@ test("assistant: page data as context, only offered actions on the learner's own
 
 test("plans: model preview, template fallback, full week and apply checks", async () => {
   const token = await account("bea");
+  const other = await account("cato");
+  // An experience entry the review cites for the camera requirement, and one of another learner.
+  const camera = await call("POST", api("/experience"), token, {
+    organization: "Juniper Health",
+    role: "Mobile Engineer",
+    start: "2022-03",
+    end: "2024-06",
+    description: "Native Android camera features with CameraX.",
+    skills: ["CameraX"],
+  });
+  assert.equal(camera.status, 200, JSON.stringify(camera.json));
+  await call("POST", api("/experience"), other, {
+    organization: "Secret Corp",
+    role: "Spy",
+    description: "Classified.",
+    skills: ["COBOL"],
+  });
   stub.handlers.extraction = () => EXTRACTED;
+  stub.handlers.judgement = (user) => ({
+    results: judgedLines(user).map((line, index) =>
+      line.includes("KMP camera integration")
+        ? {
+            requirement: index + 1,
+            state: "partial",
+            cites: ["E01"],
+            note: "CameraX on Android only.",
+          }
+        : { requirement: index + 1, state: "unknown", cites: [], note: "" },
+    ),
+  });
   const created = await call("POST", api("/briefs"), token, BRIEF);
   const briefId = created.json.data.brief.id;
   await waitForJob(`/briefs/jobs/${created.json.data.job.id}`, token);
@@ -1593,10 +1632,24 @@ test("plans: model preview, template fallback, full week and apply checks", asyn
     });
 
   // The model words two sessions of 90 minutes and suggests resources; bad links are dropped.
+  const steps = [
+    { text: "Sketch the expect/actual interface", minutes: 20 },
+    { text: "Implement the Android side", minutes: 50 },
+    { text: "Call it from shared code", minutes: 20 },
+  ];
+  const good = (title: string, extra: object = {}) => ({
+    title,
+    outcome: "You can show a documented expect/actual API.",
+    steps,
+    deliverable: `A commit: ${title}`,
+    doneWhen: "Shared code compiles against it",
+    resources: [],
+    ...extra,
+  });
   stub.handlers.plan = () => ({
     sessions: [
-      { title: "Define the shared camera contract", outcome: "A documented expect/actual API." },
-      { title: "Build the Android camera adapter", outcome: "" },
+      good("Define the shared camera contract", { resources: ["Use platform-specific APIs"] }),
+      good("Build the Android camera adapter", { resources: ["CameraX overview", "Invented"] }),
     ],
     resources: [
       SUGGESTION,
@@ -1611,7 +1664,13 @@ test("plans: model preview, template fallback, full week and apply checks", asyn
     ],
     certificates: [],
   });
-  const started = await preview({});
+  const answers = {
+    aim: "have a camera preview running on Android by Sunday",
+    style: "hands_on",
+    setup: "Windows laptop, Pixel phone, no Mac",
+  };
+  const callsBefore = stub.count("plan");
+  const started = await preview(answers);
   assert.equal(started.status, 200, JSON.stringify(started.json));
   assert.equal(started.json.data.preview, null);
   const finished = await waitForJob(`/plans/jobs/${started.json.data.job.id}`, token);
@@ -1641,14 +1700,52 @@ test("plans: model preview, template fallback, full week and apply checks", asyn
     plan.resources.map((entry: { url: string }) => new URL(entry.url).host),
     ["kotlinlang.org", "developer.android.com"],
   );
+  assert.equal(stub.count("plan") - callsBefore, 1, "a passing answer is not revised");
+  assert.deepEqual(
+    plan.sessions.map((session: { steps: { minutes: number }[] }) =>
+      session.steps.reduce((sum, step) => sum + step.minutes, 0),
+    ),
+    [90, 90],
+  );
+  assert.equal(plan.sessions[0].deliverable, "A commit: Define the shared camera contract");
+  assert.deepEqual(plan.sessions[0].resourceUrls, [SUGGESTION.url]);
+  assert.deepEqual(plan.sessions[1].resourceUrls, [
+    "https://developer.android.com/media/camera/camerax",
+  ]);
   const prompt = lastPrompt("plan");
   assert.match(prompt, /integrate the device camera in the shared KMP module \(mandatory/);
+  assert.match(prompt, /review: partial – CameraX on Android only\./);
+  assert.match(prompt, /<experience>\n- Juniper Health · Mobile Engineer · skills: CameraX/);
+  assert.match(prompt, /Aim for this week: have a camera preview running on Android/);
+  assert.match(prompt, /Setup: Windows laptop, Pixel phone, no Mac/);
+  assert.match(prompt, /hands-on work/);
+  assert.match(prompt, /<completed_sessions>\n\(none yet/);
+  assert.doesNotMatch(prompt, /Secret Corp|COBOL/, "nothing of another learner");
   assert.match(prompt, /Write exactly 2 sessions/);
   const ownerId = (await call("GET", api("/account"), token)).json.data.id;
   assert.equal(await ownedCount("LlmonSession", { ownerId }), 0, "a preview saves nothing");
 
+  // A vague title is revised once; the revised session is shown.
+  let attempt = 0;
+  stub.handlers.plan = () => {
+    attempt += 1;
+    return {
+      sessions: [
+        good(
+          attempt === 1 ? "Explore Kotlin Multiplatform architecture" : "Write the camera contract",
+        ),
+        good("Build the Android camera adapter"),
+      ],
+      resources: [],
+      certificates: [],
+    };
+  };
+  const revising = await preview({});
+  const revisedPlan = await waitForJob(`/plans/jobs/${revising.json.data.job.id}`, token);
+  assert.equal(attempt, 2, "exactly one revision");
+  assert.equal(revisedPlan.preview.sessions[0].title, "Write the camera contract");
+
   // Another account cannot read or cancel the job.
-  const other = await account("cato");
   assert.equal(
     (await call("GET", api(`/plans/jobs/${started.json.data.job.id}`), other)).status,
     404,
@@ -1698,6 +1795,51 @@ test("plans: model preview, template fallback, full week and apply checks", asyn
     resources: plan.resources.slice(0, 1),
   });
   assert.deepEqual(applied.json.data, { sessions: 2, resources: 1 });
+  const weekQuery = `/sessions?${new URLSearchParams({ week: week[0]!, today })}`;
+  const stored = (await call("GET", api(weekQuery), token)).json.data as {
+    id: string;
+    title: string;
+    date: string;
+    start: string;
+    priority: string;
+    steps: { minutes: number }[];
+    deliverable: string;
+    resourceIds: string[];
+  }[];
+  const contract = stored.find((entry) => entry.title === "Define the shared camera contract")!;
+  const adapter = stored.find((entry) => entry.title === "Build the Android camera adapter")!;
+  assert.equal(contract.steps.length, 3);
+  assert.equal(contract.deliverable, "A commit: Define the shared camera contract");
+  const keptId = (await call("GET", api("/resources"), token)).json.data[0].id;
+  assert.deepEqual(contract.resourceIds, [keptId], "linked to the kept resource");
+  assert.deepEqual(adapter.resourceIds, [], "the dropped suggestion is not referenced");
+  // Resizing keeps steps that add up; completing it puts it into the next plan's context.
+  const resized = await call("PUT", api(`/sessions/${contract.id}`), token, {
+    today,
+    date: contract.date,
+    start: contract.start,
+    minutes: 60,
+    priority: contract.priority,
+    done: true,
+  });
+  assert.equal(resized.status, 200, JSON.stringify(resized.json));
+  assert.equal(
+    resized.json.data.steps.reduce(
+      (sum: number, step: { minutes: number }) => sum + step.minutes,
+      0,
+    ),
+    60,
+  );
+  stub.handlers.plan = () => ({
+    sessions: [good("Add a capture button"), good("Save the photo in shared code")],
+    resources: [],
+    certificates: [],
+  });
+  await waitForJob(`/plans/jobs/${(await preview({})).json.data.job.id}`, token);
+  assert.match(
+    lastPrompt("plan"),
+    /<completed_sessions>\n- Define the shared camera contract → A commit: Define the shared camera contract/,
+  );
   const resources = (await call("GET", api("/resources"), token)).json.data;
   assert.deepEqual(
     resources.map((entry: { url: string }) => entry.url),
@@ -1739,6 +1881,16 @@ test("plans: model preview, template fallback, full week and apply checks", asyn
     status: "established",
   });
   assert.equal((await preview({})).json.error, "not_a_goal");
+
+  // The builder answers reached the model but are stored nowhere.
+  for (const collection of await database.db!.listCollections().toArray()) {
+    const documents = await database.db!.collection(collection.name).find({}).toArray();
+    assert.ok(
+      !JSON.stringify(documents).includes(answers.aim) &&
+        !JSON.stringify(documents).includes(answers.setup),
+      `${collection.name} holds a builder answer`,
+    );
+  }
 });
 
 test("plans: a full week proposes nothing and model previews are limited per hour", async () => {

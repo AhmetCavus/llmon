@@ -557,6 +557,15 @@ export const de: Copy = {
         "Das Modell schlägt Titel und Ressourcen vor. Dauer und Uhrzeiten folgen den Regeln von llmon.",
       noModelNote: "Kein Modell verfügbar, daher erstellt llmon einen Vorlagenplan.",
       working: "Vorschläge für die Einheiten werden geschrieben …",
+      improving: "Der Plan wird verbessert …",
+      aim: "Bis Ende dieser Woche will ich …",
+      aimPlaceholder: "z. B. eine Kameravorschau auf Android laufen haben",
+      style: "Wie lernst du am liebsten?",
+      styles: { mixed: "Gemischt", hands_on: "Praktisch", reading: "Lesen", video: "Video" },
+      setup: "Deine Ausstattung",
+      setupPlaceholder: "z. B. Windows-Laptop, Android-Handy, kein Mac",
+      answersNote:
+        "Optional. Wird nur mit diesem Plan an das Modell geschickt; llmon speichert es nicht. Lernweise und Ausstattung merkt sich dieser Browser.",
       useTemplate: "Vorlagenplan verwenden",
       reviewTitle: "Lernplan prüfen",
       levels: (level: string, target: string) => `${level} → ${target}`,
@@ -596,6 +605,11 @@ export const de: Copy = {
       minutes: "Dauer in Minuten",
       priority: "Lernpriorität",
       complete: "Einheit erledigt",
+      steps: "Schritte",
+      deliverable: "Ergebnis",
+      doneWhen: "Fertig, wenn",
+      resources: "Ressourcen für diese Einheit",
+      stepCount: (count: number) => (count === 1 ? "1 Schritt" : `${count} Schritte`),
       save: "Einheit speichern",
       delete: "Löschen",
       deleteConfirm: (title: string) => `Die Einheit „${title}“ löschen?`,
@@ -630,6 +644,17 @@ export const de: Copy = {
       ],
       finalTitle: (skill: string) => `Eine kleine Demo mit ${skill} bauen`,
       finalOutcome: (skill: string) => `Du kannst ein kleines Ergebnis zeigen, das ${skill} nutzt.`,
+      steps: {
+        review: "Sieh dir dein letztes Ergebnis an und wähle eine Sache zum Verbessern",
+        core: (title: string) => `Hauptaufgabe: ${title}`,
+        notes: "Schreib auf, was geklappt hat, was nicht und eine offene Frage",
+        check: "Prüf das Ergebnis gegen das Fertig-Kriterium",
+      },
+      deliverable: (skill: string) =>
+        `Ein funktionierendes Beispiel zu ${skill} mit kurzen Notizen`,
+      finalDeliverable: (skill: string) => `Eine kleine Demo, die ${skill} nutzt`,
+      doneWhen: (_skill: string) =>
+        "Du kannst das Ergebnis zeigen und jeden Schritt ohne Notizen erklären",
     },
   },
 
@@ -842,7 +867,7 @@ export const de: Copy = {
         {
           title: "Cookies und Speicher im Browser",
           body: [
-            "llmon setzt keine Cookies und nutzt kein Tracking. Es nutzt den lokalen Speicher deines Browsers für deine Anmeldung, Sprache und Darstellung, die für die App notwendig sind, und dafür, ob der Assistent Antworten vorliest. Dein Gespräch mit dem Assistenten bleibt nur in diesem Browser-Tab (Sitzungsspeicher) und ist weg, wenn du ihn schließt.",
+            "llmon setzt keine Cookies und nutzt kein Tracking. Es nutzt den lokalen Speicher deines Browsers für deine Anmeldung, Sprache und Darstellung, die für die App notwendig sind, dafür, ob der Assistent Antworten vorliest, und für deine Lernweise und Ausstattung aus dem Planer, damit sie beim nächsten Mal vorausgefüllt sind. Dein Gespräch mit dem Assistenten bleibt nur in diesem Browser-Tab (Sitzungsspeicher) und ist weg, wenn du ihn schließt.",
           ],
         },
         {
@@ -856,7 +881,7 @@ export const de: Copy = {
           title: "Lesen durch ein Sprachmodell",
           body: [
             "Wenn du einen Lebenslauf importierst oder eine Projektbeschreibung analysierst, schickt llmon diesen Text an das Sprachmodell, das der Betreiber eingerichtet hat. Es schlägt Erfahrungseinträge, Fähigkeiten, Anforderungen und deren Bezug zu deiner Erfahrung vor. llmons eigene Regeln prüfen jeden Vorschlag, und nichts wird gespeichert, bevor du es annimmst.",
-            "Wenn du einen Lernplan erstellst, schickt llmon das Lernziel (Name der Fähigkeit, aktuelles und Zielniveau, angestrebtes Ergebnis) und die Anforderungen und Titel der Projektbeschreibungen dahinter an das Modell. Es schlägt Titel für die Einheiten, Ressourcen und Zertifikate vor. Dauer und Uhrzeiten folgen llmons eigenen Regeln. Vorgeschlagene Links stammen vom Modell und werden von llmon nicht geprüft; gespeichert werden nur die Einheiten und Ressourcen, die du hinzufügst.",
+            "Wenn du einen Lernplan erstellst, schickt llmon an das Modell: das Lernziel (Name der Fähigkeit, aktuelles und Zielniveau, angestrebtes Ergebnis), die Anforderungen und Titel der Projektbeschreibungen dahinter mit Vergleichsergebnis und Notiz, deine zum Ziel passenden Erfahrungseinträge, die Namen deiner gefestigten Fähigkeiten, die erledigten Einheiten zu diesem Ziel und deine Angaben im Planer (dein Wochenziel, wie du lernst und deine Ausstattung). Es schlägt Titel, Schritte, Ergebnisse, Prüfungen, Ressourcen und Zertifikate vor. Erfüllen Einheiten llmons Regeln nicht, bittet llmon das Modell einmal um Verbesserung. Deine Angaben im Planer werden nicht auf dem Server gespeichert. Dauer und Uhrzeiten folgen llmons eigenen Regeln. Vorgeschlagene Links stammen vom Modell und werden von llmon nicht geprüft; gespeichert werden nur die Einheiten und Ressourcen, die du hinzufügst.",
             "Standardmäßig läuft das Modell auf dem eigenen Server des Betreibers, der Text verlässt ihn also nicht. Eine Installation, die stattdessen einen externen Anbieter nutzt (etwa OpenAI oder Anthropic), muss diesen Anbieter auf dieser Seite nennen; der Text wird dann von diesem Anbieter verarbeitet.",
             "Wenn du den llmon-Assistenten fragst, schickt llmon deine Nachricht, die letzten Gesprächsschritte und das, worum es auf der offenen Seite geht, an das Modell: deine Fähigkeiten mit Niveau und Status und je nach Seite die Einheiten dieser Woche, deine Projektbeschreibungen mit Anforderungen und Entscheidungen, deine Erfahrungseinträge oder deine behaltenen Ressourcen. Das Modell antwortet und kann eine Aktion vorschlagen, etwa eine Fähigkeit hinzufügen oder eine Seite öffnen; die Seite führt sie mit ihren üblichen Prüfungen aus. Das Gespräch wird nicht auf dem Server gespeichert. Wenn du sprichst statt zu schreiben, macht dein Browser die Spracherkennung; Chrome und Edge schicken die Aufnahme dafür an Google oder Microsoft.",
             "Ein Lesevorgang läuft als Hintergrundaufgabe. Sein Ergebnis bleibt höchstens 30 Minuten im Arbeitsspeicher des Servers und wird verworfen, wenn du es nicht speicherst. Die Texte an das Modell und seine Antworten werden nicht protokolliert.",
@@ -943,7 +968,7 @@ export const de: Copy = {
       lead: "llmon setzt keine Cookies und nutzt kein Tracking. Es nutzt nur Speicher in deinem Browser.",
       necessaryTitle: "Notwendig",
       necessaryText:
-        "Deine Anmeldung, Sprache und Darstellung sowie das Gespräch mit dem Assistenten in diesem Tab und ob er vorliest. Ohne sie funktioniert die App nicht.",
+        "Deine Anmeldung, Sprache und Darstellung, das Gespräch mit dem Assistenten in diesem Tab und ob er vorliest sowie deine Planer-Einstellungen. Ohne sie funktioniert die App nicht.",
       alwaysOn: "Immer an",
       trackingTitle: "Statistik und Marketing",
       trackingText: "Keine. Es gibt nichts auszuschalten.",

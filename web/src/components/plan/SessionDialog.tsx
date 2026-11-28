@@ -11,11 +11,13 @@ import { useNotice } from "../../lib/notice";
 import { dayLabel } from "../../lib/plan";
 import { usePreferences } from "../../lib/preferences";
 import { confirmAction, Dialog } from "../Dialog";
+import { SessionDetail } from "./SessionDetail";
 
 /**
  * One learning session, as the kit's session modal: day within this week, start time,
  * duration, priority and "Session complete". Without a session it adds one by hand for a
- * learning goal. A conflicting time is refused with the other session's name.
+ * learning goal. A conflicting time is refused with the other session's name. A planned
+ * session also shows its steps, result, done-when check and the kept resources it uses.
  */
 export function SessionDialog({
   session,
@@ -29,7 +31,7 @@ export function SessionDialog({
 }) {
   const { copy, locale } = usePreferences();
   const { notify } = useNotice();
-  const { session: auth, skills, week, today, refresh, failure } = useLearning();
+  const { session: auth, skills, resources, week, today, refresh, failure } = useLearning();
   const text = copy.plan.session;
   const goals = filterSkills(skills, "learning", locale);
   const [form, setForm] = useState({
@@ -104,6 +106,12 @@ export function SessionDialog({
             <span className="tiny">{goal?.name}</span>
             <h3>{session.title}</h3>
             {session.outcome && <p className="hint">{session.outcome}</p>}
+            <SessionDetail
+              steps={session.steps}
+              deliverable={session.deliverable}
+              doneWhen={session.doneWhen}
+              resources={resources.filter((entry) => session.resourceIds.includes(entry.id))}
+            />
           </div>
         ) : (
           <>

@@ -16,6 +16,12 @@ export type SessionRecord = {
   done: boolean;
   doneAt: Date | null;
   source: string;
+  /** A planned session's steps, result and check; empty for sessions added by hand. */
+  steps: { text: string; minutes: number }[];
+  deliverable: string;
+  doneWhen: string;
+  /** Kept resources the session uses. */
+  resourceIds: string[];
   createdAt: Date;
   updatedAt: Date;
 };
@@ -32,6 +38,10 @@ export default createCollection<SessionRecord>("LlmonSession").withSchema({
   done: { ...Provider.Boolean, default: false },
   doneAt: { ...Provider.Date, default: null },
   source: { ...Provider.String, required: true },
+  steps: { ...Provider.Mixed, default: [] },
+  deliverable: { ...Provider.String, default: "" },
+  doneWhen: { ...Provider.String, default: "" },
+  resourceIds: { ...Provider.Mixed, default: [] },
   createdAt: { ...Provider.Date, required: true },
   updatedAt: { ...Provider.Date, required: true },
 });

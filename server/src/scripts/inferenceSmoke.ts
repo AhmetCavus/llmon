@@ -7,7 +7,7 @@
  * Settings can be overridden per run with `docker exec -e LLM_MODEL=… llmon-api …`.
  * It sends one short sample brief (no personal data), streams the requirement extraction and
  * validates it like a real brief, then asks for a learning plan for a sample goal and checks it
- * like a real plan preview, and finally asks the assistant to make a sample skill a learning
+ * like a real plan preview (without the revision step; `planEval` scores plans in full), and finally asks the assistant to make a sample skill a learning
  * goal and checks the action it proposes. Exit code 0 means the provider works for llmon.
  * Ported from assma's script of the same name.
  */
@@ -136,12 +136,12 @@ try {
 }
 const plan = normalisePlanAnswer(
   planRaw,
-  templateWording(LOCALES.en.plan.template, goal, durations.length),
+  templateWording(LOCALES.en.plan.template, goal, durations),
 );
 console.log(JSON.stringify(plan, null, 2));
 console.log(
   plan.source === "model"
-    ? `plan: the model's answer was used (${plan.resources.length} suggestions kept)`
+    ? `plan: the model's answer was used (${plan.resources.length} suggestions kept; steps per session ${plan.sessions.map((session) => session.steps.length).join("/")}; ${plan.sessions.filter((session) => session.deliverable).length} with a result)`
     : "plan: the answer was unusable, so a preview would fall back to the template",
 );
 // The assistant on the Skills page, with two sample skills and its two services.
