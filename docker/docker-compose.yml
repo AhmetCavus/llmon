@@ -71,6 +71,15 @@ services:
       ALLOWED_ORIGINS: ${LLMON_WEB_URL:-https://llmon.yappai.de},${LLMON_ADMIN_URL:-https://llmon-admin.yappai.de}
       # Password-reset links point at the web app.
       LLMON_WEB_URL: ${LLMON_WEB_URL:-https://llmon.yappai.de}
+      # The model provider (see .env.example); llmon has no default model. Without
+      # LLM_PROVIDER it uses the Ollama server below. API keys come from ../.env only.
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_LOCAL_PROTOCOL: ${LLM_LOCAL_PROTOCOL:-}
+      # A container reaches the host's own ports differently; LLM_BASE_URL_DOCKER wins here.
+      LLM_BASE_URL: ${LLM_BASE_URL_DOCKER:-${LLM_BASE_URL:-}}
+      OLLAMA_URL: ${OLLAMA_URL_DOCKER:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
     expose: ["4200"]
     networks: [dev-proxy]
     security_opt: [no-new-privileges:true]

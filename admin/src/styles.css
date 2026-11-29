@@ -1,4 +1,8 @@
-/* llmon's design-kit colors (lime, mint, amber), reduced to what the admin panel draws. */
+/*
+ * llmon's colour roles, reduced to what the admin panel draws: primary (lime) for the main
+ * action only, secondary (sea blue) for links, focus, selection and information, tertiary
+ * (violet) for administrator roles, positive, negative and amber (warning).
+ */
 :root {
   color-scheme: light;
   --bg: #f9f8f3;
@@ -13,6 +17,12 @@
   --on-accent: #ffffff;
   --success: #2a674d;
   --warning: #805516;
+  --secondary: #1d6575;
+  --secondary-soft: #e0eff1;
+  --tertiary: #5b43a3;
+  --tertiary-soft: #ece6f8;
+  --negative: #993e42;
+  --negative-soft: #f6e1df;
   --shadow: 0 1px 2px rgb(60 40 20 / 6%), 0 8px 24px rgb(60 40 20 / 6%);
   --radius: 16px;
   --radius-small: 10px;
@@ -36,6 +46,12 @@
     --on-accent: #202815;
     --success: #a8d7bf;
     --warning: #f0bf79;
+    --secondary: #86c9d8;
+    --secondary-soft: #1f3236;
+    --tertiary: #c3a8ff;
+    --tertiary-soft: #2d2740;
+    --negative: #ffa89c;
+    --negative-soft: #43271f;
     --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 25%);
   }
 }
@@ -54,6 +70,12 @@
   --on-accent: #202815;
   --success: #a8d7bf;
   --warning: #f0bf79;
+  --secondary: #86c9d8;
+  --secondary-soft: #1f3236;
+  --tertiary: #c3a8ff;
+  --tertiary-soft: #2d2740;
+  --negative: #ffa89c;
+  --negative-soft: #43271f;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 25%);
 }
 
@@ -110,7 +132,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--secondary);
   outline-offset: 2px;
 }
 
@@ -178,7 +200,7 @@ button:disabled {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--secondary);
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -214,7 +236,7 @@ select {
 
 input:focus,
 select:focus {
-  border-color: var(--accent);
+  border-color: var(--secondary);
   outline: none;
 }
 
@@ -237,7 +259,9 @@ select:focus {
 }
 
 .alert.error {
-  color: var(--accent);
+  border-color: color-mix(in srgb, var(--negative) 40%, transparent);
+  background: var(--negative-soft);
+  color: var(--negative);
 }
 
 /* Sign-in */
@@ -327,7 +351,7 @@ select:focus {
 
 .tabs button.active {
   background: var(--surface);
-  color: var(--text);
+  color: var(--secondary);
   box-shadow: var(--shadow);
 }
 
@@ -412,10 +436,14 @@ select:focus {
   color: var(--warning);
 }
 
-.badge.bad,
+.badge.bad {
+  background: var(--negative-soft);
+  color: var(--negative);
+}
+
 .badge.accent {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--tertiary-soft);
+  color: var(--tertiary);
 }
 
 /* Accounts */
@@ -485,7 +513,7 @@ td.number {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--secondary);
   font-size: 0.86rem;
   font-weight: 600;
 }
@@ -534,4 +562,23 @@ td.number {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
+}
+
+/* Destructive actions are negative. */
+.button.danger {
+  background: var(--negative);
+  color: var(--surface);
+}
+
+.button.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--negative) 85%, var(--text));
+}
+
+.row-actions button.danger {
+  color: var(--negative);
+}
+
+.tile:first-child {
+  border-color: color-mix(in srgb, var(--secondary) 35%, var(--line));
+  background: linear-gradient(130deg, var(--secondary-soft), var(--surface));
 }

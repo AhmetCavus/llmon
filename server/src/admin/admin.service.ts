@@ -8,13 +8,12 @@ import {
   type Role,
 } from "@llmon/shared";
 import { z } from "zod";
-import * as accounts from "../account/account.repository.js";
 import { clearTwoFactor, sendRecoveryMail } from "../account/account.service.js";
-import { removeAccount } from "../account/removal.js";
-import AccountSecurityModel from "../models/accountSecurity.model.js";
 import type { Account } from "../platform/access.js";
 import { LlmonError, notFound } from "../platform/errors.js";
-import { mailConfigured, Profiles, type ProfileRecord } from "../platform/yappio.js";
+import { cachedAvailability, inference } from "../platform/inference/provider.js";
+import { mailConfigured, type ProfileRecord } from "../platform/yappio.js";
+import * as repository from "./admin.repository.js";
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const version = (createRequire(import.meta.url)("../../package.json") as { version: string })
@@ -24,22 +23,13 @@ function roleOf(profile: ProfileRecord): Role {
   return roleSchema.catch("user").parse(profile.role);
 }
 
-/** Latest successful sign-in per account, recorded by llmon's own login. */
-async function lastSignIns(owners: string[] | null): Promise<Map<string, Date>> {
-  const rows = await AccountSecurityModel.model
-    .find({ ...(owners ? { ownerId: { $in: owners } } : {}), lastSignInAt: { $ne: null } })
-    .select("ownerId lastSignInAt")
-    .lean<{ ownerId: string; lastSignInAt: Date }[]>();
-  return new Map(rows.map((row) => [row.ownerId, row.lastSignInAt]));
-}
-
 /** Totals only: the panel never shows a learner's skills, plans, sessions or evidence. */
 export async function overview(): Promise<AdminOverview> {
   const since = new Date(Date.now() - WEEK);
   const [profiles, twoFactorUsers, signIns] = await Promise.all([
-    Profiles.model.find().select("role").lean<ProfileRecord[]>(),
-    AccountSecurityModel.model.countDocuments({ totpEnabledAt: { $ne: null } }),
-    lastSignIns(null),
+    repository.profileRoles(),
+    repository.countTwoFactorAccounts(),
+    repository.lastSignIns(null),
   ]);
   return {
     users: profiles.length,
@@ -47,20 +37,21 @@ export async function overview(): Promise<AdminOverview> {
     twoFactorUsers,
     newUsersThisWeek: profiles.filter((profile) => profile._id.getTimestamp() >= since).length,
     activeUsersThisWeek: [...signIns.values()].filter((last) => last >= since).length,
-    system: { version, mailConfigured: mailConfigured() },
+    system: {
+      version,
+      mailConfigured: mailConfigured(),
+      model: { id: inference().modelId, available: await cachedAvailability() },
+    },
   };
 }
 
 async function toAdminUsers(actor: Account, profiles: ProfileRecord[]): Promise<AdminUser[]> {
   const owners = profiles.map((profile) => profile._id.toString());
   const [signIns, secured] = await Promise.all([
-    lastSignIns(owners),
-    AccountSecurityModel.model.distinct("ownerId", {
-      ownerId: { $in: owners },
-      totpEnabledAt: { $ne: null },
-    }),
+    repository.lastSignIns(owners),
+    repository.twoFactorOwners(owners),
   ]);
-  const twoFactor = new Set(secured.map(String));
+  const twoFactor = new Set(secured);
   return profiles.map((profile) => {
     const id = profile._id.toString();
     const role = roleOf(profile);
@@ -78,17 +69,11 @@ async function toAdminUsers(actor: Account, profiles: ProfileRecord[]): Promise<
 }
 
 export async function listUsers(actor: Account): Promise<AdminUser[]> {
-  const profiles = await Profiles.model
-    .find()
-    .select("username email role")
-    .sort({ _id: -1 })
-    .limit(2000)
-    .lean<ProfileRecord[]>();
-  return toAdminUsers(actor, profiles);
+  return toAdminUsers(actor, await repository.listProfiles());
 }
 
 async function manageable(actor: Account, id: string): Promise<ProfileRecord> {
-  const profile = await accounts.findProfile(id);
+  const profile = await repository.findProfile(id);
   if (!profile) {
     throw notFound();
   }
@@ -104,7 +89,7 @@ function record(actor: Account, action: string, targetId: string): void {
 }
 
 async function single(actor: Account, id: string): Promise<AdminUser> {
-  const profile = await accounts.findProfile(id);
+  const profile = await repository.findProfile(id);
   if (!profile) {
     throw notFound();
   }
@@ -118,9 +103,9 @@ async function single(actor: Account, id: string): Promise<AdminUser> {
 export async function setRole(actor: Account, id: string, input: unknown): Promise<AdminUser> {
   const { role } = adminRoleChangeSchema.parse(input);
   await manageable(actor, id);
-  await Profiles.model.updateOne({ _id: id }, { $set: { role } });
+  await repository.setRole(id, role);
   // The role is part of the login token, so the account signs in again to pick it up.
-  await accounts.saveSecurity(id, { sessionsValidFrom: new Date() });
+  await repository.endSessions(id);
   record(actor, `role:${role}`, id);
   return single(actor, id);
 }
@@ -151,7 +136,7 @@ export async function sendRecovery(actor: Account, id: string, input: unknown) {
 /** Removes the account together with everything it owns. */
 export async function deleteUser(actor: Account, id: string) {
   await manageable(actor, id);
-  await removeAccount(id);
+  await repository.removeAccount(id);
   record(actor, "delete", id);
   return { id };
 }

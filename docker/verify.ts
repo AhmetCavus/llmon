@@ -36,8 +36,59 @@ for (const [name, domain] of Object.entries(domains)) {
 assert.equal(manifest.database.name, "llmon");
 assert.equal(manifest.database.connectionRef, "shared-mongo");
 assert.ok(compose.services.api.environment.DB_URI.includes("DB_URI_DOCKER"));
-// llmon has no assistant yet, so it must not depend on the shared Ollama container.
-assert.ok(!JSON.stringify(compose).toLowerCase().includes("ollama"));
+// The model reaches the API from .env; an Ollama server is reached over dev-proxy.
+const apiEnvironment = compose.services.api.environment as Record<string, string>;
+assert.ok(apiEnvironment.OLLAMA_URL?.includes("OLLAMA_URL_DOCKER"));
+assert.ok(apiEnvironment.OLLAMA_URL?.includes("http://ollama:11434"));
+for (const name of [
+  "LLM_PROVIDER",
+  "LLM_MODEL",
+  "LLM_LOCAL_PROTOCOL",
+  "LLM_BASE_URL",
+  "OLLAMA_MODEL",
+]) {
+  assert.ok(apiEnvironment[name]?.includes(name), `api environment ${name}`);
+}
+assert.ok(apiEnvironment.LLM_BASE_URL!.includes("LLM_BASE_URL_DOCKER"));
+// llmon chooses no model: Compose passes the operator's setting without a default.
+assert.equal(apiEnvironment.OLLAMA_MODEL, "${OLLAMA_MODEL:-}");
+assert.equal(apiEnvironment.LLM_MODEL, "${LLM_MODEL:-}");
+for (const name of ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "LLM_API_KEY"]) {
+  assert.ok(!(name in apiEnvironment), `${name} must come from .env, not Compose`);
+}
+assert.deepEqual(compose.services.api.env_file, ["../.env"]);
+assert.ok(
+  manifest.healthChecks.some(
+    (check: { url?: string }) => check.url === "http://ollama:11434/api/version",
+  ),
+);
+{
+  const example = await readFile(".env.example", "utf8");
+  for (const name of [
+    "LLM_PROVIDER",
+    "LLM_MODEL",
+    "LLM_LOCAL_PROTOCOL",
+    "LLM_BASE_URL",
+    "LLM_BASE_URL_DOCKER",
+    "LLM_API_KEY",
+    "LLM_MAX_OUTPUT_TOKENS",
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "OLLAMA_URL",
+    "OLLAMA_URL_DOCKER",
+    "OLLAMA_MODEL",
+  ]) {
+    assert.match(example, new RegExp(`^${name}=`, "m"), `.env.example lists ${name}`);
+  }
+  // The example names no model, so the only problem it leaves is choosing one.
+  const { parse: parseEnv } = await import("dotenv");
+  const { inferenceSettings } = await import("../server/src/platform/inference/config.ts");
+  assert.deepEqual(inferenceSettings(parseEnv(example)).problems, [
+    "LLM_MODEL (or OLLAMA_MODEL) must name the model to use",
+  ]);
+  const chosen = inferenceSettings({ ...parseEnv(example), OLLAMA_MODEL: "any-model" });
+  assert.equal(chosen.settings?.model, "any-model");
+}
 // The public GitHub link is a build setting of the web image.
 assert.ok("VITE_PROJECT_GITHUB_URL" in compose.services.web.build.args);
 // The API must accept both browser apps, and each image must build its own site.

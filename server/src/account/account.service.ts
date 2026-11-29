@@ -29,7 +29,6 @@ import {
   type ProfileRecord,
 } from "../platform/yappio.js";
 import * as repository from "./account.repository.js";
-import { removeAccount } from "./removal.js";
 import { fingerprint, newBackupCodes, newToken, seal, unseal } from "./secrets.js";
 import { generateSecret, matchCode, otpauthUrl } from "./totp.js";
 
@@ -177,7 +176,7 @@ export async function changePassword(account: Account, input: unknown) {
 export async function deleteOwnAccount(account: Account, input: unknown) {
   const { password } = accountDeleteSchema.parse(input);
   await requirePassword(account, password);
-  await removeAccount(account.id);
+  await repository.removeAccount(account.id);
   return { id: account.id };
 }
 

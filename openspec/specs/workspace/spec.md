@@ -74,3 +74,26 @@ The landing page and the workspace footer SHALL link to data privacy, terms and 
 
 - **WHEN** a visitor opens the imprint on an instance without operator details configured
 - **THEN** the imprint states that the operator details are missing
+
+### Requirement: Skill goals in the rail
+
+The workspace rail SHALL list the learner's skill goals (skills with status Learning) under "Your skill goals", each opening that skill on the Skills page, followed by "Add skill". The narrow-screen menu SHALL show the same list.
+
+#### Scenario: A new goal appears
+
+- **WHEN** the learner sets a learning goal for German in a brief review
+- **THEN** German appears under "Your skill goals" without reloading the page
+
+#### Scenario: No goals yet
+
+- **WHEN** the learner has no skill with status Learning
+- **THEN** the rail shows only "Add skill" under "Your skill goals"
+
+### Requirement: Dialogs close only on purpose
+
+A dialog SHALL close only by Esc, its close button or one of its own actions. A click or tap outside the dialog SHALL NOT close it and SHALL NOT discard what it shows.
+
+#### Scenario: Click beside the plan builder
+
+- **WHEN** a learner reviewing a plan preview clicks the dimmed page beside the dialog
+- **THEN** the dialog stays open with its preview

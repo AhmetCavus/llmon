@@ -1,7 +1,8 @@
 import AccountSecurityModel, {
   type AccountSecurityRecord,
 } from "../models/accountSecurity.model.js";
-import { Profiles, type ProfileRecord } from "../platform/yappio.js";
+import { OWNED_COLLECTIONS } from "../models/owned.js";
+import { ApiTokens, Profiles, type ProfileRecord } from "../platform/yappio.js";
 
 export type Security = AccountSecurityRecord;
 
@@ -50,4 +51,14 @@ export async function setPasswordHash(id: string, hash: string): Promise<void> {
 /** Mirrors the state into Yappio's own flag, so its login never issues a full token alone. */
 export async function setTwoFactorFlag(id: string, enabled: boolean): Promise<void> {
   await Profiles.model.updateOne({ _id: id }, { $set: { is2FA: enabled } });
+}
+
+/** Removes an account together with every record it owns and its issued API tokens. */
+export async function removeAccount(id: string): Promise<void> {
+  const owned = { ownerId: id };
+  await Promise.all([
+    ...OWNED_COLLECTIONS.map((collection) => collection.model.deleteMany(owned)),
+    ApiTokens.model.deleteMany({ uid: id }),
+  ]);
+  await Profiles.model.deleteOne({ _id: id });
 }

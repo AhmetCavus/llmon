@@ -1,0 +1,222 @@
+import { z } from "zod";
+import { identifier, isoTimestamp } from "./contracts.js";
+import { calendarDate } from "./plans.js";
+
+/**
+ * The learner's skill profile: current and target level, status, outcome, evidence and where
+ * each skill came from. Levels and statuses follow the design kit.
+ */
+
+export const SKILL_LEVELS = [
+  "unassessed",
+  "new",
+  "exploring",
+  "practising",
+  "independent",
+  "advanced",
+] as const;
+export type SkillLevel = (typeof SKILL_LEVELS)[number];
+
+export const SKILL_STATUSES = ["needs_review", "learning", "established", "deferred"] as const;
+export type SkillStatus = (typeof SKILL_STATUSES)[number];
+
+export const SKILL_SOURCE_KINDS = ["cv", "manual", "brief"] as const;
+export type SkillSourceKind = (typeof SKILL_SOURCE_KINDS)[number];
+
+export const SKILL_LIMITS = {
+  name: 60,
+  aliases: 10,
+  outcome: 200,
+  evidenceNote: 900,
+  experienceIds: 40,
+  sources: 20,
+  skills: 500,
+  certification: 120,
+  strategyText: 300,
+} as const;
+
+/** The colours a learning goal can have; the web maps each name to light and dark values. */
+export const SKILL_COLORS = [
+  "lime",
+  "sea",
+  "violet",
+  "coral",
+  "amber",
+  "rose",
+  "teal",
+  "sky",
+  "olive",
+  "slate",
+] as const;
+export type SkillColor = (typeof SKILL_COLORS)[number];
+
+/** A stable colour for a skill stored before colours existed, from its id. */
+export function fallbackSkillColor(id: string): SkillColor {
+  let hash = 0;
+  for (const char of id) {
+    hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  }
+  return SKILL_COLORS[hash % SKILL_COLORS.length]!;
+}
+
+/** The colour for a new skill: the first of the least-used ones, so goals stay apart. */
+export function nextSkillColor(used: readonly SkillColor[]): SkillColor {
+  const counts = new Map(SKILL_COLORS.map((color) => [color, 0]));
+  for (const color of used) {
+    counts.set(color, (counts.get(color) ?? 0) + 1);
+  }
+  const least = Math.min(...counts.values());
+  return SKILL_COLORS.find((color) => counts.get(color) === least)!;
+}
+
+/**
+ * What a learning goal's weekly plans work toward: a certification, a project or portfolio
+ * piece, a job or brief requirement, or simply reaching the target level.
+ */
+export const SKILL_STRATEGY_KINDS = ["certification", "project", "requirement", "level"] as const;
+export type SkillStrategyKind = (typeof SKILL_STRATEGY_KINDS)[number];
+
+export const skillStrategySchema = z.object({
+  kind: z.enum(SKILL_STRATEGY_KINDS),
+  /** Only for a certification; empty asks the plan to suggest one. */
+  certification: z.string().trim().max(SKILL_LIMITS.certification, "too_long").default(""),
+  description: z.string().trim().max(SKILL_LIMITS.strategyText, "too_long").default(""),
+  targetDate: z.union([calendarDate, z.literal("")]).default(""),
+});
+export type SkillStrategy = z.infer<typeof skillStrategySchema>;
+
+/**
+ * The key two skill names share when they mean the same skill: lower case, accents removed,
+ * and spaces, hyphens, underscores and dots ignored ("Node.js" = "node js" = "NodeJS").
+ */
+export function skillKey(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase()
+    .replace(/[\s\-_.]+/g, "");
+}
+
+export const skillSourceSchema = z.object({
+  kind: z.enum(SKILL_SOURCE_KINDS),
+  briefId: identifier.optional(),
+  requirementId: z.string().max(32).optional(),
+});
+export type SkillSource = z.infer<typeof skillSourceSchema>;
+
+const name = z.string().trim().min(1, "required").max(SKILL_LIMITS.name, "too_long");
+
+export const skillInputSchema = z.object({
+  name,
+  aliases: z
+    .array(z.string().trim().max(SKILL_LIMITS.name, "too_long"))
+    .max(SKILL_LIMITS.aliases * 2)
+    .default([])
+    .transform((aliases) => aliases.filter(Boolean)),
+  level: z.enum(SKILL_LEVELS).default("unassessed"),
+  target: z.enum(SKILL_LEVELS).default("independent"),
+  status: z.enum(SKILL_STATUSES).default("learning"),
+  outcome: z.string().trim().max(SKILL_LIMITS.outcome, "too_long").default(""),
+  evidenceNote: z.string().trim().max(SKILL_LIMITS.evidenceNote, "too_long").default(""),
+  experienceIds: z.array(identifier).max(SKILL_LIMITS.experienceIds).default([]),
+  /** Omitted on an update keeps the stored strategic goal; null removes it. */
+  strategy: skillStrategySchema.nullable().optional(),
+  /** Omitted keeps the stored colour; a new skill without one gets the least-used colour. */
+  color: z.enum(SKILL_COLORS).optional(),
+});
+export type SkillInput = z.input<typeof skillInputSchema>;
+
+export const skillSchema = z.object({
+  id: identifier,
+  name: z.string(),
+  key: z.string(),
+  aliases: z.array(z.string()),
+  level: z.enum(SKILL_LEVELS),
+  target: z.enum(SKILL_LEVELS),
+  status: z.enum(SKILL_STATUSES),
+  outcome: z.string(),
+  evidenceNote: z.string(),
+  experienceIds: z.array(identifier),
+  strategy: skillStrategySchema.nullable().default(null),
+  color: z.enum(SKILL_COLORS).default("lime"),
+  sources: z.array(skillSourceSchema),
+  createdAt: isoTimestamp,
+  updatedAt: isoTimestamp,
+});
+export type Skill = z.infer<typeof skillSchema>;
+
+/** Several of the learner's skills at once, as the Skills page selects them; ids kept once. */
+const skillIds = z
+  .array(identifier)
+  .min(1)
+  .max(SKILL_LIMITS.skills)
+  .transform((ids) => [...new Set(ids)]);
+
+export const skillBulkDeleteSchema = z.object({ ids: skillIds });
+export type SkillBulkDelete = z.input<typeof skillBulkDeleteSchema>;
+
+export const skillBulkStatusSchema = z.object({ ids: skillIds, status: z.enum(SKILL_STATUSES) });
+export type SkillBulkStatus = z.input<typeof skillBulkStatusSchema>;
+
+export const skillBulkResultSchema = z.object({ ids: z.array(identifier) });
+export type SkillBulkResult = z.infer<typeof skillBulkResultSchema>;
+
+/** Aliases kept once each, without the skill's own name. */
+export function cleanAliases(skillName: string, aliases: readonly string[]): string[] {
+  const own = skillKey(skillName);
+  const seen = new Set<string>([own]);
+  const result: string[] = [];
+  for (const alias of aliases) {
+    const trimmed = alias.replace(/\s+/g, " ").trim();
+    const key = skillKey(trimmed);
+    if (key && !seen.has(key)) {
+      seen.add(key);
+      result.push(trimmed);
+    }
+  }
+  return result.slice(0, SKILL_LIMITS.aliases);
+}
+
+/** Every key a skill answers to: its name and its aliases. */
+export function skillKeys(skill: Pick<Skill, "name" | "aliases">): string[] {
+  return [skillKey(skill.name), ...skill.aliases.map(skillKey)].filter(Boolean);
+}
+
+/** The skill a name refers to, by name or alias. */
+export function findSkill<T extends Pick<Skill, "name" | "aliases">>(
+  skills: readonly T[],
+  skillName: string,
+): T | undefined {
+  const key = skillKey(skillName);
+  return key ? skills.find((skill) => skillKeys(skill).includes(key)) : undefined;
+}
+
+export type SkillFilter = "all" | SkillStatus;
+
+export type SkillStatusCounts = Record<SkillFilter, number>;
+
+/** How many skills each Skills filter shows, for the tabs and the Dashboard. */
+export function skillStatusCounts(skills: readonly Pick<Skill, "status">[]): SkillStatusCounts {
+  const counts: SkillStatusCounts = {
+    all: skills.length,
+    needs_review: 0,
+    learning: 0,
+    established: 0,
+    deferred: 0,
+  };
+  for (const skill of skills) {
+    counts[skill.status] += 1;
+  }
+  return counts;
+}
+
+/** Skills shown under a filter, in a stable order (by name). */
+export function filterSkills<T extends Pick<Skill, "status" | "name">>(
+  skills: readonly T[],
+  filter: SkillFilter,
+  locale = "en",
+): T[] {
+  return skills
+    .filter((skill) => filter === "all" || skill.status === filter)
+    .sort((a, b) => a.name.localeCompare(b.name, locale, { sensitivity: "base" }));
+}

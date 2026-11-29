@@ -1,11 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { LOCALES, isLocale } from "@llmon/shared";
+import { GoalMark } from "./learn/GoalTag";
+import { LOCALES, filterSkills, isLocale } from "@llmon/shared";
+import { useLearning } from "../lib/learning";
 import { usePreferences } from "../lib/preferences";
-import { linkHandler, navigate, WORKSPACE_VIEWS, type WorkspaceView } from "../lib/router";
+import { linkHandler, navigate, viewOf, WORKSPACE_VIEWS, type WorkspaceView } from "../lib/router";
 import type { Session } from "../lib/session";
 import { isPlainShortcut, SHORTCUTS_EVENT } from "../lib/shortcuts";
-import { Wordmark } from "./BrandMark";
+import { BrandMark, Wordmark } from "./BrandMark";
 import { Icon } from "./Icon";
+import { LlmonDock } from "./LlmonDock";
 import { ProjectGitHubLink } from "./ProjectGitHubLink";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { LegalLinks } from "./SiteFooter";
@@ -48,7 +51,8 @@ function LanguageSelect() {
 
 /**
  * The signed-in workspace: navigation rail (a drawer on narrow screens), keys 1–4 for the
- * four views, D for the theme and ? for the shortcut overview, as in the design kit.
+ * four views, D for the theme and ? for the shortcut overview, as in the design kit. The
+ * llmon assistant's dock sits on every page; it owns /, Space, V and Ctrl/⌘ J.
  */
 export function Shell({
   session,
@@ -59,7 +63,9 @@ export function Shell({
   path: string;
   children: ReactNode;
 }) {
-  const { copy, toggleTheme } = usePreferences();
+  const { copy, locale, toggleTheme } = usePreferences();
+  const { skills } = useLearning();
+  const goals = filterSkills(skills, "learning", locale);
   const [drawer, setDrawer] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
 
@@ -94,7 +100,7 @@ export function Shell({
 
   const navLink = (view: WorkspaceView, index: number) => {
     const href = `/${view}`;
-    const active = path === href;
+    const active = viewOf(path) === view;
     return (
       <a
         key={view}
@@ -118,6 +124,26 @@ export function Shell({
       <aside className="rail">
         <Wordmark href="/dashboard" onClick={linkHandler("/dashboard")} />
         <nav aria-label={copy.nav.label}>{WORKSPACE_VIEWS.map(navLink)}</nav>
+        <div className="learnlinks">
+          <h3 id="rail-goals">{copy.nav.goalsTitle}</h3>
+          <ul className="rail-goals" aria-labelledby="rail-goals">
+            {goals.map((skill) => {
+              const href = `/skills?${new URLSearchParams({ skill: skill.id })}`;
+              return (
+                <li key={skill.id}>
+                  <a className="project-link" href={href} onClick={linkHandler(href)}>
+                    <GoalMark color={skill.color} />
+                    <span>{skill.name}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+          <a className="btn" href="/skills?add=skill" onClick={linkHandler("/skills?add=skill")}>
+            <Icon name="plus" size={14} />
+            {copy.nav.addSkill}
+          </a>
+        </div>
         <div className="rail-foot">
           <a
             className={`project-link ${path === "/account" ? "active" : ""}`}
@@ -171,6 +197,7 @@ export function Shell({
           {children}
         </main>
       </div>
+      <LlmonDock />
       {shortcuts && <ShortcutsDialog onClose={() => setShortcuts(false)} />}
     </div>
   );

@@ -31,6 +31,10 @@ healthChecks:
     type: http
     url: http://llmon-api:4200/yappio/health
     expectedStatus: 200
+  - label: Shared model server (Ollama, when configured)
+    type: http
+    url: http://ollama:11434/api/version
+    expectedStatus: 200
 actions:
   start: true
   stop: true
@@ -52,4 +56,4 @@ database:
   type: mongodb
   name: llmon
   connectionRef: shared-mongo
-tags: [llmon, learning, skills, yappio]
+tags: [llmon, learning, skills, ollama, yappio]

@@ -1,4 +1,127 @@
 /*
+ * Colour roles. The kit's lime is the primary colour, for main actions and "now"; sea blue is
+ * secondary (navigation, selection, information, progress, links); violet is tertiary (the
+ * assistant and strategic goals); positive and negative are the kit's green and red. Amber
+ * stays for suggestions that need review. Each role has a soft background, an edge and an
+ * ink colour for text on the full colour.
+ */
+:root {
+  --primary: var(--accent);
+  --primary-ink: var(--accent-ink);
+  --primary-soft: var(--tint);
+  --primary-edge: var(--tint-edge);
+  --secondary: #86c9d8;
+  --secondary-ink: #0e2228;
+  --secondary-soft: #1f3236;
+  --secondary-edge: #3d6872;
+  --tertiary: #c3a8ff;
+  --tertiary-ink: #1d1530;
+  --tertiary-soft: #2d2740;
+  --tertiary-edge: #5f5191;
+  --positive: #a8d7bf;
+  --positive-soft: #263a30;
+  --negative: #ffa89c;
+  --negative-soft: #43271f;
+  --good: var(--positive);
+  --goodbg: var(--positive-soft);
+  --danger: var(--negative);
+}
+:root[data-theme="light"] {
+  --secondary: #1d6575;
+  --secondary-ink: #fff;
+  --secondary-soft: #e0eff1;
+  --secondary-edge: #9cc8d0;
+  --tertiary: #5b43a3;
+  --tertiary-ink: #fff;
+  --tertiary-soft: #ece6f8;
+  --tertiary-edge: #bcaee3;
+  --positive: #2a674d;
+  --positive-soft: #e1eee3;
+  --negative: #993e42;
+  --negative-soft: #f6e1df;
+}
+
+/* The kit's lime-coloured states that are not main actions take the secondary colour. */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline-color: var(--secondary);
+}
+.rail nav a.active,
+.rail .project-link.active {
+  color: var(--secondary);
+  background: var(--secondary-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--secondary-edge) 42%, transparent);
+}
+.chip[aria-pressed="true"],
+.chip.on,
+.edu-tabs .chip.on,
+.edu-tabs .chip[aria-pressed="true"] {
+  background: var(--secondary-soft);
+  border-color: var(--secondary-edge);
+  color: var(--secondary);
+}
+.edu-tag.active,
+.tag.accent,
+.codelabel {
+  color: var(--secondary);
+  background: var(--secondary-soft);
+}
+.notice-line {
+  border-color: var(--secondary-edge);
+  background: var(--secondary-soft);
+}
+.inline-guide {
+  background: linear-gradient(105deg, var(--secondary-soft), var(--panel) 70%);
+}
+.checkrow input {
+  accent-color: var(--secondary);
+}
+.meter i.on {
+  background: var(--secondary);
+}
+.edu-event {
+  color: var(--secondary);
+  background: var(--secondary-soft);
+}
+.card {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--panel) 93%, var(--secondary)),
+    var(--panel) 70%
+  );
+}
+.stat:first-child {
+  background: linear-gradient(130deg, var(--secondary-soft), var(--panel));
+  border-color: var(--secondary-edge);
+}
+.foot a:hover,
+.linkbtn:hover,
+.back:hover,
+.card h3 a:hover,
+.tabletitle:hover,
+.edu-source:hover {
+  color: var(--secondary);
+  border-color: var(--secondary);
+}
+/* The assistant and the strategic goal are tertiary. */
+.ll-dock,
+.orb {
+  border-color: var(--tertiary-edge);
+  background: radial-gradient(ellipse at 40% 30%, var(--tertiary-soft) 25%, var(--panel) 79%);
+}
+.ll-dock:hover {
+  border-color: var(--tertiary);
+}
+.assistant-history .cap,
+.score {
+  color: var(--tertiary);
+}
+
+/*
  * App pages that the design kit does not draw: sign-in, recovery, account, legal pages,
  * dialogs and the workspace footer. Built only from the kit's tokens (styles/kit-*.css).
  */
@@ -23,17 +146,17 @@ body {
 }
 
 .btn.danger {
-  border-color: var(--danger);
-  color: var(--danger);
+  border-color: var(--negative);
+  color: var(--negative);
 }
 
 .btn.danger:hover {
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  background: color-mix(in srgb, var(--negative) 14%, transparent);
 }
 
 .tag.good {
-  color: var(--good);
-  background: var(--goodbg);
+  color: var(--positive);
+  background: var(--positive-soft);
 }
 
 /* Forms (sign-in, recovery, account) */
@@ -71,15 +194,15 @@ body {
   margin: 0;
   padding: 0.7rem 0.85rem;
   border-radius: 10px;
-  border: 1px solid var(--tint-edge);
-  background: var(--tint);
+  border: 1px solid var(--secondary-edge);
+  background: var(--secondary-soft);
   color: var(--ink);
   font-size: 0.9rem;
 }
 
 .alert.error {
-  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
-  background: color-mix(in srgb, var(--danger) 12%, var(--panel));
+  border-color: color-mix(in srgb, var(--negative) 55%, transparent);
+  background: color-mix(in srgb, var(--negative) 12%, var(--panel));
 }
 
 .code-input {
@@ -216,8 +339,8 @@ body {
 }
 
 .state.on {
-  background: var(--goodbg);
-  color: var(--good);
+  background: var(--positive-soft);
+  color: var(--positive);
 }
 
 .two-factor-scan {
@@ -254,7 +377,7 @@ body {
 }
 
 .danger-zone {
-  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+  border-color: color-mix(in srgb, var(--negative) 40%, var(--line));
 }
 
 @media (max-width: 560px) {
@@ -351,7 +474,7 @@ kbd {
 
 .site-links a:hover,
 .site-links .linkbtn:hover {
-  color: var(--accent);
+  color: var(--secondary);
 }
 
 .rail-foot .site-links {
@@ -371,7 +494,7 @@ kbd {
 }
 
 .rail-foot .project-link.active {
-  background: var(--tint);
+  background: var(--secondary-soft);
 }
 
 .language select {
@@ -416,7 +539,7 @@ kbd {
 }
 
 .legal-body h2 span {
-  color: var(--accent);
+  color: var(--secondary);
 }
 
 .legal-body p,
@@ -429,4 +552,1200 @@ kbd {
 .legal-updated {
   margin-top: 2.4rem;
   font-size: 0.85rem;
+}
+
+/* Skill review (skill-review-matching): only kit tokens. */
+.push-end {
+  margin-left: auto;
+}
+.btn.danger {
+  color: var(--negative);
+}
+.checklist {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+.checklist legend {
+  font-size: 0.82rem;
+  font-weight: 620;
+  color: var(--sub);
+  margin-bottom: 0.35rem;
+}
+.checklist.chips {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+.checkrow.suggestion span {
+  display: grid;
+  gap: 0.2rem;
+}
+.checkrow .tag {
+  margin-left: 0.4rem;
+  width: max-content;
+}
+.cv-quote {
+  font-size: 0.8rem;
+  color: var(--sub);
+  border-left: 2px solid var(--line);
+  padding-left: 0.5rem;
+}
+.job-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding: 0.7rem 0.85rem;
+  margin-bottom: 0.85rem;
+  border: 1px solid var(--secondary-edge);
+  background: var(--secondary-soft);
+  border-radius: 12px;
+  font-size: 0.88rem;
+}
+.job-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--secondary-edge);
+  border-top-color: var(--secondary);
+  animation: job-spin 0.9s linear infinite;
+}
+@keyframes job-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .job-spinner {
+    animation: none;
+  }
+}
+a.stat {
+  color: inherit;
+}
+a.stat:hover {
+  border-color: var(--muted);
+}
+.dash-next .part {
+  margin: 0;
+}
+.card + .surface,
+.stats + .surface {
+  margin-top: 0.85rem;
+}
+.requirement {
+  padding: 0.95rem 0;
+  border-top: 1px solid var(--line);
+}
+.requirement:first-of-type {
+  border-top: 0;
+}
+.requirement h3 {
+  font-size: 1.02rem;
+}
+.requirement p {
+  font-size: 0.9rem;
+  color: var(--sub);
+}
+.requirement .tags {
+  gap: 0.35rem;
+  margin: 0;
+}
+.evidence-side {
+  background: var(--raised);
+  border-radius: 12px;
+  padding: 0.75rem 0.85rem;
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+}
+.evidence-side ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+}
+.evidence-side p {
+  font-size: 0.82rem;
+  margin: 0.2rem 0 0;
+}
+.form.decision {
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.form.decision .tabs {
+  margin: 0;
+}
+.brief-text summary {
+  cursor: pointer;
+}
+.brief-text .pre {
+  white-space: pre-wrap;
+  margin-top: 0.65rem;
+  font-size: 0.9rem;
+  color: var(--sub);
+}
+.requirement-row {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.7rem;
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.9fr) auto auto;
+  gap: 0.55rem;
+  align-items: end;
+}
+@media (max-width: 740px) {
+  .requirement-row {
+    grid-template-columns: 1fr;
+  }
+  .requirement.split {
+    gap: 0.6rem;
+  }
+}
+
+/* Education Plan: the rail's skill goals, previews and empty states. */
+.rail-goals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.plan-empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 0.9rem 0 0.2rem;
+  text-align: left;
+}
+
+.plan-empty h3 {
+  margin: 0;
+}
+
+.plan-empty p {
+  margin: 0;
+  color: var(--sub);
+}
+
+.plan-preview .evidence .edu-tag,
+.evidence h3 .edu-tag {
+  font-size: 0.68rem;
+}
+
+.plan-preview > section > h3 {
+  margin: 0.4rem 0 0.2rem;
+}
+
+.chip.edu-small.on {
+  background: var(--secondary-soft);
+  border-color: var(--secondary-edge);
+  color: var(--secondary);
+}
+
+/* Skills page: selecting several skills at once */
+.skill-pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.skill-pick input {
+  accent-color: var(--secondary);
+  width: 16px;
+  height: 16px;
+  margin: 0.2rem 0 0;
+  flex: none;
+}
+th .skill-pick {
+  align-items: center;
+}
+th .skill-pick input {
+  margin-top: 0;
+}
+.edu-register tr.is-picked td {
+  background: var(--secondary-soft);
+}
+.skill-bulk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.75rem;
+  margin-bottom: 0.6rem;
+  border: 1px solid var(--secondary-edge);
+  border-radius: 11px;
+  background: var(--secondary-soft);
+}
+.skill-bulk strong {
+  font-size: 0.88rem;
+}
+.skill-bulk .actionsrow {
+  margin-top: 0;
+  gap: 0.4rem;
+}
+.skill-bulk select {
+  width: auto;
+  min-height: 30px;
+  padding-block: 0.25rem;
+}
+
+/* The llmon assistant dock ("Ask llmon"), ported from assma; collapsed it is the kit's .ll-dock */
+.appbody {
+  padding-bottom: 200px;
+}
+.dock {
+  position: fixed;
+  left: calc(210px + (100vw - 210px) / 2);
+  bottom: 16px;
+  z-index: 8;
+  display: grid;
+  gap: 0.5rem;
+  width: min(760px, calc(100vw - 210px - 32px));
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--panel) 96%, transparent);
+  box-shadow:
+    var(--shade),
+    0 18px 50px #0002;
+  backdrop-filter: blur(16px) saturate(1.3);
+  transform: translateX(-50%);
+}
+.dock-listening {
+  border-color: var(--tertiary);
+  box-shadow: 0 18px 54px color-mix(in srgb, var(--tertiary) 30%, transparent);
+}
+.dock-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.orb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border: 1px solid var(--tertiary-edge);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 40% 30%, var(--tertiary-soft) 25%, var(--panel) 79%);
+  box-shadow: inset 0 0 0 4px var(--panel);
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.5);
+}
+.orb:hover {
+  transform: scale(1.06);
+  border-color: var(--tertiary);
+}
+.dock-listening .orb {
+  animation: orb-listen 1.2s ease-in-out infinite;
+}
+.dock-thinking .orb .ll-mark,
+.dock-answering .orb .ll-mark {
+  animation: orb-think 1.4s ease-in-out infinite;
+}
+.dock-speaking .orb .ll-mark {
+  animation: orb-think 0.8s ease-in-out infinite;
+}
+@keyframes orb-listen {
+  50% {
+    box-shadow:
+      0 0 0 8px color-mix(in srgb, var(--tertiary) 22%, transparent),
+      inset 0 0 0 4px var(--panel);
+  }
+}
+@keyframes orb-think {
+  50% {
+    transform: scale(1.1) rotate(-6deg);
+  }
+}
+.dock-body {
+  display: grid;
+  flex: 1;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.dock-line {
+  display: grid;
+  gap: 0.25rem;
+  animation: dock-line-in 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes dock-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.dock-reply {
+  max-height: 30vh;
+  overflow-y: auto;
+  line-height: 1.45;
+  font-size: 0.93rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dock-heard {
+  font-size: 1.02rem;
+  font-style: italic;
+}
+.dock-you {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dock-you span {
+  font-weight: 650;
+}
+.dock-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  justify-self: start;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--positive-soft);
+  color: var(--positive);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+.dock-problem {
+  color: var(--negative);
+  font-size: 0.88rem;
+}
+.dock-form {
+  display: grid;
+  gap: 0.25rem;
+}
+.dock-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+.dock-field textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  /* About seven lines, then the field scrolls. */
+  max-height: calc(7 * 1.45em + 20px);
+  padding: 0.6rem 0.85rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--input);
+  color: var(--ink);
+  line-height: 1.45;
+  resize: none;
+}
+.dock-send {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  justify-content: center;
+}
+.dock-field-keys,
+.dock-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.65rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.dock-field-keys {
+  padding: 0 0.4rem;
+}
+.dock-field-keys kbd,
+.dock-keys kbd {
+  font-size: 0.68rem;
+  padding: 0.05rem 0.3rem;
+}
+.dock-count {
+  margin-left: auto;
+}
+.dock-count.is-full {
+  color: var(--negative);
+}
+@media (pointer: coarse) {
+  .dock-field-keys > span:not(.dock-count) {
+    display: none;
+  }
+}
+.dock-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  max-width: 230px;
+}
+.dock-tools .icon-btn,
+.dock-history .icon-btn {
+  width: 34px;
+  height: 34px;
+  font-size: 1rem;
+}
+.dock .icon-btn:disabled {
+  opacity: 0.4;
+}
+.icon-btn.is-on {
+  background: var(--tertiary-soft);
+  color: var(--tertiary);
+}
+.dock-hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  padding: 0 0.25rem;
+}
+.dock-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.dock-guide {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+.dock-guide:hover {
+  color: var(--ink);
+}
+.dock-history {
+  display: grid;
+  gap: 0.5rem;
+  max-height: 46vh;
+  padding: 0.25rem 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.dock-history header {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.dock-history h2 {
+  flex: 1;
+  font-size: 1rem;
+}
+.dock-history-list {
+  display: grid;
+  gap: 0.4rem;
+  overflow-y: auto;
+}
+.bubble {
+  max-width: 85%;
+  padding: 0.45rem 0.75rem;
+  border-radius: 14px;
+  background: var(--raised);
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bubble-user {
+  justify-self: end;
+  border-bottom-right-radius: 4px;
+  background: var(--tertiary-soft);
+}
+.bubble-assistant {
+  justify-self: start;
+  border-bottom-left-radius: 4px;
+}
+.typing::after {
+  content: "…";
+  display: inline-block;
+  margin-left: 2px;
+  animation: dock-blink 0.9s ease-in-out infinite;
+}
+@keyframes dock-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-listening .orb,
+  .dock .ll-mark,
+  .dock-line,
+  .typing::after {
+    animation: none !important;
+  }
+}
+@media (max-width: 1000px) {
+  .dock {
+    left: calc(172px + (100vw - 172px) / 2);
+    width: min(760px, calc(100vw - 172px - 32px));
+  }
+}
+@media (max-width: 740px) {
+  .dock {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    transform: none;
+  }
+  /* The tools take their own row above the conversation, so the field keeps its width. */
+  .dock-bar {
+    flex-wrap: wrap;
+  }
+  .dock-tools {
+    order: -1;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .dock-field-keys > span:not(.dock-count) {
+    display: none;
+  }
+  .orb {
+    width: 42px;
+    height: 42px;
+  }
+  .dock-reply {
+    max-height: 22vh;
+    font-size: 0.9rem;
+  }
+  .dock-keys {
+    display: none;
+  }
+}
+
+/* A planned session's steps, result, check and resources (plan preview and session dialog) */
+.session-detail {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+.session-detail h4 {
+  margin: 0.2rem 0 0;
+  font-size: 0.74rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.session-steps {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.88rem;
+}
+.session-steps li {
+  padding-left: 0.2rem;
+}
+.session-steps li span {
+  margin-right: 0.45rem;
+}
+.session-steps small,
+.session-resources small {
+  color: var(--sub);
+  white-space: nowrap;
+}
+.session-result {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: var(--raised);
+  font-size: 0.87rem;
+}
+.session-result div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.session-result dt {
+  color: var(--sub);
+  font-weight: 620;
+}
+.session-result dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.session-resources {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.87rem;
+}
+.session-resources a {
+  color: var(--secondary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  .session-result div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
+}
+
+/* Strategic goal: in the skill dialog and as a tag under the skill's name. */
+.strategy-fields {
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+}
+.strategy-fields > .hint {
+  margin: 0;
+}
+.strategy-tag,
+.edu-tag.strategy-tag {
+  margin-top: 0.2rem;
+  color: var(--tertiary);
+  background: var(--tertiary-soft);
+}
+.strategy-line strong {
+  color: var(--tertiary);
+}
+
+/*
+ * The dock inside a dialog (the plan builder): the dialog's own text styles must not reach
+ * it, and the dialog leaves room at its end so its actions can scroll above the dock.
+ */
+.modal .dock p {
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+}
+.modal .dock .meta,
+.modal .dock .dock-field-keys {
+  color: var(--sub);
+  font-size: 0.8rem;
+}
+.modal-assistant:has(.dock) {
+  padding-bottom: 210px;
+}
+/* Narrow in a dialog: the tools take their own row, the page's chips and key hints stay out. */
+.modal .dock {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: min(640px, calc(100vw - 16px));
+  margin-inline: auto;
+  transform: none;
+}
+.modal .dock-bar {
+  flex-wrap: wrap;
+}
+.modal .dock-tools {
+  order: -1;
+  flex-basis: 100%;
+  max-width: none;
+}
+.modal .dock-hints,
+.modal .dock-field-keys > span:not(.dock-count) {
+  display: none;
+}
+@media (min-width: 1240px) {
+  /* Wide screens: the dialog moves left and the dock sits beside it. */
+  .modal-assistant:has(.dock) {
+    padding-bottom: 1.15rem;
+    margin-left: max(16px, calc(50vw - 310px - 210px));
+  }
+  .modal .dock {
+    left: auto;
+    right: 16px;
+    bottom: 16px;
+    width: min(420px, calc(100vw - 620px - 64px));
+    margin: 0;
+  }
+}
+
+/* Plan builder: the strategic goal, the week's goal and revising a preview. */
+.strategy-line {
+  margin: 0;
+  font-size: 0.86rem;
+}
+.week-goal {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 13px;
+  background: var(--secondary-soft);
+  border: 1px solid var(--secondary-edge);
+}
+.week-goal strong {
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+.certification-suggestion h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.plan-preview.is-revising > .evidence:not(.certification-suggestion) {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+.plan-revise {
+  margin-top: 0.2rem;
+}
+.plan-revise textarea {
+  resize: vertical;
+}
+
+/*
+ * Learning goal colours: ten hues a goal can carry (SKILL_COLORS), tuned for both themes.
+ * `.goal-<name>` sets `--goal` and a soft background `--goal-soft` for dots, tags and events.
+ */
+:root {
+  --goal-lime: #c8ea76;
+  --goal-sea: #86c9d8;
+  --goal-violet: #c3a8ff;
+  --goal-coral: #ff9f86;
+  --goal-amber: #f0bf79;
+  --goal-rose: #f59ac0;
+  --goal-teal: #6fd3b8;
+  --goal-sky: #8fb4ff;
+  --goal-olive: #c9c27a;
+  --goal-slate: #b4bccb;
+}
+:root[data-theme="light"] {
+  --goal-lime: #4f7419;
+  --goal-sea: #1d6575;
+  --goal-violet: #5b43a3;
+  --goal-coral: #b0472d;
+  --goal-amber: #8a5a12;
+  --goal-rose: #a63666;
+  --goal-teal: #11705b;
+  --goal-sky: #2f57b3;
+  --goal-olive: #6b6414;
+  --goal-slate: #4c5566;
+}
+.goal-lime {
+  --goal: var(--goal-lime);
+}
+.goal-sea {
+  --goal: var(--goal-sea);
+}
+.goal-violet {
+  --goal: var(--goal-violet);
+}
+.goal-coral {
+  --goal: var(--goal-coral);
+}
+.goal-amber {
+  --goal: var(--goal-amber);
+}
+.goal-rose {
+  --goal: var(--goal-rose);
+}
+.goal-teal {
+  --goal: var(--goal-teal);
+}
+.goal-sky {
+  --goal: var(--goal-sky);
+}
+.goal-olive {
+  --goal: var(--goal-olive);
+}
+.goal-slate {
+  --goal: var(--goal-slate);
+}
+[class*="goal-"] {
+  --goal-soft: color-mix(in srgb, var(--goal) 17%, var(--panel));
+}
+.goal-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: var(--goal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--goal) 22%, transparent);
+  vertical-align: 0.05em;
+}
+.goal-mark {
+  display: inline-block;
+  flex: none;
+  isolation: isolate;
+  vertical-align: middle;
+  background: color-mix(in srgb, var(--goal) 80%, #fff);
+  -webkit-mask: url("/brand/lime.png") center / contain no-repeat;
+  mask: url("/brand/lime.png") center / contain no-repeat;
+}
+/* A grey, brightened lime multiplied onto the goal colour keeps its leaf and spark. */
+.goal-mark img {
+  display: block;
+  object-fit: contain;
+  filter: grayscale(1) brightness(1.3);
+  mix-blend-mode: multiply;
+}
+.goal-mark.goal-lime {
+  background: none;
+}
+.goal-mark.goal-lime img {
+  filter: none;
+  mix-blend-mode: normal;
+}
+.goal-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.33rem;
+  width: max-content;
+  max-width: 100%;
+  border-radius: 99px;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 640;
+  color: var(--goal);
+  background: var(--goal-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.goal-tag::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.edu-session-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.edu-event[class*="goal-"]:not(.is-done) {
+  color: var(--goal);
+  background: var(--goal-soft);
+}
+.goal-heading {
+  display: flex;
+  align-items: center;
+}
+/* The colour picker in the skill dialog. */
+.color-picker {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.color-picker legend {
+  font-size: 0.82rem;
+  font-weight: 620;
+  color: var(--sub);
+  margin-bottom: 0.35rem;
+}
+.color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.color-swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+}
+.color-swatch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.color-swatch span[aria-hidden] {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--goal);
+  border: 2px solid var(--panel);
+  box-shadow: 0 0 0 1px var(--line);
+  transition: transform 0.15s;
+  pointer-events: none;
+}
+.color-swatch:hover span[aria-hidden] {
+  transform: scale(1.08);
+}
+.color-swatch input:checked + span[aria-hidden] {
+  box-shadow: 0 0 0 2px var(--goal);
+}
+.color-swatch input:focus-visible + span[aria-hidden] {
+  outline: 3px solid var(--secondary);
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * Landing page colour roles: the headline's emphasis runs from primary into secondary, the
+ * closing one from secondary into tertiary, and each step and tour item has its own role.
+ */
+.llm-landing .hero h1 em,
+.llm-landing .seed h2 em {
+  padding-right: 0.08em;
+  background: linear-gradient(100deg, var(--primary) 10%, var(--secondary) 95%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.llm-landing .seed h2 em {
+  background-image: linear-gradient(100deg, var(--secondary) 5%, var(--tertiary) 90%);
+}
+.llm-landing .showcase::before {
+  background:
+    radial-gradient(
+      ellipse at 30% 35%,
+      color-mix(in srgb, var(--secondary) 13%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse at 75% 70%,
+      color-mix(in srgb, var(--tertiary) 13%, transparent),
+      transparent 60%
+    );
+}
+.llm-landing .step-0 b,
+.llm-landing .tour-number.step-0 {
+  color: var(--secondary);
+}
+.llm-landing .step-1 b,
+.llm-landing .tour-number.step-1 {
+  color: var(--tertiary);
+}
+.llm-landing .step-2 b,
+.llm-landing .tour-number.step-2 {
+  color: var(--primary);
+}
+.llm-landing .tour-number.step-3 {
+  color: var(--positive);
+}
+.llm-landing .phases::before {
+  border-image: linear-gradient(
+      90deg,
+      var(--secondary-edge),
+      var(--tertiary-edge),
+      var(--primary-edge)
+    )
+    1;
+}
+.llm-landing .phase-fruit .goal-mark {
+  transition: transform 0.25s ease;
+}
+.llm-landing .phases li:hover .goal-mark {
+  transform: translateY(-3px) rotate(-6deg);
+}
+
+/* The hero's link to the tour and the tour itself, after assma's. */
+.tour-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+  color: var(--secondary);
+  font-size: 0.9rem;
+  font-weight: 620;
+}
+.tour-link .icon {
+  transition: transform 0.2s ease;
+}
+.tour-link:hover .icon {
+  transform: translateX(3px);
+}
+.llm-landing .tour {
+  padding: 1rem 0 5.5rem;
+  text-align: center;
+  scroll-margin-top: 1rem;
+}
+.llm-landing .tour .section-title {
+  margin-top: 0.6rem;
+}
+.section-lead {
+  margin: 0.8rem auto 0;
+  max-width: 34rem;
+  color: var(--sub);
+}
+.tour-list {
+  display: grid;
+  gap: clamp(3rem, 7vw, 5.5rem);
+  margin: clamp(2.5rem, 5vw, 4rem) 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.tour-item {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  align-items: center;
+  gap: clamp(1.8rem, 4.5vw, 4rem);
+}
+.tour-item:nth-child(even) {
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.72fr);
+}
+.tour-item:nth-child(even) .tour-text {
+  order: 2;
+}
+.tour-number {
+  display: block;
+  font-family: var(--serif);
+  font-size: 2.4rem;
+  font-style: italic;
+  line-height: 1;
+}
+.tour-text h3 {
+  margin: 0.6rem 0 0.7rem;
+  font-size: clamp(1.35rem, 2.2vw, 1.65rem);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.tour-text p {
+  margin: 0;
+  color: var(--sub);
+  line-height: 1.6;
+}
+.tour-shot {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow:
+    0 30px 60px -30px color-mix(in srgb, var(--secondary) 30%, transparent),
+    var(--shade);
+}
+.tour-item:nth-child(even) .tour-shot {
+  box-shadow:
+    0 30px 60px -30px color-mix(in srgb, var(--tertiary) 30%, transparent),
+    var(--shade);
+}
+.window-bar {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--raised);
+}
+.window-bar i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.window-bar i:nth-child(1) {
+  background: color-mix(in srgb, var(--negative) 70%, var(--line));
+}
+.window-bar i:nth-child(2) {
+  background: color-mix(in srgb, var(--amber) 70%, var(--line));
+}
+.window-bar i:nth-child(3) {
+  background: color-mix(in srgb, var(--positive) 70%, var(--line));
+}
+.tour-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 900px) {
+  .tour-item,
+  .tour-item:nth-child(even) {
+    grid-template-columns: 1fr;
+  }
+  .tour-item:nth-child(even) .tour-text {
+    order: 0;
+  }
+}
+
+/* Progress (kit-detail.css), re-pointed to the roles: completed learning is positive,
+   planned time and the period controls are secondary, each goal's share is its colour. */
+.det-buttons .chip[aria-pressed="true"] {
+  background: var(--secondary-soft);
+  border-color: var(--secondary-edge);
+  color: var(--secondary);
+}
+.det-completed,
+.det-legend i {
+  background: var(--positive);
+}
+.det-planned,
+.det-legend span + span i {
+  background: var(--secondary-soft);
+  border-top: 1px solid var(--secondary-edge);
+}
+.det-legend span + span i {
+  border: 1px solid var(--secondary-edge);
+}
+.det-stats .stat:first-child strong {
+  color: var(--positive);
+}
+.det-stats .stat small {
+  display: block;
+}
+.det-focus li .det-line i {
+  background: var(--goal);
+}
+.det-row-title small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.det-session-inner .evidence-form {
+  gap: 0.6rem;
+}
+.det-session-inner .evidence-form .btn {
+  margin-top: 0;
+}
+.det-empty {
+  margin: 0.6rem 0 0.2rem;
+}
+.evidence-fields {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.evidence-fields legend {
+  font-size: 0.82rem;
+  font-weight: 620;
+  color: var(--sub);
+  margin-bottom: 0.35rem;
+  padding: 0;
+}
+.evidence-fields textarea {
+  resize: vertical;
+}
+.field-error {
+  margin: -0.25rem 0 0;
+  font-size: 0.8rem;
+  color: var(--negative);
+}
+.evidence-fields [aria-invalid="true"] {
+  border-color: var(--negative);
+}
+.evidence-link {
+  overflow-wrap: anywhere;
+}
+.evidence-link a {
+  color: var(--secondary);
 }

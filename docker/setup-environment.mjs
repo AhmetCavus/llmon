@@ -107,8 +107,15 @@ try {
     LLMON_WEB_URL: current.LLMON_WEB_URL || "https://llmon.yappai.de",
     LLMON_ADMIN_URL: current.LLMON_ADMIN_URL || "https://llmon-admin.yappai.de",
     LLMON_API_URL: current.LLMON_API_URL || "https://llmon-api.yappai.de",
-    VITE_PROJECT_GITHUB_URL: current.VITE_PROJECT_GITHUB_URL || "https://github.com/AhmetCavus/llmon",
+    VITE_PROJECT_GITHUB_URL:
+      current.VITE_PROJECT_GITHUB_URL || "https://github.com/AhmetCavus/llmon",
     NPM_REGISTRY: current.NPM_REGISTRY || "http://192.168.178.131:4873/",
+    // The model is the operator's choice: these keep whatever is set and choose no model.
+    LLM_PROVIDER: current.LLM_PROVIDER ?? "",
+    LLM_MODEL: current.LLM_MODEL ?? "",
+    OLLAMA_URL: current.OLLAMA_URL || "http://127.0.0.1:11434",
+    OLLAMA_URL_DOCKER: current.OLLAMA_URL_DOCKER || "http://ollama:11434",
+    OLLAMA_MODEL: current.OLLAMA_MODEL ?? "",
   };
   for (const [key, value] of Object.entries(values)) {
     if (current[key] === value) {
