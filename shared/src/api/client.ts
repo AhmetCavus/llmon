@@ -42,8 +42,10 @@ import {
   type PlanApply,
   type PlanPreviewInput,
   type SessionCreate,
+  type SessionEvidence,
   type SessionUpdate,
 } from "../plans.js";
+import { progressSchema, type ProgressUnit } from "../progress.js";
 import {
   skillBulkResultSchema,
   skillSchema,
@@ -297,6 +299,17 @@ export class LlmonApi {
 
   deleteSession(id: string) {
     return this.call("delete", `/sessions/${id}`, removedSchema);
+  }
+
+  /** The evidence of a completed session, in any week; both fields empty clears it. */
+  sessionEvidence(id: string, input: SessionEvidence) {
+    return this.call("put", `/sessions/${id}/evidence`, sessionSchema, input);
+  }
+
+  /** The sessions of a past or current week or month starting on `from`. */
+  progress(unit: ProgressUnit, from: string, today: string) {
+    const query = new URLSearchParams({ unit, from, today });
+    return this.call("get", `/progress?${query}`, progressSchema);
   }
 
   resources() {

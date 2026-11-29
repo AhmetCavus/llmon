@@ -11,13 +11,21 @@ import { useNotice } from "../../lib/notice";
 import { dayLabel } from "../../lib/plan";
 import { usePreferences } from "../../lib/preferences";
 import { confirmAction, Dialog } from "../Dialog";
+import {
+  checkEvidence,
+  EvidenceFields,
+  evidenceOf,
+  sameEvidence,
+  type EvidenceProblems,
+} from "./EvidenceForm";
 import { SessionDetail } from "./SessionDetail";
 
 /**
  * One learning session, as the kit's session modal: day within this week, start time,
  * duration, priority and "Session complete". Without a session it adds one by hand for a
  * learning goal. A conflicting time is refused with the other session's name. A planned
- * session also shows its steps, result, done-when check and the kept resources it uses.
+ * session also shows its steps, result, done-when check and the kept resources it uses. A
+ * completed session shows its evidence (note and link), the same as in Progress.
  */
 export function SessionDialog({
   session,
@@ -44,6 +52,9 @@ export function SessionDialog({
     priority: (session?.priority ?? "normal") as SessionPriority,
     done: session?.done ?? false,
   });
+  const savedEvidence = session ? evidenceOf(session) : { note: "", link: "" };
+  const [evidence, setEvidence] = useState(savedEvidence);
+  const [problems, setProblems] = useState<EvidenceProblems>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
@@ -53,6 +64,14 @@ export function SessionDialog({
 
   async function save(event: FormEvent) {
     event.preventDefault();
+    // Evidence is checked before anything is saved, so a wrong link changes nothing.
+    const evidenceChanged = Boolean(session && form.done && !sameEvidence(evidence, savedEvidence));
+    const checked = evidenceChanged ? checkEvidence(copy, evidence) : null;
+    if (checked && "problems" in checked) {
+      setProblems(checked.problems);
+      return;
+    }
+    setProblems({});
     setBusy(true);
     setError("");
     const time = {
@@ -65,6 +84,9 @@ export function SessionDialog({
     try {
       if (session) {
         await auth.api.updateSession(session.id, { ...time, done: form.done });
+        if (checked && "evidence" in checked) {
+          await auth.api.sessionEvidence(session.id, checked.evidence);
+        }
       } else {
         await auth.api.createSession({
           ...time,
@@ -203,6 +225,14 @@ export function SessionDialog({
             />
             {text.complete}
           </label>
+        )}
+        {session && form.done && (
+          <EvidenceFields
+            id={`session-evidence-${session.id}`}
+            value={evidence}
+            problems={problems}
+            onChange={setEvidence}
+          />
         )}
         {error && (
           <p className="alert error" role="alert">

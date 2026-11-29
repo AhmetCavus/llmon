@@ -3,11 +3,10 @@ import SessionModel, { type SessionRecord } from "../models/session.model.js";
 import { ownedRecord } from "../platform/owned.js";
 
 type Stored = SessionRecord & { _id: unknown };
-export type SessionFields = Omit<
-  SessionRecord,
-  "ownerId" | "createdAt" | "updatedAt" | "steps" | "deliverable" | "doneWhen" | "resourceIds"
-> &
-  Partial<Pick<SessionRecord, "steps" | "deliverable" | "doneWhen" | "resourceIds">>;
+type Optional = "steps" | "deliverable" | "doneWhen" | "resourceIds" | Evidence;
+type Evidence = "evidenceNote" | "evidenceLink";
+export type SessionFields = Omit<SessionRecord, "ownerId" | "createdAt" | "updatedAt" | Optional> &
+  Partial<Pick<SessionRecord, Optional>>;
 
 function toSession(record: Stored): Session {
   return sessionSchema.parse({
@@ -26,6 +25,8 @@ function toSession(record: Stored): Session {
     deliverable: record.deliverable ?? "",
     doneWhen: record.doneWhen ?? "",
     resourceIds: Array.isArray(record.resourceIds) ? record.resourceIds : [],
+    evidenceNote: record.evidenceNote ?? "",
+    evidenceLink: record.evidenceLink ?? "",
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   });
@@ -99,6 +100,29 @@ export async function update(
     .findOneAndUpdate(
       ownedRecord(ownerId, id),
       { ...fields, updatedAt: new Date() },
+      { new: true, runValidators: true },
+    )
+    .lean<Stored | null>();
+  return record ? toSession(record) : null;
+}
+
+/**
+ * Sets the evidence of a session that is still complete, in any week; null when the session
+ * is missing, another account's or no longer complete.
+ */
+export async function updateEvidence(
+  ownerId: string,
+  id: string,
+  fields: Pick<SessionRecord, Evidence>,
+): Promise<Session | null> {
+  const record = await SessionModel.model
+    .findOneAndUpdate(
+      { ...ownedRecord(ownerId, id), done: true },
+      {
+        evidenceNote: fields.evidenceNote,
+        evidenceLink: fields.evidenceLink,
+        updatedAt: new Date(),
+      },
       { new: true, runValidators: true },
     )
     .lean<Stored | null>();

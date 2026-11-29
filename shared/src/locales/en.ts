@@ -205,8 +205,33 @@ export const en = {
       emptyText:
         "When you complete a session from your Education Plan, its time and evidence are recorded here.",
       emptyAction: "Open the Education Plan",
+      week: "Week",
+      month: "Month",
+      range: "Time range",
+      previous: (unit: "week" | "month") => (unit === "week" ? "Previous week" : "Previous month"),
+      next: (unit: "week" | "month") => (unit === "week" ? "Next week" : "Next month"),
+      learningTime: "Learning time",
+      ofPlanned: (planned: string) => `of ${planned} planned`,
+      sessionsCompleted: "Sessions completed",
+      inPeriod: (unit: "week" | "month") => (unit === "week" ? "in this week" : "in this month"),
+      skillsPractised: "Skills practised",
+      withCompleted: "with a completed session",
+      chartTitle: (unit: "week" | "month") =>
+        unit === "week" ? "Learning time by day" : "Learning time by week",
+      chartLabel: "Learning minutes by period",
+      bar: (label: string, completed: number, planned: number) =>
+        `${label}: ${completed} of ${planned} minutes completed`,
+      completed: "Completed",
+      planned: "Planned",
+      bySkill: "Time by skill",
+      noTime: "No learning time recorded.",
+      history: "Session history",
+      scheduled: "Scheduled",
+      noSessions: "No sessions in this period. Choose another week or month.",
+      openHint: "Review this session and its timing in your Education Plan.",
+      openSession: "Open in the Education Plan",
+      loading: "Loading progress…",
     },
-    comingSoon: "This part of llmon is being built. It will be available in an upcoming version.",
   },
 
   model: {
@@ -273,7 +298,7 @@ export const en = {
       remove: "Remove",
       clear: "Clear selection",
       removeConfirm: (count: number) =>
-        `Remove ${count === 1 ? "1 skill" : `${count} skills`} from your profile? Their sessions and resources are removed too; your experience entries stay.`,
+        `Remove ${count === 1 ? "1 skill" : `${count} skills`} from your profile? Their sessions, with their logged learning time and evidence, and their resources are removed too; your experience entries stay.`,
       removed: (count: number) => (count === 1 ? "1 skill removed." : `${count} skills removed.`),
       updated: (count: number, status: string) =>
         count === 1 ? `1 skill set to ${status}.` : `${count} skills set to ${status}.`,
@@ -328,7 +353,7 @@ export const en = {
       saved: "Skill saved.",
       remove: "Remove skill",
       removeConfirm: (name: string) =>
-        `Remove "${name}" from your profile? Your experience entries stay.`,
+        `Remove "${name}" from your profile? Its sessions, with their logged learning time and evidence, and its resources are removed too; your experience entries stay.`,
       removed: "Skill removed.",
       duplicate: (name: string) => `"${name}" is already in your profile.`,
       openExisting: "Open the existing skill",
@@ -668,6 +693,16 @@ export const en = {
       saved: "Session updated.",
       created: "Session added.",
       deleted: "Session deleted.",
+      evidence: "Learning evidence",
+      evidenceNote: "Note",
+      evidenceNotePlaceholder: "What can you demonstrate now?",
+      evidenceLink: "Link",
+      evidenceLinkPlaceholder: "https://github.com/…",
+      evidenceSave: "Save evidence",
+      evidenceSaved: "Evidence saved.",
+      evidenceCleared: "Evidence cleared.",
+      evidenceInvalidLink: "Enter a link that starts with https://.",
+      evidenceTooLong: (max: number) => `Keep the note to ${max} characters.`,
     },
     errors: {
       session_overlap: (title: string) =>
@@ -678,6 +713,7 @@ export const en = {
       session_limit: "You have reached the number of sessions llmon can keep for you.",
       resource_limit: "You have reached the number of resources llmon can keep for you.",
       past_midnight: "A session must end by midnight.",
+      not_complete: "Evidence can only be added to a completed session.",
     },
     template: {
       titles: [
@@ -901,7 +937,7 @@ export const en = {
           body: [
             "Your account: first name, email address and a hashed password.",
             "If you switch on two-factor sign-in: the key of your authenticator app in encrypted form, and your backup codes as fingerprints only. If you ask for a password reset: a fingerprint of the reset link until it is used or expires after 30 minutes.",
-            "Your learning content: the experience entries (organisation, role, period, description, skills) you add or keep from a CV import, your skills with their levels, goals, strategic goals (kind, certification, description, target date), colours, evidence notes and sources, the project briefs you add with their requirements, comparison results and your decisions, the learning sessions in your Education Plan (title, what it demonstrates, day, time, duration, priority and whether it is complete), and the learning resources and certificates you keep from a plan's suggestions (title, provider, link and reason).",
+            "Your learning content: the experience entries (organisation, role, period, description, skills) you add or keep from a CV import, your skills with their levels, goals, strategic goals (kind, certification, description, target date), colours, evidence notes and sources, the project briefs you add with their requirements, comparison results and your decisions, the learning sessions in your Education Plan (title, what it demonstrates, day, time, duration, priority, whether it is complete, and the evidence note and link you add to a completed session), and the learning resources and certificates you keep from a plan's suggestions (title, provider, link and reason).",
             "A CV file you choose is read in your browser and never uploaded; only its text is sent to llmon for reading. llmon does not keep that text: only the entries and skills you choose to save are stored. Links in a project brief and in suggested resources are kept as text and never opened or checked by llmon.",
             "We use this data only to provide llmon to you (Art. 6(1)(b) GDPR). There is no advertising, no analytics and no profiling.",
           ],
@@ -932,7 +968,7 @@ export const en = {
             "When you import a CV or analyse a project brief, llmon sends that text to the language model the operator configured, which suggests experience entries, skills, requirements and how they relate to your experience. llmon's own rules check every suggestion, and nothing is saved until you accept it.",
             "When you build a learning plan, llmon sends the goal (skill name, current and target level, intended outcome, and its strategic goal with the weeks left until its target date), the requirements and titles of the project briefs behind it with the comparison result and note for each, your experience entries related to the goal, the names of your Established skills, the sessions you completed for this goal, and what you entered in the plan builder (your aim for the week, how you like to learn and your setup) to the model. It suggests session titles, steps, results, checks, resources and certificates. If some sessions do not meet llmon's rules, llmon asks the model once more to improve them. When you ask for changes to a plan, in the plan builder or through the assistant, llmon also sends the plan on screen and what you said about it. Your plan builder answers and your feedback are not stored on the server. Durations and times come from llmon's own rules. Suggested links come from the model and are not checked by llmon; only the sessions and resources you add are saved.",
             "By default the model runs on the operator's own server, so the text does not leave it. An installation that uses an external provider (such as OpenAI or Anthropic) instead must name that provider on this page; the text is then processed by that provider.",
-            "When you ask the llmon assistant, llmon sends your message, the last turns of the conversation and what the open page is about to the model: your skills with their levels and status, and depending on the page this week's sessions, your project briefs with their requirements and decisions, your experience entries or your kept resources. The model answers and may propose an action such as adding a skill or opening a page; the page carries it out with its usual checks. The conversation is not stored on the server. If you talk instead of writing, your browser does the speech recognition; Chrome and Edge send the recording to Google or Microsoft for it.",
+            "When you ask the llmon assistant, llmon sends your message, the last turns of the conversation and what the open page is about to the model: your skills with their levels and status, and depending on the page this week's sessions, the learning time of the period shown in Progress, your project briefs with their requirements and decisions, your experience entries or your kept resources. The model answers and may propose an action such as adding a skill or opening a page; the page carries it out with its usual checks. The conversation is not stored on the server. If you talk instead of writing, your browser does the speech recognition; Chrome and Edge send the recording to Google or Microsoft for it.",
             "A reading runs as a background task. Its result is kept in the server's memory for at most 30 minutes and is discarded unless you save it. The texts sent to the model and its answers are not written to logs.",
           ],
         },
@@ -1070,7 +1106,7 @@ export const en = {
       skills: "I add skills or set their learning status for you.",
       brief: "I explain how this brief compares with your experience.",
       education: "I open the plan builder for a goal or mark a session complete.",
-      progress: "I sum up what you have done this week.",
+      progress: "I sum up what you have done in the week or month shown.",
       account: "Ask me about your account settings.",
     },
     suggestions: {
@@ -1078,7 +1114,7 @@ export const en = {
       skills: ["Which skills need my review?", "Make Kotlin a learning goal"],
       brief: ["What am I missing for this brief?"],
       education: ["What fits into my week?", "Build a plan"],
-      progress: ["How much have I learned this week?"],
+      progress: ["How much time have I logged?"],
       account: ["How do I switch on two-factor sign-in?"],
     },
     targets: {

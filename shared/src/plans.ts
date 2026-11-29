@@ -67,6 +67,8 @@ export const PLAN_LIMITS = {
   feedback: 500,
   /** A suggested certification's name and issuer. */
   certification: 120,
+  /** A completed session's evidence note. */
+  evidenceNote: 1000,
   /** Placement window and grid, in minutes after midnight. */
   dayStart: 9 * 60,
   dayEnd: 21 * 60,
@@ -328,6 +330,9 @@ export const sessionSchema = z.object({
   ...sessionDetail,
   /** Kept resources this session uses. */
   resourceIds: z.array(identifier).default([]),
+  /** What a completed session produced: a note and an https link, both possibly empty. */
+  evidenceNote: z.string().default(""),
+  evidenceLink: z.string().default(""),
   createdAt: isoTimestamp,
   updatedAt: isoTimestamp,
 });
@@ -397,6 +402,31 @@ export const sessionUpdateSchema = z
   })
   .refine((value) => endsInDay(value.start, value.minutes), pastMidnight);
 export type SessionUpdate = z.input<typeof sessionUpdateSchema>;
+
+/**
+ * The evidence of a completed session, in any week. Both empty clears it. The link is only
+ * shown and opened, never fetched.
+ */
+export const sessionEvidenceSchema = z.object({
+  note: z.string().trim().max(PLAN_LIMITS.evidenceNote, "too_long").default(""),
+  link: z
+    .string()
+    .trim()
+    .max(PLAN_LIMITS.url, "too_long")
+    .default("")
+    .transform((value, context) => {
+      if (value === "") {
+        return "";
+      }
+      const url = httpsUrl(value);
+      if (!url) {
+        context.addIssue({ code: "custom", message: "invalid_url" });
+        return z.NEVER;
+      }
+      return url;
+    }),
+});
+export type SessionEvidence = z.input<typeof sessionEvidenceSchema>;
 
 export const planPreviewInputSchema = z.object({
   ...localDay,

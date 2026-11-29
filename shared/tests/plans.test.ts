@@ -23,6 +23,7 @@ import {
   prioritySessions,
   sessionCount,
   sessionCreateSchema,
+  sessionEvidenceSchema,
   sessionState,
   sessionUpdateSchema,
   splitBudget,
@@ -478,6 +479,7 @@ test("sessions and drafts: old records parse, steps and texts are bounded", () =
     [parsed.steps, parsed.deliverable, parsed.doneWhen, parsed.resourceIds],
     [[], "", "", []],
   );
+  assert.deepEqual([parsed.evidenceNote, parsed.evidenceLink], ["", ""]);
   const draft = {
     title: "Practise",
     outcome: "",
@@ -653,4 +655,26 @@ test("a revision request carries bounded feedback and the previous wording", () 
   ]) {
     assert.equal(planPreviewInputSchema.safeParse({ ...base, revision }).success, false);
   }
+});
+
+test("session evidence takes a note and an https link, or nothing", () => {
+  assert.deepEqual(sessionEvidenceSchema.parse({ note: " Demo runs ", link: "" }), {
+    note: "Demo runs",
+    link: "",
+  });
+  assert.deepEqual(sessionEvidenceSchema.parse({}), { note: "", link: "" });
+  assert.equal(
+    sessionEvidenceSchema.parse({ link: "https://github.com/me/demo" }).link,
+    "https://github.com/me/demo",
+  );
+  const http = sessionEvidenceSchema.safeParse({ note: "", link: "http://example.com/demo" });
+  assert.ok(!http.success);
+  assert.deepEqual(http.error.issues[0]?.path, ["link"]);
+  assert.equal(http.error.issues[0]?.message, "invalid_url");
+  assert.ok(
+    !sessionEvidenceSchema.safeParse({ note: "x".repeat(PLAN_LIMITS.evidenceNote + 1) }).success,
+  );
+  assert.ok(
+    sessionEvidenceSchema.safeParse({ note: "x".repeat(PLAN_LIMITS.evidenceNote) }).success,
+  );
 });

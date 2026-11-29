@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { identifier } from "./contracts.js";
 import { calendarDate, PLAN_LIMITS } from "./plans.js";
+import { PROGRESS_UNITS } from "./progress.js";
 import { SKILL_LIMITS, SKILL_STATUSES, skillStrategySchema } from "./skills.js";
 
 /**
@@ -76,13 +77,19 @@ export const assistantPlanSchema = z.object({
 export type AssistantPlan = z.input<typeof assistantPlanSchema>;
 
 /**
- * What the page knows that the server cannot: the learner's own calendar day and, in the
- * plan builder, the preview on screen (it exists only in the browser until it is added).
+ * What the page knows that the server cannot: the learner's own calendar day, the period
+ * Progress shows and, in the plan builder, the preview on screen (it exists only in the
+ * browser until it is added).
  */
 export const assistantContextSchema = z.object({
   /** The browser's local date, for this week's sessions. */
   today: calendarDate.nullable().default(null),
   plan: assistantPlanSchema.nullable().default(null),
+  /** The period Progress shows, so answers use its figures. */
+  period: z
+    .object({ unit: z.enum(PROGRESS_UNITS), from: calendarDate })
+    .nullable()
+    .default(null),
 });
 export type AssistantContext = z.input<typeof assistantContextSchema>;
 

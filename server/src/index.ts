@@ -46,6 +46,7 @@ const { sessionRoutes } = await import("./sessions/sessions.routes.js");
 const { resourceRoutes } = await import("./resources/resources.routes.js");
 const { planRoutes } = await import("./plans/plans.routes.js");
 const { assistantRoutes } = await import("./assistant/assistant.routes.js");
+const { progressRoutes } = await import("./progress/progress.routes.js");
 const skillIndexes = (await import("./skills/skills.repository.js")).ensureIndexes;
 const sessionIndexes = (await import("./sessions/sessions.repository.js")).ensureIndexes;
 
@@ -91,6 +92,7 @@ app.use((server) => {
   api.use("/sessions", sessionRoutes);
   api.use("/resources", resourceRoutes);
   api.use("/plans", planRoutes);
+  api.use("/progress", progressRoutes);
   api.use("/assistant", assistantRoutes);
   api.use("/admin", requireAccount(true), adminRoutes);
   server.use("/api/llmon", api);

@@ -22,6 +22,9 @@ export type SessionRecord = {
   doneWhen: string;
   /** Kept resources the session uses. */
   resourceIds: string[];
+  /** What a completed session produced: a note and an https link, both possibly empty. */
+  evidenceNote: string;
+  evidenceLink: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -42,6 +45,8 @@ export default createCollection<SessionRecord>("LlmonSession").withSchema({
   deliverable: { ...Provider.String, default: "" },
   doneWhen: { ...Provider.String, default: "" },
   resourceIds: { ...Provider.Mixed, default: [] },
+  evidenceNote: { ...Provider.String, default: "" },
+  evidenceLink: { ...Provider.String, default: "" },
   createdAt: { ...Provider.Date, required: true },
   updatedAt: { ...Provider.Date, required: true },
 });

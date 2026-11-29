@@ -208,9 +208,36 @@ export const de: Copy = {
       emptyText:
         "Wenn du eine Lerneinheit aus deinem Lernplan abschließt, werden ihre Zeit und ihre Nachweise hier festgehalten.",
       emptyAction: "Lernplan öffnen",
+      week: "Woche",
+      month: "Monat",
+      range: "Zeitraum",
+      previous: (unit: "week" | "month") =>
+        unit === "week" ? "Vorherige Woche" : "Vorheriger Monat",
+      next: (unit: "week" | "month") => (unit === "week" ? "Nächste Woche" : "Nächster Monat"),
+      learningTime: "Lernzeit",
+      ofPlanned: (planned: string) => `von ${planned} geplant`,
+      sessionsCompleted: "Erledigte Einheiten",
+      inPeriod: (unit: "week" | "month") =>
+        unit === "week" ? "in dieser Woche" : "in diesem Monat",
+      skillsPractised: "Geübte Fähigkeiten",
+      withCompleted: "mit einer erledigten Einheit",
+      chartTitle: (unit: "week" | "month") =>
+        unit === "week" ? "Lernzeit je Tag" : "Lernzeit je Woche",
+      chartLabel: "Lernminuten je Zeitraum",
+      bar: (label: string, completed: number, planned: number) =>
+        `${label}: ${completed} von ${planned} Minuten erledigt`,
+      completed: "Erledigt",
+      planned: "Geplant",
+      bySkill: "Zeit je Fähigkeit",
+      noTime: "Noch keine Lernzeit erfasst.",
+      history: "Verlauf der Einheiten",
+      scheduled: "Geplant",
+      noSessions:
+        "Keine Einheiten in diesem Zeitraum. Wähle eine andere Woche oder einen anderen Monat.",
+      openHint: "Prüfe diese Einheit und ihre Zeit in deinem Lernplan.",
+      openSession: "Im Lernplan öffnen",
+      loading: "Fortschritt wird geladen …",
     },
-    comingSoon:
-      "Dieser Teil von llmon wird gerade gebaut. Er kommt in einer der nächsten Versionen.",
   },
 
   model: {
@@ -282,7 +309,7 @@ export const de: Copy = {
       remove: "Entfernen",
       clear: "Auswahl aufheben",
       removeConfirm: (count: number) =>
-        `${count === 1 ? "1 Fähigkeit" : `${count} Fähigkeiten`} aus deinem Profil entfernen? Ihre Lerneinheiten und Ressourcen werden ebenfalls entfernt; deine Erfahrungseinträge bleiben.`,
+        `${count === 1 ? "1 Fähigkeit" : `${count} Fähigkeiten`} aus deinem Profil entfernen? Ihre Lerneinheiten mit erfasster Lernzeit und Nachweisen sowie ihre Ressourcen werden ebenfalls entfernt; deine Erfahrungseinträge bleiben.`,
       removed: (count: number) =>
         count === 1 ? "1 Fähigkeit entfernt." : `${count} Fähigkeiten entfernt.`,
       updated: (count: number, status: string) =>
@@ -342,7 +369,7 @@ export const de: Copy = {
       saved: "Fähigkeit gespeichert.",
       remove: "Fähigkeit entfernen",
       removeConfirm: (name: string) =>
-        `„${name}“ aus deinem Profil entfernen? Deine Erfahrungseinträge bleiben erhalten.`,
+        `„${name}“ aus deinem Profil entfernen? Ihre Lerneinheiten mit erfasster Lernzeit und Nachweisen sowie ihre Ressourcen werden ebenfalls entfernt; deine Erfahrungseinträge bleiben erhalten.`,
       removed: "Fähigkeit entfernt.",
       duplicate: (name: string) => `„${name}“ ist schon in deinem Profil.`,
       openExisting: "Vorhandene Fähigkeit öffnen",
@@ -691,6 +718,16 @@ export const de: Copy = {
       saved: "Einheit gespeichert.",
       created: "Einheit hinzugefügt.",
       deleted: "Einheit gelöscht.",
+      evidence: "Lernnachweis",
+      evidenceNote: "Notiz",
+      evidenceNotePlaceholder: "Was kannst du jetzt zeigen?",
+      evidenceLink: "Link",
+      evidenceLinkPlaceholder: "https://github.com/…",
+      evidenceSave: "Nachweis speichern",
+      evidenceSaved: "Nachweis gespeichert.",
+      evidenceCleared: "Nachweis entfernt.",
+      evidenceInvalidLink: "Gib einen Link ein, der mit https:// beginnt.",
+      evidenceTooLong: (max: number) => `Die Notiz darf höchstens ${max} Zeichen lang sein.`,
     },
     errors: {
       session_overlap: (title: string) =>
@@ -701,6 +738,7 @@ export const de: Copy = {
       session_limit: "Du hast die Zahl an Einheiten erreicht, die llmon für dich speichern kann.",
       resource_limit: "Du hast die Zahl an Ressourcen erreicht, die llmon für dich speichern kann.",
       past_midnight: "Eine Einheit muss bis Mitternacht enden.",
+      not_complete: "Nachweise lassen sich nur zu einer erledigten Einheit hinzufügen.",
     },
     template: {
       titles: [
@@ -929,7 +967,7 @@ export const de: Copy = {
           body: [
             "Dein Konto: Vorname, E-Mail-Adresse und ein gehashtes Passwort.",
             "Wenn du die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel deiner Authenticator-App verschlüsselt und deine Ersatzcodes nur als Fingerabdrücke. Wenn du ein Zurücksetzen anforderst: einen Fingerabdruck des Links, bis er benutzt wird oder nach 30 Minuten abläuft.",
-            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierung, Beschreibung, Zieldatum), Farben, Nachweisnotizen und Quellen, die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität und ob sie erledigt sind) sowie die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung).",
+            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierung, Beschreibung, Zieldatum), Farben, Nachweisnotizen und Quellen, die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst) sowie die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung).",
             "Eine Lebenslauf-Datei, die du wählst, wird in deinem Browser gelesen und nie hochgeladen; nur ihr Text geht zum Lesen an llmon. llmon behält diesen Text nicht: Gespeichert werden nur die Einträge und Fähigkeiten, die du behalten willst. Links in einer Projektbeschreibung und in vorgeschlagenen Ressourcen werden als Text gespeichert und von llmon nie geöffnet oder geprüft.",
             "Wir nutzen diese Daten nur, um dir llmon bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Es gibt keine Werbung, keine Analyse und kein Profiling.",
           ],
@@ -960,7 +998,7 @@ export const de: Copy = {
             "Wenn du einen Lebenslauf importierst oder eine Projektbeschreibung analysierst, schickt llmon diesen Text an das Sprachmodell, das der Betreiber eingerichtet hat. Es schlägt Erfahrungseinträge, Fähigkeiten, Anforderungen und deren Bezug zu deiner Erfahrung vor. llmons eigene Regeln prüfen jeden Vorschlag, und nichts wird gespeichert, bevor du es annimmst.",
             "Wenn du einen Lernplan erstellst, schickt llmon an das Modell: das Lernziel (Name der Fähigkeit, aktuelles und Zielniveau, angestrebtes Ergebnis sowie sein strategisches Ziel mit den Wochen bis zum Zieldatum), die Anforderungen und Titel der Projektbeschreibungen dahinter mit Vergleichsergebnis und Notiz, deine zum Ziel passenden Erfahrungseinträge, die Namen deiner gefestigten Fähigkeiten, die erledigten Einheiten zu diesem Ziel und deine Angaben im Planer (dein Wochenziel, wie du lernst und deine Ausstattung). Es schlägt Titel, Schritte, Ergebnisse, Prüfungen, Ressourcen und Zertifikate vor. Erfüllen Einheiten llmons Regeln nicht, bittet llmon das Modell einmal um Verbesserung. Bittest du um Änderungen an einem Plan, im Planer oder über den Assistenten, schickt llmon auch den angezeigten Plan und deine Rückmeldung dazu. Deine Angaben im Planer und deine Rückmeldung werden nicht auf dem Server gespeichert. Dauer und Uhrzeiten folgen llmons eigenen Regeln. Vorgeschlagene Links stammen vom Modell und werden von llmon nicht geprüft; gespeichert werden nur die Einheiten und Ressourcen, die du hinzufügst.",
             "Standardmäßig läuft das Modell auf dem eigenen Server des Betreibers, der Text verlässt ihn also nicht. Eine Installation, die stattdessen einen externen Anbieter nutzt (etwa OpenAI oder Anthropic), muss diesen Anbieter auf dieser Seite nennen; der Text wird dann von diesem Anbieter verarbeitet.",
-            "Wenn du den llmon-Assistenten fragst, schickt llmon deine Nachricht, die letzten Gesprächsschritte und das, worum es auf der offenen Seite geht, an das Modell: deine Fähigkeiten mit Niveau und Status und je nach Seite die Einheiten dieser Woche, deine Projektbeschreibungen mit Anforderungen und Entscheidungen, deine Erfahrungseinträge oder deine behaltenen Ressourcen. Das Modell antwortet und kann eine Aktion vorschlagen, etwa eine Fähigkeit hinzufügen oder eine Seite öffnen; die Seite führt sie mit ihren üblichen Prüfungen aus. Das Gespräch wird nicht auf dem Server gespeichert. Wenn du sprichst statt zu schreiben, macht dein Browser die Spracherkennung; Chrome und Edge schicken die Aufnahme dafür an Google oder Microsoft.",
+            "Wenn du den llmon-Assistenten fragst, schickt llmon deine Nachricht, die letzten Gesprächsschritte und das, worum es auf der offenen Seite geht, an das Modell: deine Fähigkeiten mit Niveau und Status und je nach Seite die Einheiten dieser Woche, die Lernzeit des in Fortschritt gezeigten Zeitraums, deine Projektbeschreibungen mit Anforderungen und Entscheidungen, deine Erfahrungseinträge oder deine behaltenen Ressourcen. Das Modell antwortet und kann eine Aktion vorschlagen, etwa eine Fähigkeit hinzufügen oder eine Seite öffnen; die Seite führt sie mit ihren üblichen Prüfungen aus. Das Gespräch wird nicht auf dem Server gespeichert. Wenn du sprichst statt zu schreiben, macht dein Browser die Spracherkennung; Chrome und Edge schicken die Aufnahme dafür an Google oder Microsoft.",
             "Ein Lesevorgang läuft als Hintergrundaufgabe. Sein Ergebnis bleibt höchstens 30 Minuten im Arbeitsspeicher des Servers und wird verworfen, wenn du es nicht speicherst. Die Texte an das Modell und seine Antworten werden nicht protokolliert.",
           ],
         },
@@ -1098,7 +1136,8 @@ export const de: Copy = {
       skills: "Ich füge Fähigkeiten hinzu oder setze ihren Lernstatus.",
       brief: "Ich erkläre, wie diese Projektbeschreibung zu deiner Erfahrung passt.",
       education: "Ich öffne den Planer für ein Lernziel oder hake eine Einheit ab.",
-      progress: "Ich fasse zusammen, was du diese Woche geschafft hast.",
+      progress:
+        "Ich fasse zusammen, was du in der gezeigten Woche oder im gezeigten Monat geschafft hast.",
       account: "Frag mich zu deinen Kontoeinstellungen.",
     },
     suggestions: {
@@ -1106,7 +1145,7 @@ export const de: Copy = {
       skills: ["Welche Fähigkeiten muss ich prüfen?", "Mach Kotlin zum Lernziel"],
       brief: ["Was fehlt mir für diese Beschreibung?"],
       education: ["Was passt in meine Woche?", "Plan erstellen"],
-      progress: ["Wie viel habe ich diese Woche gelernt?"],
+      progress: ["Wie viel Lernzeit habe ich erfasst?"],
       account: ["Wie schalte ich die Zwei-Faktor-Anmeldung ein?"],
     },
     targets: {

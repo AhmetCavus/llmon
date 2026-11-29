@@ -5,6 +5,7 @@ import {
   overlaps,
   PLAN_LIMITS,
   sessionCreateSchema,
+  sessionEvidenceSchema,
   sessionUpdateSchema,
   weekOf,
   type Session,
@@ -150,6 +151,30 @@ export async function update(account: Account, id: string, input: unknown): Prom
   });
   if (!updated) {
     throw notFound();
+  }
+  return updated;
+}
+
+/**
+ * The evidence of a completed session, in any week: only the note and link change. A session
+ * that is not complete keeps everything.
+ */
+export async function saveEvidence(account: Account, id: string, input: unknown): Promise<Session> {
+  const { note, link } = sessionEvidenceSchema.parse(input);
+  const session = await repository.find(account.id, id);
+  if (!session) {
+    throw notFound();
+  }
+  if (!session.done) {
+    throw new LlmonError(409, "not_complete");
+  }
+  const updated = await repository.updateEvidence(account.id, id, {
+    evidenceNote: note,
+    evidenceLink: link,
+  });
+  if (!updated) {
+    // Reopened between the read and the write.
+    throw new LlmonError(409, "not_complete");
   }
   return updated;
 }

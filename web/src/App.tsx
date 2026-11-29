@@ -19,7 +19,7 @@ import { AuthPage } from "./pages/AuthPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LegalPage } from "./pages/LegalPage";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/RecoveryPages";
-import { WorkspacePage } from "./pages/WorkspacePage";
+import { ProgressPage } from "./pages/ProgressPage";
 import { BriefReviewPage } from "./pages/BriefReviewPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EducationPage } from "./pages/EducationPage";
@@ -58,7 +58,7 @@ function SignedInPage({
     return <EducationPage />;
   }
   if (view === "progress") {
-    return <WorkspacePage view={view} />;
+    return <ProgressPage />;
   }
   return <DashboardPage />;
 }

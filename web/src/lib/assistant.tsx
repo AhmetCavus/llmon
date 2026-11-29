@@ -21,6 +21,7 @@ import {
   type AssistantTurn,
   type AssistantView,
   type NavigationTarget,
+  type ProgressUnit,
   type SkillStatus,
 } from "@llmon/shared";
 import { useLearning } from "./learning";
@@ -43,6 +44,8 @@ export type PageRegistration = {
   services: Partial<AssistantHandlers>;
   /** The plan preview on screen, sent with each question while the page offers revise_plan. */
   plan?: AssistantPlan | null;
+  /** The period Progress shows; the server reads its figures. */
+  period?: { unit: ProgressUnit; from: string } | null;
 };
 
 export type AssistantPhase = "idle" | "listening" | "thinking" | "answering" | "speaking";
@@ -339,6 +342,7 @@ export function AssistantProvider({
           context: {
             today,
             plan: offered.includes("revise_plan") ? (registration?.plan ?? null) : null,
+            period: view.page === "progress" ? (registration?.period ?? null) : null,
           },
           history: history.slice(-ASSISTANT_LIMITS.history).map((turn) => ({
             ...turn,

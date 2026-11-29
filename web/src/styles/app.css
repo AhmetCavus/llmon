@@ -1673,3 +1673,79 @@ th .skill-pick input {
     order: 0;
   }
 }
+
+/* Progress (kit-detail.css), re-pointed to the roles: completed learning is positive,
+   planned time and the period controls are secondary, each goal's share is its colour. */
+.det-buttons .chip[aria-pressed="true"] {
+  background: var(--secondary-soft);
+  border-color: var(--secondary-edge);
+  color: var(--secondary);
+}
+.det-completed,
+.det-legend i {
+  background: var(--positive);
+}
+.det-planned,
+.det-legend span + span i {
+  background: var(--secondary-soft);
+  border-top: 1px solid var(--secondary-edge);
+}
+.det-legend span + span i {
+  border: 1px solid var(--secondary-edge);
+}
+.det-stats .stat:first-child strong {
+  color: var(--positive);
+}
+.det-stats .stat small {
+  display: block;
+}
+.det-focus li .det-line i {
+  background: var(--goal);
+}
+.det-row-title small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.det-session-inner .evidence-form {
+  gap: 0.6rem;
+}
+.det-session-inner .evidence-form .btn {
+  margin-top: 0;
+}
+.det-empty {
+  margin: 0.6rem 0 0.2rem;
+}
+.evidence-fields {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.evidence-fields legend {
+  font-size: 0.82rem;
+  font-weight: 620;
+  color: var(--sub);
+  margin-bottom: 0.35rem;
+  padding: 0;
+}
+.evidence-fields textarea {
+  resize: vertical;
+}
+.field-error {
+  margin: -0.25rem 0 0;
+  font-size: 0.8rem;
+  color: var(--negative);
+}
+.evidence-fields [aria-invalid="true"] {
+  border-color: var(--negative);
+}
+.evidence-link {
+  overflow-wrap: anywhere;
+}
+.evidence-link a {
+  color: var(--secondary);
+}

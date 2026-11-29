@@ -3,7 +3,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { after, before, test } from "node:test";
 import { addDays, weekOf } from "@llmon/shared";
-import { createConnection, type Connection } from "mongoose";
+import { createConnection, Types, type Connection } from "mongoose";
 
 const JWT_SECRET = "integration-test-only-secret-5a1f0c2e9d7b";
 const ADMIN_PASSWORD = "Admin-Test!#Only9";
@@ -1366,6 +1366,164 @@ test("sessions: CRUD, overlaps, the current week, foreign ids and the week limit
   }
   const full = await add({ skillId: busySkill, date: week[6], start: "20:00", minutes: 30 }, busy);
   assert.equal(full.json.error, "week_full");
+});
+
+test("evidence and progress: completed sessions of any week, read-only past periods", async () => {
+  const token = await account("zola");
+  const other = await account("abel");
+  const ownerId = (await call("GET", "/api/llmon/account", token)).json.data.id;
+  const skillId = await learningSkill(token, "Rust");
+  const { today, week } = thisWeek();
+  const monday = week[0]!;
+  const add = (start: string, minutes: number) =>
+    call("POST", api("/sessions"), token, {
+      today,
+      skillId,
+      title: `Practise at ${start}`,
+      date: monday,
+      start,
+      minutes,
+    });
+  const first = (await add("09:00", 45)).json.data;
+  const open = (await add("12:00", 30)).json.data;
+  assert.deepEqual([first.evidenceNote, first.evidenceLink], ["", ""]);
+  const complete = (id: string, done: boolean) =>
+    call("PUT", api(`/sessions/${id}`), token, {
+      today,
+      date: monday,
+      start: id === first.id ? "09:00" : "12:00",
+      minutes: id === first.id ? 45 : 30,
+      priority: "normal",
+      done,
+    });
+  assert.equal((await complete(first.id, true)).status, 200);
+
+  const evidence = (id: string, body: object, who = token) =>
+    call("PUT", api(`/sessions/${id}/evidence`), who, body);
+  const saved = await evidence(first.id, {
+    note: " Demo runs on Android ",
+    link: "https://github.com/example/demo",
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.json));
+  assert.deepEqual(
+    [saved.json.data.evidenceNote, saved.json.data.evidenceLink, saved.json.data.minutes],
+    ["Demo runs on Android", "https://github.com/example/demo", 45],
+  );
+  const http = await evidence(first.id, { note: "", link: "http://example.com/demo" });
+  assert.equal(http.status, 400);
+  assert.ok(http.json.fields.fieldErrors.link, "the link field is named");
+  assert.equal((await evidence(open.id, { note: "Too early" })).json.error, "not_complete");
+  assert.equal(
+    (await evidence(first.id, { note: "Not mine" }, other)).status,
+    404,
+    "another learner's session reads as not found",
+  );
+  assert.equal((await evidence("nonsense", { note: "x" })).status, 404);
+
+  // Reopening keeps the evidence; completing again shows it once more.
+  assert.equal((await complete(first.id, false)).json.data.evidenceNote, "Demo runs on Android");
+  assert.equal(
+    (await complete(first.id, true)).json.data.evidenceLink,
+    "https://github.com/example/demo",
+  );
+
+  // A past session: readable in Progress, its evidence changeable, nothing else.
+  const sessions = database.db!.collection(
+    (await database.db!.listCollections().toArray())
+      .map((entry) => entry.name)
+      .find((name) => /llmonsession/i.test(name))!,
+  );
+  const lastWeek = addDays(monday, -7);
+  await sessions.updateOne({ _id: new Types.ObjectId(first.id) }, { $set: { date: lastWeek } });
+  // A record from before evidence existed reads with empty evidence.
+  const oldId = new Types.ObjectId();
+  const now = new Date();
+  await sessions.insertOne({
+    _id: oldId,
+    ownerId,
+    skillId,
+    title: "An older session",
+    outcome: "",
+    date: addDays(lastWeek, 1),
+    start: "10:00",
+    minutes: 60,
+    priority: "normal",
+    done: false,
+    doneAt: null,
+    source: "manual",
+    createdAt: now,
+    updatedAt: now,
+  });
+  const progress = (query: Record<string, string>, who = token) =>
+    call("GET", api(`/progress?${new URLSearchParams({ today, ...query })}`), who);
+  const past = await progress({ unit: "week", from: lastWeek });
+  assert.equal(past.status, 200, JSON.stringify(past.json));
+  assert.deepEqual(past.json.data.period, {
+    unit: "week",
+    from: lastWeek,
+    to: addDays(lastWeek, 6),
+  });
+  assert.deepEqual(
+    past.json.data.sessions.map((session: any) => [
+      session.title,
+      session.done,
+      session.evidenceNote,
+    ]),
+    [
+      ["Practise at 09:00", true, "Demo runs on Android"],
+      ["An older session", false, ""],
+    ],
+  );
+  const current = await progress({ unit: "week", from: monday });
+  assert.deepEqual(
+    current.json.data.sessions.map((session: any) => session.id),
+    [open.id],
+  );
+  const pastEvidence = await evidence(first.id, { note: "Recorded the demo", link: "" });
+  assert.equal(pastEvidence.status, 200, "evidence changes in any week");
+  assert.deepEqual(
+    [pastEvidence.json.data.date, pastEvidence.json.data.evidenceLink],
+    [lastWeek, ""],
+  );
+  assert.equal(
+    (
+      await call("PUT", api(`/sessions/${first.id}`), token, {
+        today,
+        date: lastWeek,
+        start: "09:00",
+        minutes: 45,
+        priority: "normal",
+        done: false,
+      })
+    ).json.error,
+    "outside_week",
+    "a past session cannot be reopened or moved",
+  );
+
+  const month = await progress({ unit: "month", from: `${lastWeek.slice(0, 7)}-01` });
+  assert.equal(month.status, 200);
+  assert.ok(month.json.data.sessions.some((session: any) => session.id === first.id));
+  const nextMonth = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 1))
+    .toISOString()
+    .slice(0, 10);
+  assert.equal((await progress({ unit: "month", from: nextMonth })).json.error, "invalid_input");
+  assert.equal((await progress({ unit: "week", from: addDays(monday, 7) })).status, 400);
+  assert.equal(
+    (await progress({ unit: "week", from: addDays(monday, 1) })).status,
+    400,
+    "not a Monday",
+  );
+  assert.equal((await progress({ unit: "year", from: monday })).status, 400);
+  assert.equal(
+    (await progress({ unit: "week", from: monday, today: addDays(today, 3) })).status,
+    400,
+    "a today far from the server's date is refused",
+  );
+  assert.deepEqual(
+    (await progress({ unit: "week", from: lastWeek }, other)).json.data.sessions,
+    [],
+    "another learner sees none of these sessions",
+  );
 });
 
 test("resources: listed per learner and removable; deleting a skill removes its plan", async () => {

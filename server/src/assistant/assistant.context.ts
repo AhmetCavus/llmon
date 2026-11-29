@@ -1,12 +1,15 @@
 import {
   filterSkills,
   isPlausibleToday,
+  progressSummary,
+  timeBySkill,
   scheduledMinutes,
   sessionState,
   sortSessions,
   weekOf,
   type AssistantRequest,
   type Brief,
+  type Progress,
   type Experience,
   type Resource,
   type Session,
@@ -15,6 +18,7 @@ import {
 import * as briefs from "../briefs/briefs.repository.js";
 import * as experience from "../experience/experience.repository.js";
 import type { Account } from "../platform/access.js";
+import { periodSessions } from "../progress/progress.service.js";
 import * as resources from "../resources/resources.repository.js";
 import { weekSessions } from "../sessions/sessions.service.js";
 import * as skills from "../skills/skills.repository.js";
@@ -42,7 +46,8 @@ const PAGE_LINES: Record<AssistantRequest["view"]["page"], string> = {
     "One project brief's review: its requirements, how they compare with the learner's experience, and the learner's decisions.",
   education:
     "The Education Plan: this week's learning sessions, their priorities and kept resources.",
-  progress: "Progress: what the learner completed this week.",
+  progress:
+    "Progress: the learning time, sessions completed and skills practised in the week or month shown, and the time by skill.",
   account: "The account settings: name, password, two-factor sign-in and deleting the account.",
 };
 
@@ -139,6 +144,23 @@ function briefLines(brief: Brief): string {
   ].join("\n");
 }
 
+/** The period Progress shows: its figures and time by skill, without evidence. */
+function progressLines(progress: Progress, skillList: Skill[]): string {
+  const summary = progressSummary(progress.sessions);
+  const name = (id: string) => skillList.find((skill) => skill.id === id)?.name ?? "";
+  const bySkill = timeBySkill(progress.sessions).map(
+    (entry) =>
+      `- ${name(entry.skillId)}: ${entry.minutes} min completed (${Math.round(entry.share * 100)} %)`,
+  );
+  return [
+    `Shown: the ${progress.period.unit} from ${progress.period.from} to ${progress.period.to}.`,
+    `Learning time: ${summary.completedMinutes} of ${summary.plannedMinutes} planned minutes completed.`,
+    `Sessions completed: ${summary.completed} of ${summary.total}.`,
+    `Skills practised: ${summary.skillsPractised}.`,
+    bySkill.length > 0 ? `Time by skill:\n${bySkill.join("\n")}` : "No sessions in this period.",
+  ].join("\n");
+}
+
 function experienceLines(list: Experience[]): string {
   if (list.length === 0) {
     return "No experience entries yet.";
@@ -184,6 +206,13 @@ export async function buildContext(
     sessions = await weekSessions(account.id, week);
     if (["dashboard", "education", "progress"].includes(view.page)) {
       sections.push({ tag: "week", text: weekLines(week, sessions, list, today) });
+    }
+  }
+
+  if (view.page === "progress" && today && context.period) {
+    const shown = await periodSessions(account.id, context.period.unit, context.period.from, today);
+    if (shown) {
+      sections.push({ tag: "progress", text: progressLines(shown, list) });
     }
   }
 

@@ -7,4 +7,5 @@ export const sessionRoutes = Router();
 sessionRoutes.get("/", controller.list);
 sessionRoutes.post("/", controller.create);
 sessionRoutes.put("/:id", controller.update);
+sessionRoutes.put("/:id/evidence", controller.saveEvidence);
 sessionRoutes.delete("/:id", controller.remove);

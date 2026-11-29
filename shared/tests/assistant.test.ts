@@ -20,7 +20,7 @@ test("assistant requests take assma's parameters with llmon's pages and services
   assert.equal(parsed.voice, false);
   assert.deepEqual(parsed.view, { page: "skills", briefId: null });
   assert.deepEqual(parsed.services, ["set_skill_status", "add_skill"], "services kept once");
-  assert.deepEqual(parsed.context, { today: null, plan: null });
+  assert.deepEqual(parsed.context, { today: null, plan: null, period: null });
   assert.deepEqual(parsed.history, []);
 
   const invalid = [
@@ -30,6 +30,16 @@ test("assistant requests take assma's parameters with llmon's pages and services
     { message: "hi", view: { page: "brief", briefId: "nope" } },
     { message: "hi", view: { page: "skills" }, services: ["revise_email"] },
     { message: "hi", view: { page: "skills" }, context: { today: "2026-02-30" } },
+    {
+      message: "hi",
+      view: { page: "progress" },
+      context: { period: { unit: "year", from: "2026-11-01" } },
+    },
+    {
+      message: "hi",
+      view: { page: "progress" },
+      context: { period: { unit: "month", from: "2026-11-31" } },
+    },
     {
       message: "hi",
       view: { page: "skills" },

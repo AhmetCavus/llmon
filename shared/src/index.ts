@@ -10,4 +10,5 @@ export * from "./briefs.js";
 export * from "./matching.js";
 export * from "./cvImport.js";
 export * from "./plans.js";
+export * from "./progress.js";
 export * from "./assistant.js";
