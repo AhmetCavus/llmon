@@ -1,24 +1,7 @@
 import { z } from "zod";
 import type { YappioClient } from "yappio-client";
 import { removedSchema } from "../contracts.js";
-import {
-  accountOptionsSchema,
-  accountSchema,
-  acknowledgedSchema,
-  adminOverviewSchema,
-  adminUserSchema,
-  loginResultSchema,
-  sessionTokenSchema,
-  twoFactorEnabledSchema,
-  twoFactorSetupSchema,
-  type AccountDelete,
-  type AdminRoleChange,
-  type LoginRequest,
-  type PasswordChange,
-  type RecoveryRequest,
-  type RecoveryReset,
-  type TwoFactorDisable,
-} from "../account.js";
+import { accountSchema, adminOverviewSchema } from "../account.js";
 import {
   briefCreatedSchema,
   briefJobSchema,
@@ -84,69 +67,12 @@ export class LlmonApi {
     private readonly baseUrl: string,
   ) {}
 
-  /** Signs in with password and, when the account uses it, the second factor. */
-  login(input: LoginRequest) {
-    return this.call("post", "/account/login", loginResultSchema, input);
-  }
-
-  accountOptions() {
-    return this.call("get", "/account/options", accountOptionsSchema);
-  }
-
-  requestRecovery(input: RecoveryRequest) {
-    return this.call("post", "/account/recovery", acknowledgedSchema, input);
-  }
-
-  resetPassword(input: RecoveryReset) {
-    return this.call("post", "/account/recovery/reset", acknowledgedSchema, input);
-  }
-
   account() {
     return this.call("get", "/account", accountSchema);
   }
 
-  changePassword(input: PasswordChange) {
-    return this.call("post", "/account/password", sessionTokenSchema, input);
-  }
-
-  setupTwoFactor(password: string) {
-    return this.call("post", "/account/two-factor/setup", twoFactorSetupSchema, { password });
-  }
-
-  enableTwoFactor(code: string) {
-    return this.call("post", "/account/two-factor/enable", twoFactorEnabledSchema, { code });
-  }
-
-  disableTwoFactor(input: TwoFactorDisable) {
-    return this.call("post", "/account/two-factor/disable", sessionTokenSchema, input);
-  }
-
-  deleteAccount(input: AccountDelete) {
-    return this.call("post", "/account/delete", removedSchema, input);
-  }
-
   adminOverview() {
     return this.call("get", "/admin/overview", adminOverviewSchema);
-  }
-
-  adminUsers() {
-    return this.call("get", "/admin/users", z.array(adminUserSchema));
-  }
-
-  adminSetRole(id: string, input: AdminRoleChange) {
-    return this.call("patch", `/admin/users/${id}`, adminUserSchema, input);
-  }
-
-  adminResetTwoFactor(id: string) {
-    return this.call("post", `/admin/users/${id}/reset-two-factor`, adminUserSchema);
-  }
-
-  adminSendRecovery(id: string, locale: "en" | "de") {
-    return this.call("post", `/admin/users/${id}/recovery`, acknowledgedSchema, { locale });
-  }
-
-  adminDeleteUser(id: string) {
-    return this.call("delete", `/admin/users/${id}`, removedSchema);
   }
 
   modelStatus() {
@@ -348,6 +274,10 @@ export class LlmonApi {
 export function toApiError(error: unknown): LlmonApiError {
   if (error instanceof LlmonApiError) {
     return error;
+  }
+  // yappio-client has no tokens (signed out, or the refresh was rejected): as an expired session.
+  if (error instanceof Error && (error as { code?: unknown }).code === "signed_out") {
+    return new LlmonApiError(401, "signed_out");
   }
   const parsed = z
     .object({

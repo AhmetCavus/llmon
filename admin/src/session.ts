@@ -1,81 +1,123 @@
-import { useCallback, useMemo, useState } from "react";
-import { YappioClient, type Profile } from "yappio-client";
-import { LlmonApi, toApiError, type Copy } from "@llmon/shared";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createAuth, YappioClient } from "yappio-client";
+import { LlmonApi, type AccountInfo, type Copy } from "@llmon/shared";
 
 export const apiBase = import.meta.env.VITE_API_URL || "http://localhost:4200";
+/** yappio-auth, where root administers people and roles. */
+export const authIssuer = import.meta.env.VITE_AUTH_ISSUER || "https://auth.yappai.de";
+const apiResource = import.meta.env.VITE_API_RESOURCE || apiBase;
+/** Set when a silent restore found no session, so this tab does not try again. */
+const SIGNED_OUT = "llmon-admin.signedOut";
 
-function isAdmin(profile: Profile | null): profile is Profile {
-  return profile?.role === "admin" || profile?.role === "root";
+function remember(signedOut: boolean): void {
+  try {
+    if (signedOut) {
+      sessionStorage.setItem(SIGNED_OUT, "1");
+    } else {
+      sessionStorage.removeItem(SIGNED_OUT);
+    }
+  } catch {
+    // Without storage, a reload restores once more.
+  }
 }
 
-function restoreProfile(client: YappioClient): Profile | null {
+function knownSignedOut(): boolean {
   try {
-    client.initializeFromStorage();
-    const profile = client.isInitialized() ? client.statusInfo().profile : null;
-    if (!isAdmin(profile) || client.isTokenExpired()) {
-      client.reset();
-      return null;
-    }
-    return profile;
+    return sessionStorage.getItem(SIGNED_OUT) === "1";
   } catch {
-    client.reset();
-    return null;
+    return false;
   }
+}
+
+function isAdministrator(role: AccountInfo["role"]): boolean {
+  return role === "admin" || role === "root";
 }
 
 export type AdminSession = ReturnType<typeof useAdminSession>;
 
-/** Signs in through llmon's own login, so the second factor applies to admins as well. */
+/**
+ * Signs in through yappio-auth with llmon's admin client, which yappio-auth opens to admin and
+ * root only. The API checks the role again on every request, so this only decides what the
+ * panel shows.
+ */
 export function useAdminSession(copy: Copy) {
-  const client = useMemo(() => new YappioClient({ baseUrl: apiBase }), []);
+  const auth = useMemo(
+    () =>
+      createAuth({
+        issuer: authIssuer,
+        clientId: "llmon-admin",
+        redirectUri: `${window.location.origin}/auth/callback`,
+        resource: apiResource,
+        locale: () => document.documentElement.lang,
+      }),
+    [],
+  );
+  const client = useMemo(() => new YappioClient({ baseUrl: apiBase, auth }), [auth]);
   const api = useMemo(() => new LlmonApi(client, apiBase), [client]);
-  const [profile, setProfile] = useState<Profile | null>(() => restoreProfile(client));
-  const [busy, setBusy] = useState(false);
+  const [profile, setProfile] = useState<AccountInfo | null>(null);
+  const [starting, setStarting] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const unsubscribe = auth.subscribe((event) => {
+      if (event.type === "signed_out") {
+        setProfile(null);
+      }
+    });
+    void start().then((leaving) => {
+      if (!leaving) {
+        setStarting(false);
+      }
+    });
+    return unsubscribe;
+
+    async function start(): Promise<boolean> {
+      if (auth.isRedirect()) {
+        const result = await auth.handleRedirect();
+        if (result.status === "signed_in") {
+          remember(false);
+          const account = await api.account().catch(() => null);
+          if (account && isAdministrator(account.role)) {
+            setProfile(account);
+          } else {
+            setError(account ? copy.admin.noPermission : copy.common.error);
+          }
+        } else if (result.status === "signed_out") {
+          remember(true);
+        } else {
+          // yappio-auth refuses people who are not administrators of llmon.
+          setError(
+            result.error === "access_denied" ? copy.admin.noPermission : copy.auth.loginFailed,
+          );
+        }
+        return false;
+      }
+      if (!knownSignedOut()) {
+        await auth.restore("/");
+        return true;
+      }
+      return false;
+    }
+    // Runs once per page load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const signIn = useCallback(() => {
+    remember(false);
+    void auth.signIn("/");
+  }, [auth]);
 
   const signOut = useCallback(
     (message = "") => {
-      client.reset();
       setProfile(null);
       setError(message);
+      remember(true);
+      if (auth.state === "signed_in") {
+        void auth.signOut();
+      }
     },
-    [client],
+    [auth],
   );
 
-  /** "code" means the password was right and the account asks for its second factor. */
-  async function signIn(email: string, password: string, code?: string) {
-    setBusy(true);
-    setError("");
-    try {
-      const result = await api.login({ email: email.trim(), password, code: code || undefined });
-      if (result.status === "code_required") {
-        return "code" as const;
-      }
-      const initialized = await client.initialize(result.token);
-      const next = initialized.success ? client.statusInfo().profile : null;
-      if (!isAdmin(next)) {
-        client.reset();
-        setError(next ? copy.admin.noPermission : copy.auth.loginFailed);
-        return "failed" as const;
-      }
-      setProfile(next);
-      return "ok" as const;
-    } catch (failure) {
-      const apiError = toApiError(failure);
-      setError(
-        apiError.isNetwork
-          ? copy.common.error
-          : apiError.code === "too_many_attempts"
-            ? copy.auth.tooMany
-            : apiError.code === "invalid_code"
-              ? copy.auth.codeFailed
-              : copy.auth.loginFailed,
-      );
-      return "failed" as const;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return { api, profile, busy, error, setError, signIn, signOut };
+  return { api, profile, starting, error, signIn, signOut };
 }

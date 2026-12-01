@@ -10,6 +10,7 @@ services:
       args:
         NPM_REGISTRY: ${NPM_REGISTRY:-http://192.168.178.131:4873/}
         VITE_API_URL: ${LLMON_API_URL:-https://llmon-api.yappai.de}
+        VITE_AUTH_ISSUER: ${AUTH_ISSUER:-https://auth.yappai.de}
         VITE_PROJECT_GITHUB_URL: ${VITE_PROJECT_GITHUB_URL:-https://github.com/AhmetCavus/llmon}
         VITE_LEGAL_NAME: ${VITE_LEGAL_NAME:-}
         VITE_LEGAL_ADDRESS: ${VITE_LEGAL_ADDRESS:-}
@@ -39,6 +40,7 @@ services:
       args:
         NPM_REGISTRY: ${NPM_REGISTRY:-http://192.168.178.131:4873/}
         VITE_API_URL: ${LLMON_API_URL:-https://llmon-api.yappai.de}
+        VITE_AUTH_ISSUER: ${AUTH_ISSUER:-https://auth.yappai.de}
     restart: unless-stopped
     expose: ["80"]
     networks: [dev-proxy]
@@ -69,8 +71,9 @@ services:
       DBNAME: llmon
       DB_URI: ${DB_URI_DOCKER:?Configure the server-side shared-mongo URI}
       ALLOWED_ORIGINS: ${LLMON_WEB_URL:-https://llmon.yappai.de},${LLMON_ADMIN_URL:-https://llmon-admin.yappai.de}
-      # Password-reset links point at the web app.
-      LLMON_WEB_URL: ${LLMON_WEB_URL:-https://llmon.yappai.de}
+      # Access tokens come from yappio-auth, for this API's public address.
+      AUTH_ISSUER: ${AUTH_ISSUER:-https://auth.yappai.de}
+      LLMON_API_URL: ${LLMON_API_URL:-https://llmon-api.yappai.de}
       # The model provider (see .env.example); llmon has no default model. Without
       # LLM_PROVIDER it uses the Ollama server below. API keys come from ../.env only.
       LLM_PROVIDER: ${LLM_PROVIDER:-}

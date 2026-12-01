@@ -4,16 +4,11 @@ import {
   preferredLocale,
   toApiError,
   type AdminOverview,
-  type AdminUser,
   type Locale,
 } from "@llmon/shared";
 import { Login } from "./Login";
 import { Overview } from "./Overview";
 import { useAdminSession, type AdminSession } from "./session";
-import { Users } from "./Users";
-
-type Tab = "overview" | "users";
-const TABS: Tab[] = ["overview", "users"];
 
 function Dashboard({
   session,
@@ -25,9 +20,7 @@ function Dashboard({
   onLocale: (locale: Locale) => void;
 }) {
   const copy = LOCALES[locale];
-  const [tab, setTab] = useState<Tab>("overview");
   const [overview, setOverview] = useState<AdminOverview | null>(null);
-  const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const { api, signOut } = session;
@@ -40,12 +33,7 @@ function Dashboard({
         signOut(copy.common.sessionExpired);
         return "";
       }
-      const known: Record<string, string> = {
-        not_allowed: copy.admin.users.notAllowed,
-        mail_unavailable: copy.admin.users.mailUnavailable,
-        mail_failed: copy.admin.users.mailFailed,
-      };
-      return known[apiError.code] ?? copy.common.error;
+      return copy.common.error;
     },
     [copy, signOut],
   );
@@ -54,9 +42,7 @@ function Dashboard({
     setBusy(true);
     setError("");
     try {
-      const [nextOverview, nextUsers] = await Promise.all([api.adminOverview(), api.adminUsers()]);
-      setOverview(nextOverview);
-      setUsers(nextUsers);
+      setOverview(await api.adminOverview());
     } catch (failure) {
       setError(failureText(failure));
     } finally {
@@ -80,7 +66,7 @@ function Dashboard({
           </div>
         </div>
         <div className="header-actions">
-          <span className="muted signed-in-as">{session.profile?.username}</span>
+          <span className="muted signed-in-as">{session.profile?.name}</span>
           <select
             value={locale}
             onChange={(event) => onLocale(event.target.value as Locale)}
@@ -99,19 +85,7 @@ function Dashboard({
       </header>
       <main className="main">
         <div className="page-heading">
-          <nav className="tabs" aria-label={copy.nav.label}>
-            {TABS.map((entry) => (
-              <button
-                key={entry}
-                type="button"
-                className={tab === entry ? "active" : ""}
-                aria-current={tab === entry ? "page" : undefined}
-                onClick={() => setTab(entry)}
-              >
-                {copy.admin.tabs[entry]}
-              </button>
-            ))}
-          </nav>
+          <h1>{copy.admin.tabs.overview}</h1>
           <button
             type="button"
             className="button ghost small"
@@ -127,20 +101,8 @@ function Dashboard({
             {error}
           </p>
         )}
-        {tab === "overview" && overview && <Overview overview={overview} copy={copy} />}
-        {tab === "users" && users && (
-          <Users
-            users={users}
-            copy={copy}
-            locale={locale}
-            api={api}
-            selfId={session.profile?._id ?? ""}
-            mailConfigured={overview?.system.mailConfigured ?? false}
-            failureText={failureText}
-            onChanged={load}
-          />
-        )}
-        {!overview && !users && !error && <p className="muted">{copy.common.loading}</p>}
+        {overview && <Overview overview={overview} copy={copy} />}
+        {!overview && !error && <p className="muted">{copy.common.loading}</p>}
       </main>
     </div>
   );
@@ -157,6 +119,10 @@ export default function App() {
     document.documentElement.lang = locale;
   }, [locale]);
 
+  if (session.starting) {
+    // Coming back from yappio-auth, or on the way there.
+    return null;
+  }
   return session.profile ? (
     <Dashboard session={session} locale={locale} onLocale={setLocale} />
   ) : (

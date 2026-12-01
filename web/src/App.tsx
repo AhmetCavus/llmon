@@ -18,7 +18,6 @@ import { AccountPage } from "./pages/AccountPage";
 import { AuthPage } from "./pages/AuthPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LegalPage } from "./pages/LegalPage";
-import { ForgotPasswordPage, ResetPasswordPage } from "./pages/RecoveryPages";
 import { ProgressPage } from "./pages/ProgressPage";
 import { BriefReviewPage } from "./pages/BriefReviewPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -27,9 +26,7 @@ import { SkillsPage } from "./pages/SkillsPage";
 import { AssistantProvider } from "./lib/assistant";
 import { LearningProvider } from "./lib/learning";
 
-const PUBLIC_PATHS = ["/", "/login", "/signup", "/forgot-password"];
-/** Reset links open for everyone: the person may still be signed in on this device. */
-const RESET_PATH = "/reset-password";
+const PUBLIC_PATHS = ["/", "/login", "/signup"];
 
 function asView(path: string): WorkspaceView | null {
   return WORKSPACE_VIEWS.find((view) => path === `/${view}`) ?? null;
@@ -65,26 +62,29 @@ function SignedInPage({
 
 function Routes() {
   const { copy } = usePreferences();
-  const session = useSession(copy);
+  // Opening a workspace page without tokens restores the session first.
+  const session = useSession(copy, isSignedInPath);
   const route = useRoute();
   const signedIn = Boolean(session.profile);
   const isPublic = PUBLIC_PATHS.includes(route.path);
   const known = isSignedInPath(route.path);
   // Legal pages are open to everyone, signed in or not.
   const legal = LEGAL_PAGES.find((page) => route.path === `/${page}`);
-  const resetting = route.path === RESET_PATH;
   const view = asView(route.path);
 
   useEffect(() => {
-    if (legal || resetting) {
+    // Nothing moves while the session is being restored or a sign-in is finishing.
+    if (legal || session.starting) {
       return;
     }
     if (signedIn && (isPublic || !known)) {
       navigate(HOME, { replace: true });
-    } else if (!signedIn && !isPublic) {
+    } else if (!signedIn && known) {
       navigate(signInFor(route.path), { replace: true });
+    } else if (!signedIn && !isPublic) {
+      navigate("/", { replace: true });
     }
-  }, [isPublic, known, legal, resetting, route.path, signedIn]);
+  }, [isPublic, known, legal, route.path, session.starting, signedIn]);
 
   useEffect(() => {
     const title = view
@@ -100,8 +100,8 @@ function Routes() {
   if (legal) {
     return <LegalPage page={legal} />;
   }
-  if (resetting) {
-    return <ResetPasswordPage session={session} />;
+  if (session.starting) {
+    return null;
   }
   if (signedIn) {
     return (
@@ -114,14 +114,8 @@ function Routes() {
       </LearningProvider>
     );
   }
-  if (route.path === "/signup") {
-    return <AuthPage mode="signup" session={session} />;
-  }
-  if (route.path === "/forgot-password") {
-    return <ForgotPasswordPage session={session} />;
-  }
-  if (route.path === "/login" || !isPublic) {
-    return <AuthPage mode="login" session={session} />;
+  if (route.path === "/login" || route.path === "/signup") {
+    return <AuthPage session={session} />;
   }
   return <LandingPage />;
 }
