@@ -120,47 +120,10 @@ export const de: Copy = {
 
   auth: {
     loginTitle: "Willkommen zurück",
-    signupTitle: "Starte mit llmon",
-    signupLead: "Erstelle dein Konto und plane, was du als Nächstes lernst.",
-    username: "Dein Vorname",
     email: "E-Mail",
-    password: "Passwort",
-    passwordHint: "8–72 Zeichen, davon mindestens zwei Sonderzeichen wie ! oder #.",
     login: "Anmelden",
-    signup: "Konto erstellen",
-    toSignup: "Neu hier? Konto erstellen",
-    toLogin: "Schon ein Konto? Anmelden",
-    loginFailed: "E-Mail oder Passwort ist falsch.",
-    signupFailed: "Das Konto konnte nicht erstellt werden.",
-    emailTaken: "Mit dieser E-Mail existiert bereits ein Konto.",
-    passwordLength: "Das Passwort muss 8–72 Zeichen haben.",
-    passwordSpecial: "Das Passwort braucht mindestens zwei Sonderzeichen.",
+    loginFailed: "Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.",
     logout: "Abmelden",
-    forgot: "Passwort vergessen?",
-    backToLogin: "Zurück zur Anmeldung",
-    codeTitle: "Noch ein Schritt",
-    codeLead:
-      "Gib den 6-stelligen Code aus deiner Authenticator-App ein. Handy nicht zur Hand? Nimm einen deiner Ersatzcodes.",
-    code: "Code",
-    codeFailed: "Dieser Code stimmt nicht. Warte auf den nächsten und versuch es noch einmal.",
-    tooMany: "Zu viele Versuche. Bitte warte ein paar Minuten und versuch es dann noch einmal.",
-    forgotTitle: "Passwort zurücksetzen",
-    forgotLead:
-      "Gib deine E-Mail ein. Wenn es dazu ein Konto gibt, schickt llmon dir einen Link, mit dem du ein neues Passwort wählst.",
-    forgotSend: "Link senden",
-    forgotSent:
-      "Wenn es zu dieser Adresse ein Konto gibt, ist ein Link unterwegs. Er gilt einmal und 30 Minuten lang.",
-    forgotUnavailable:
-      "Zurücksetzen per E-Mail ist auf dieser Installation nicht verfügbar. Bitte wende dich an den Kontakt im Impressum, um dein Passwort zurückzusetzen.",
-    resetTitle: "Neues Passwort wählen",
-    resetLead:
-      "Beim Speichern wirst du überall abgemeldet. Danach meldest du dich mit dem neuen Passwort an.",
-    newPassword: "Neues Passwort",
-    repeatPassword: "Neues Passwort wiederholen",
-    passwordMismatch: "Die beiden Passwörter stimmen nicht überein.",
-    resetSave: "Neues Passwort speichern",
-    resetDone: "Dein Passwort ist geändert. Melde dich mit dem neuen an.",
-    resetInvalid: "Dieser Link ist nicht mehr gültig. Fordere einen neuen an.",
   },
 
   nav: {
@@ -801,59 +764,10 @@ export const de: Copy = {
     name: "Name",
     role: "Rolle",
     roles: { user: "Nutzer", admin: "Admin", root: "Root" },
-    passwordTitle: "Passwort",
-    passwordLead: "Eine Änderung meldet dich auf deinen anderen Geräten ab.",
-    currentPassword: "Aktuelles Passwort",
-    changePassword: "Passwort ändern",
-    passwordChanged: "Passwort geändert. Andere Geräte sind abgemeldet.",
-    wrongPassword: "Das aktuelle Passwort stimmt nicht.",
-    twoFactorTitle: "Zwei-Faktor-Anmeldung",
-    twoFactorLead:
-      "Ein zweiter Schritt bei der Anmeldung: ein Code aus einer Authenticator-App auf deinem Handy. Selbst mit deinem Passwort kommt sonst niemand hinein.",
-    statusOn: "An",
-    statusOff: "Aus",
-    enable: "Zwei-Faktor-Anmeldung einrichten",
-    confirmPassword: "Bestätige zuerst mit deinem Passwort",
-    next: "Weiter",
-    scanTitle: "Diesen Code scannen",
-    scanLead:
-      "Öffne eine Authenticator-App (zum Beispiel Aegis, Google Authenticator oder 1Password) und scanne den QR-Code. Keine Kamera? Gib den Schlüssel von Hand ein.",
-    qrLabel: "QR-Code für deine Authenticator-App",
-    manualKey: "Schlüssel",
-    enterCode: "Gib dann den 6-stelligen Code aus der App ein",
-    activate: "Einschalten",
-    enabled: "Die Zwei-Faktor-Anmeldung ist an.",
-    backupTitle: "Ersatzcodes sichern",
-    backupLead:
-      "Jeder Code funktioniert einmal, wenn du deinen Authenticator nicht erreichst. Sie werden nur jetzt angezeigt, also bewahre sie sicher auf.",
-    backupCopy: "Codes kopieren",
-    backupCopied: "Kopiert.",
-    backupDone: "Ich habe sie gesichert",
-    backupLeft: (count: number) =>
-      count === 1 ? "Noch 1 Ersatzcode" : `Noch ${count} Ersatzcodes`,
-    disable: "Ausschalten",
-    disableLead:
-      "Gib dein Passwort und einen aktuellen Code ein, um die Zwei-Faktor-Anmeldung auszuschalten.",
-    disabled: "Die Zwei-Faktor-Anmeldung ist aus.",
-    deleteTitle: "Konto löschen",
-    deleteLead:
-      "Damit werden dein Konto und alles darin gelöscht: Fähigkeiten, Pläne, Lerneinheiten und Nachweise. Das lässt sich nicht rückgängig machen.",
-    deleteConfirm: "Mit deinem Passwort bestätigen",
-    deleteAction: "Mein Konto löschen",
-    deleted: "Dein Konto wurde gelöscht.",
-  },
-
-  mail: {
-    recovery: {
-      subject: "Dein llmon-Passwort zurücksetzen",
-      body: (name: string, link: string, minutes: number) => [
-        `Hallo ${name},`,
-        "du hast darum gebeten, dein llmon-Passwort zurückzusetzen. Öffne diesen Link, um ein neues zu wählen:",
-        link,
-        `Der Link funktioniert einmal und ${minutes} Minuten lang. Wenn du die Zwei-Faktor-Anmeldung nutzt, bleibt sie an.`,
-        "Wenn du das nicht warst, ignoriere diese E-Mail. Dein Passwort bleibt, wie es ist.",
-      ],
-    },
+    securityTitle: "Passwort und Zwei-Faktor-Anmeldung",
+    securityLead:
+      "Mit deinem yappai-Konto meldest du dich bei llmon und seinen Schwester-Apps an. Passwort, Zwei-Faktor-Anmeldung, das Verlassen von llmon und das Löschen deines Kontos verwaltest du auf den Anmeldeseiten von yappai.",
+    securityLink: "yappai-Konto verwalten",
   },
 
   admin: {
@@ -862,66 +776,25 @@ export const de: Copy = {
     loginTitle: "Admin-Anmeldung",
     noPermission: "Dieses Konto hat keine Admin-Rechte.",
     refresh: "Aktualisieren",
-    tabs: { overview: "Überblick", users: "Konten" },
+    tabs: { overview: "Überblick" },
     privacyNote:
       "Hier stehen nur Konten und Summen. Fähigkeiten, Pläne, Lerneinheiten und Nachweise bleiben privat.",
     overview: {
       users: "Konten",
-      admins: "Admins",
-      twoFactorUsers: "Mit Zwei-Faktor-Anmeldung",
       newUsersThisWeek: "Neu diese Woche",
       activeUsersThisWeek: "Aktiv diese Woche",
       peopleTitle: "Menschen",
+      peopleHint:
+        "Personen, Rollen und zweite Faktoren verwaltet Root im Anmeldedienst von yappai.",
+      peopleLink: "Zur Verwaltung",
     },
     system: {
       title: "System",
       version: "Version",
-      mail: "E-Mail",
-      mailOn: "eingerichtet",
-      mailOff: "nicht eingerichtet, daher ist Zurücksetzen per E-Mail aus",
       model: "Sprachmodell",
       modelOn: "erreichbar",
       modelOff: "nicht erreichbar, daher ist das automatische Lesen aus",
       modelMissing: "nicht eingerichtet (LLM_* oder OLLAMA_MODEL in .env)",
-    },
-    users: {
-      search: "Name oder E-Mail suchen",
-      count: (shown: number, total: number) => {
-        const accounts = total === 1 ? "1 Konto" : `${total} Konten`;
-        return shown === total ? accounts : `${shown} von ${accounts}`;
-      },
-      empty: "Keine passenden Konten.",
-      name: "Name",
-      email: "E-Mail",
-      role: "Rolle",
-      twoFactor: "2FA",
-      joined: "Seit",
-      lastActive: "Zuletzt aktiv",
-      never: "nie",
-      you: "du",
-      actions: "Aktionen",
-      makeAdmin: "Zum Admin machen",
-      makeUser: "Admin-Rechte entziehen",
-      resetTwoFactor: "Zwei-Faktor-Anmeldung zurücksetzen",
-      sendRecovery: "E-Mail zum Zurücksetzen senden",
-      delete: "Konto löschen",
-      confirmMakeAdmin: (name: string) =>
-        `${name} Admin-Rechte geben? Admins können jedes Konto verwalten.`,
-      confirmMakeUser: (name: string) => `${name} die Admin-Rechte entziehen?`,
-      confirmResetTwoFactor: (name: string) =>
-        `Zwei-Faktor-Anmeldung für ${name} ausschalten? Tu das nur, wenn du sicher weißt, wer fragt.`,
-      confirmSendRecovery: (email: string) => `Einen Link zum Zurücksetzen an ${email} senden?`,
-      deleteTitle: "Konto löschen",
-      deleteLead:
-        "Damit wird das Konto mit allen Fähigkeiten, Plänen, Lerneinheiten und Nachweisen gelöscht. Das lässt sich nicht rückgängig machen.",
-      deleteConfirm: (email: string) => `Gib ${email} zur Bestätigung ein`,
-      roleChanged: "Rolle geändert. Das Konto muss sich neu anmelden.",
-      twoFactorReset: "Die Zwei-Faktor-Anmeldung ist für dieses Konto ausgeschaltet.",
-      recoverySent: "E-Mail zum Zurücksetzen gesendet.",
-      deleted: "Konto gelöscht.",
-      mailUnavailable: "E-Mail ist nicht eingerichtet, oder das Konto hat keine E-Mail-Adresse.",
-      mailFailed: "Der Mailserver hat die Nachricht nicht angenommen.",
-      notAllowed: "Du darfst dieses Konto nicht ändern.",
     },
   },
 
@@ -965,8 +838,8 @@ export const de: Copy = {
         {
           title: "Was llmon speichert",
           body: [
-            "Dein Konto: Vorname, E-Mail-Adresse und ein gehashtes Passwort.",
-            "Wenn du die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel deiner Authenticator-App verschlüsselt und deine Ersatzcodes nur als Fingerabdrücke. Wenn du ein Zurücksetzen anforderst: einen Fingerabdruck des Links, bis er benutzt wird oder nach 30 Minuten abläuft.",
+            "Dein yappai-Konto, mit dem du dich bei llmon und den anderen Apps von yappai anmeldest: Vorname, E-Mail-Adresse und ein gehashtes Passwort. Der Anmeldedienst von yappai (auth.yappai.de) bewahrt es auf demselben Server auf; llmon selbst speichert nur die Kennung deines Kontos zu deinen Inhalten.",
+            "Wenn du in deinem yappai-Konto die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel deiner Authenticator-App verschlüsselt und deine Ersatzcodes nur als Fingerabdrücke. Wenn du ein Zurücksetzen anforderst: einen Fingerabdruck des Links, bis er benutzt wurde oder nach 30 Minuten abläuft. Beides bewahrt der Anmeldedienst auf.",
             "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierung, Beschreibung, Zieldatum), Farben, Nachweisnotizen und Quellen, die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst) sowie die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung).",
             "Eine Lebenslauf-Datei, die du wählst, wird in deinem Browser gelesen und nie hochgeladen; nur ihr Text geht zum Lesen an llmon. llmon behält diesen Text nicht: Gespeichert werden nur die Einträge und Fähigkeiten, die du behalten willst. Links in einer Projektbeschreibung und in vorgeschlagenen Ressourcen werden als Text gespeichert und von llmon nie geöffnet oder geprüft.",
             "Wir nutzen diese Daten nur, um dir llmon bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Es gibt keine Werbung, keine Analyse und kein Profiling.",
@@ -982,13 +855,13 @@ export const de: Copy = {
         {
           title: "Cookies und Speicher im Browser",
           body: [
-            "llmon setzt keine Cookies und nutzt kein Tracking. Es nutzt den lokalen Speicher deines Browsers für deine Anmeldung, Sprache und Darstellung, die für die App notwendig sind, dafür, ob der Assistent Antworten vorliest, und für deine Lernweise und Ausstattung aus dem Planer, damit sie beim nächsten Mal vorausgefüllt sind. Dein Gespräch mit dem Assistenten bleibt nur in diesem Browser-Tab (Sitzungsspeicher) und ist weg, wenn du ihn schließt.",
+            "llmon setzt keine Cookies und nutzt kein Tracking. Damit du angemeldet bleibst, setzt der Anmeldedienst von yappai notwendige Cookies auf auth.yappai.de; llmon hält deine Anmeldung nur im Speicher der geöffneten Seite. Den lokalen Speicher deines Browsers nutzt llmon für Sprache und Darstellung, die für die App notwendig sind, dafür, ob der Assistent Antworten vorliest, und für deine Lernweise und Ausstattung aus dem Planer, damit sie beim nächsten Mal vorausgefüllt sind. Dein Gespräch mit dem Assistenten bleibt nur in diesem Browser-Tab (Sitzungsspeicher) und ist weg, wenn du ihn schließt.",
           ],
         },
         {
           title: "Wie lange Daten bleiben",
           body: [
-            "Deine Daten bleiben, solange dein Konto besteht. Du kannst dein Konto mit allen Daten selbst unter „Konto“ löschen.",
+            "Deine Daten bleiben, solange dein Konto besteht. In deinen yappai-Kontoeinstellungen (verlinkt unter „Konto“) kannst du llmon verlassen oder dein ganzes yappai-Konto löschen; llmon löscht dann alle deine Daten.",
             "llmon ist in einem frühen Test. Daten können verloren gehen oder zurückgesetzt werden, wenn sich das Datenmodell ändert. Bewahre hier bitte nicht die einzige Kopie von etwas Wichtigem auf.",
           ],
         },
@@ -1005,14 +878,14 @@ export const de: Copy = {
         {
           title: "E-Mail",
           body: [
-            "llmon schreibt dir nur, wenn für deine Adresse ein Zurücksetzen des Passworts angefordert wird. Die Nachricht enthält nur den Link.",
+            "llmon selbst verschickt keine E-Mails. Der Anmeldedienst von yappai schreibt dir nur, um deine Adresse zu bestätigen und wenn für sie ein Zurücksetzen des Passworts angefordert wird.",
           ],
         },
         {
           title: "Verwaltung",
           body: [
-            "Die Admins des Betreibers sehen deinen Namen, deine E-Mail-Adresse, deine Rolle, ob die Zwei-Faktor-Anmeldung an ist, wann du beigetreten und zuletzt aktiv warst. Deine Erfahrung, Fähigkeiten, Projektbeschreibungen, Pläne, Lerneinheiten und Nachweise sehen sie nicht. Sie sehen, welches Sprachmodell eingerichtet ist und ob es erreichbar ist.",
-            "Auf deine Bitte können Admins deine Zwei-Faktor-Anmeldung ausschalten, dir eine E-Mail zum Zurücksetzen senden und dein Konto mit allen Daten löschen.",
+            "Die Verwaltungsansicht von llmon zeigt den Admins des Betreibers nur Summen, etwa die Zahl der Personen und wie viele diese Woche aktiv waren. Deine Erfahrung, Fähigkeiten, Projektbeschreibungen, Pläne, Lerneinheiten und Nachweise sehen sie nicht. Sie sehen, welches Sprachmodell eingerichtet ist und ob es erreichbar ist.",
+            "Konten werden im Anmeldedienst von yappai verwaltet. Dort sieht der Root-Admin des Betreibers deinen Namen, deine E-Mail-Adresse, die yappai-Apps, die du nutzt, und deine Rolle darin; auf deine Bitte kann er deine Zwei-Faktor-Anmeldung ausschalten, dir eine E-Mail zum Zurücksetzen senden und dein Konto mit allen Daten löschen.",
           ],
         },
         {
@@ -1042,7 +915,7 @@ export const de: Copy = {
         {
           title: "Dein Konto",
           body: [
-            "Du brauchst ein Konto mit gültiger E-Mail-Adresse und einem Passwort, das du für dich behältst. Unter „Konto“ kannst du die Zwei-Faktor-Anmeldung einschalten. Das Konto ist persönlich. Sag uns Bescheid, wenn du glaubst, dass jemand anderes es nutzt.",
+            "Du brauchst ein yappai-Konto mit gültiger E-Mail-Adresse und einem Passwort, das du für dich behältst; damit meldest du dich auch bei den anderen Apps von yappai an. In seinen Kontoeinstellungen kannst du die Zwei-Faktor-Anmeldung einschalten („Konto“ in llmon führt dorthin). Das Konto ist persönlich. Sag uns Bescheid, wenn du glaubst, dass jemand anderes es nutzt.",
           ],
         },
         {
@@ -1083,7 +956,7 @@ export const de: Copy = {
       lead: "llmon setzt keine Cookies und nutzt kein Tracking. Es nutzt nur Speicher in deinem Browser.",
       necessaryTitle: "Notwendig",
       necessaryText:
-        "Deine Anmeldung, Sprache und Darstellung, das Gespräch mit dem Assistenten in diesem Tab und ob er vorliest sowie deine Planer-Einstellungen. Ohne sie funktioniert die App nicht.",
+        "Sprache und Darstellung, das Gespräch mit dem Assistenten in diesem Tab und ob er vorliest sowie deine Planer-Einstellungen. Ohne sie funktioniert die App nicht.",
       alwaysOn: "Immer an",
       trackingTitle: "Statistik und Marketing",
       trackingText: "Keine. Es gibt nichts auszuschalten.",

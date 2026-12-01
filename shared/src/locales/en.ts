@@ -118,46 +118,10 @@ export const en = {
 
   auth: {
     loginTitle: "Welcome back",
-    signupTitle: "Start with llmon",
-    signupLead: "Create your account to plan what you learn next.",
-    username: "Your first name",
     email: "Email",
-    password: "Password",
-    passwordHint: "8–72 characters, including at least two symbols such as ! or #.",
     login: "Log in",
-    signup: "Create account",
-    toSignup: "New here? Create an account",
-    toLogin: "Already have an account? Log in",
-    loginFailed: "Email or password is incorrect.",
-    signupFailed: "The account could not be created.",
-    emailTaken: "An account with this email already exists.",
-    passwordLength: "The password must have 8–72 characters.",
-    passwordSpecial: "The password needs at least two symbols.",
+    loginFailed: "Signing in did not work. Please try again.",
     logout: "Log out",
-    forgot: "Forgot your password?",
-    backToLogin: "Back to log in",
-    codeTitle: "One more step",
-    codeLead:
-      "Enter the 6-digit code from your authenticator app. Lost your phone? Use one of your backup codes.",
-    code: "Code",
-    codeFailed: "That code is not correct. Wait for the next one and try again.",
-    tooMany: "Too many attempts. Please wait a few minutes and try again.",
-    forgotTitle: "Reset your password",
-    forgotLead:
-      "Enter your email. If an account exists for it, llmon sends you a link to choose a new password.",
-    forgotSend: "Send reset link",
-    forgotSent:
-      "If an account exists for this address, a link is on its way. It works once and for 30 minutes.",
-    forgotUnavailable:
-      "Reset by email is not available on this installation. Please ask the contact in the imprint to reset your password.",
-    resetTitle: "Choose a new password",
-    resetLead: "Saving signs you out everywhere. Then log in with the new password.",
-    newPassword: "New password",
-    repeatPassword: "Repeat new password",
-    passwordMismatch: "The two passwords do not match.",
-    resetSave: "Save new password",
-    resetDone: "Your password is changed. Log in with the new one.",
-    resetInvalid: "This link is no longer valid. Request a new one.",
   },
 
   nav: {
@@ -772,58 +736,10 @@ export const en = {
     name: "Name",
     role: "Role",
     roles: { user: "User", admin: "Admin", root: "Root" },
-    passwordTitle: "Password",
-    passwordLead: "Changing it signs you out on your other devices.",
-    currentPassword: "Current password",
-    changePassword: "Change password",
-    passwordChanged: "Password changed. Other devices are signed out.",
-    wrongPassword: "The current password is not correct.",
-    twoFactorTitle: "Two-factor sign-in",
-    twoFactorLead:
-      "Add a second step when you log in: a code from an authenticator app on your phone. Even with your password, nobody else gets in.",
-    statusOn: "On",
-    statusOff: "Off",
-    enable: "Set up two-factor sign-in",
-    confirmPassword: "First, confirm with your password",
-    next: "Continue",
-    scanTitle: "Scan this code",
-    scanLead:
-      "Open an authenticator app (for example Aegis, Google Authenticator or 1Password) and scan the QR code. No camera? Enter the key by hand.",
-    qrLabel: "QR code for your authenticator app",
-    manualKey: "Key",
-    enterCode: "Then enter the 6-digit code the app shows",
-    activate: "Switch on",
-    enabled: "Two-factor sign-in is on.",
-    backupTitle: "Save your backup codes",
-    backupLead:
-      "Each code works once when you can't reach your authenticator. They are shown only now, so keep them somewhere safe.",
-    backupCopy: "Copy codes",
-    backupCopied: "Copied.",
-    backupDone: "I have saved them",
-    backupLeft: (count: number) =>
-      count === 1 ? "1 backup code left" : `${count} backup codes left`,
-    disable: "Switch off",
-    disableLead: "Enter your password and a current code to switch two-factor sign-in off.",
-    disabled: "Two-factor sign-in is off.",
-    deleteTitle: "Delete account",
-    deleteLead:
-      "This removes your account and everything in it: skills, plans, sessions and evidence. It cannot be undone.",
-    deleteConfirm: "Confirm with your password",
-    deleteAction: "Delete my account",
-    deleted: "Your account has been deleted.",
-  },
-
-  mail: {
-    recovery: {
-      subject: "Reset your llmon password",
-      body: (name: string, link: string, minutes: number) => [
-        `Hi ${name},`,
-        "you asked to reset your llmon password. Open this link to choose a new one:",
-        link,
-        `The link works once and for ${minutes} minutes. If you use two-factor sign-in, it stays on.`,
-        "If this wasn't you, ignore this email. Your password stays as it is.",
-      ],
-    },
+    securityTitle: "Password and two-factor sign-in",
+    securityLead:
+      "Your yappai account signs you in to llmon and its sister apps. Change your password, set up two-factor sign-in, leave llmon or delete your account on yappai's sign-in pages.",
+    securityLink: "Manage your yappai account",
   },
 
   admin: {
@@ -832,66 +748,25 @@ export const en = {
     loginTitle: "Admin sign-in",
     noPermission: "This account has no admin rights.",
     refresh: "Refresh",
-    tabs: { overview: "Overview", users: "Accounts" },
+    tabs: { overview: "Overview" },
     privacyNote:
       "This panel shows accounts and totals only. Skills, plans, sessions and evidence stay private.",
     overview: {
       users: "Accounts",
-      admins: "Admins",
-      twoFactorUsers: "With two-factor sign-in",
       newUsersThisWeek: "New this week",
       activeUsersThisWeek: "Active this week",
       peopleTitle: "People",
+      peopleHint:
+        "People, roles and second factors are administered by root on yappai's sign-in service.",
+      peopleLink: "Open the administration",
     },
     system: {
       title: "System",
       version: "Version",
-      mail: "Email",
-      mailOn: "configured",
-      mailOff: "not configured, so password reset by email is off",
       model: "Language model",
       modelOn: "reachable",
       modelOff: "not reachable, so automatic reading is off",
       modelMissing: "not configured (LLM_* or OLLAMA_MODEL in .env)",
-    },
-    users: {
-      search: "Search name or email",
-      count: (shown: number, total: number) => {
-        const accounts = total === 1 ? "1 account" : `${total} accounts`;
-        return shown === total ? accounts : `${shown} of ${accounts}`;
-      },
-      empty: "No accounts match.",
-      name: "Name",
-      email: "Email",
-      role: "Role",
-      twoFactor: "2FA",
-      joined: "Joined",
-      lastActive: "Last active",
-      never: "never",
-      you: "you",
-      actions: "Actions",
-      makeAdmin: "Make admin",
-      makeUser: "Remove admin rights",
-      resetTwoFactor: "Reset two-factor sign-in",
-      sendRecovery: "Send password reset email",
-      delete: "Delete account",
-      confirmMakeAdmin: (name: string) =>
-        `Give ${name} admin rights? Admins can manage every account.`,
-      confirmMakeUser: (name: string) => `Remove admin rights from ${name}?`,
-      confirmResetTwoFactor: (name: string) =>
-        `Switch two-factor sign-in off for ${name}? Only do this when you are sure who is asking.`,
-      confirmSendRecovery: (email: string) => `Send a password reset link to ${email}?`,
-      deleteTitle: "Delete account",
-      deleteLead:
-        "This removes the account with all its skills, plans, sessions and evidence. It cannot be undone.",
-      deleteConfirm: (email: string) => `Type ${email} to confirm`,
-      roleChanged: "Role changed. The account has to log in again.",
-      twoFactorReset: "Two-factor sign-in is switched off for this account.",
-      recoverySent: "Password reset email sent.",
-      deleted: "Account deleted.",
-      mailUnavailable: "Email is not configured, or this account has no email address.",
-      mailFailed: "The mail server did not accept the message.",
-      notAllowed: "You are not allowed to change this account.",
     },
   },
 
@@ -935,8 +810,8 @@ export const en = {
         {
           title: "What llmon stores",
           body: [
-            "Your account: first name, email address and a hashed password.",
-            "If you switch on two-factor sign-in: the key of your authenticator app in encrypted form, and your backup codes as fingerprints only. If you ask for a password reset: a fingerprint of the reset link until it is used or expires after 30 minutes.",
+            "Your yappai account, which signs you in to llmon and yappai's other apps: first name, email address and a hashed password. yappai's sign-in service (auth.yappai.de) keeps it on the same server; llmon itself stores only your account's ID with your content.",
+            "If you switch on two-factor sign-in in your yappai account: the key of your authenticator app in encrypted form, and your backup codes as fingerprints only. If you ask for a password reset: a fingerprint of the reset link until it is used or expires after 30 minutes. The sign-in service keeps both.",
             "Your learning content: the experience entries (organisation, role, period, description, skills) you add or keep from a CV import, your skills with their levels, goals, strategic goals (kind, certification, description, target date), colours, evidence notes and sources, the project briefs you add with their requirements, comparison results and your decisions, the learning sessions in your Education Plan (title, what it demonstrates, day, time, duration, priority, whether it is complete, and the evidence note and link you add to a completed session), and the learning resources and certificates you keep from a plan's suggestions (title, provider, link and reason).",
             "A CV file you choose is read in your browser and never uploaded; only its text is sent to llmon for reading. llmon does not keep that text: only the entries and skills you choose to save are stored. Links in a project brief and in suggested resources are kept as text and never opened or checked by llmon.",
             "We use this data only to provide llmon to you (Art. 6(1)(b) GDPR). There is no advertising, no analytics and no profiling.",
@@ -952,13 +827,13 @@ export const en = {
         {
           title: "Cookies and storage in your browser",
           body: [
-            "llmon sets no cookies and uses no tracking. It uses your browser's local storage for your sign-in, language and theme, which are necessary for the app to work, for whether the assistant reads replies aloud, and for how you like to learn and your setup notes from the plan builder, so it can fill them in next time. Your conversation with the assistant is kept only in this browser tab (session storage) and is gone when you close it.",
+            "llmon sets no cookies and uses no tracking. To keep you signed in, yappai's sign-in service sets necessary cookies on auth.yappai.de; llmon keeps your sign-in only in the open page's memory. llmon uses your browser's local storage for your language and theme, which are necessary for the app to work, for whether the assistant reads replies aloud, and for how you like to learn and your setup notes from the plan builder, so it can fill them in next time. Your conversation with the assistant is kept only in this browser tab (session storage) and is gone when you close it.",
           ],
         },
         {
           title: "How long data is kept",
           body: [
-            "Your data is kept as long as your account exists. You can delete your account with all its data yourself under “Account”.",
+            "Your data is kept as long as your account exists. In your yappai account settings (linked under “Account”) you can leave llmon or delete your whole yappai account; llmon then deletes all your data.",
             "llmon is in an early test. Data can be lost or reset when the data model changes; please do not keep the only copy of something important here.",
           ],
         },
@@ -975,14 +850,14 @@ export const en = {
         {
           title: "Email",
           body: [
-            "llmon emails you only when a password reset is requested for your address. The message contains nothing but the reset link.",
+            "llmon itself sends no email. yappai's sign-in service emails you only to confirm your address and when a password reset is requested for it.",
           ],
         },
         {
           title: "Administration",
           body: [
-            "The operator's administrators see your name, email address, role, whether two-factor sign-in is on, and when you joined and were last active. The admin panel does not show your experience, skills, project briefs, plans, sessions or evidence. It shows which language model is configured and whether it is reachable.",
-            "On your request, administrators can switch off your two-factor sign-in, send you a password reset email, and delete your account with all its data.",
+            "llmon's admin panel shows the operator's administrators only totals, such as the number of people and how many were active this week. It does not show your experience, skills, project briefs, plans, sessions or evidence. It shows which language model is configured and whether it is reachable.",
+            "Accounts are administered on yappai's sign-in service. There, the operator's root administrator sees your name, email address, the yappai apps you use and your role in them, and on your request can switch off your two-factor sign-in, send you a password reset email, and delete your account with all its data.",
           ],
         },
         {
@@ -1012,7 +887,7 @@ export const en = {
         {
           title: "Your account",
           body: [
-            "You need an account with a valid email address and a password you keep to yourself. You can add two-factor sign-in under “Account”. The account is personal. Tell us if you think someone else is using it.",
+            "You need a yappai account with a valid email address and a password you keep to yourself; it also signs you in to yappai's other apps. You can add two-factor sign-in in its account settings (“Account” in llmon leads there). The account is personal. Tell us if you think someone else is using it.",
           ],
         },
         {
@@ -1053,7 +928,7 @@ export const en = {
       lead: "llmon sets no cookies and uses no tracking. It only uses storage in your browser.",
       necessaryTitle: "Necessary",
       necessaryText:
-        "Your sign-in, language and theme, the assistant's conversation in this tab and whether it reads aloud, and your plan builder preferences. Without these the app does not work.",
+        "Your language and theme, the assistant's conversation in this tab and whether it reads aloud, and your plan builder preferences. Without these the app does not work.",
       alwaysOn: "Always on",
       trackingTitle: "Statistics and marketing",
       trackingText: "None. There is nothing to switch off.",

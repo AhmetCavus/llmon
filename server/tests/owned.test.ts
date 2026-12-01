@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 const modelsDir = new URL("../src/models/", import.meta.url);
 
-test("every llmon collection is removed when its account is deleted", async () => {
+test("every llmon collection is removed when its person leaves llmon", async () => {
   const registry = await readFile(new URL("owned.ts", modelsDir), "utf8");
   const files = (await readdir(modelsDir)).filter((file) => file.endsWith(".model.ts"));
   assert.ok(files.length > 0);

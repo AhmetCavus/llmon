@@ -107,6 +107,7 @@ try {
     LLMON_WEB_URL: current.LLMON_WEB_URL || "https://llmon.yappai.de",
     LLMON_ADMIN_URL: current.LLMON_ADMIN_URL || "https://llmon-admin.yappai.de",
     LLMON_API_URL: current.LLMON_API_URL || "https://llmon-api.yappai.de",
+    AUTH_ISSUER: current.AUTH_ISSUER || "https://auth.yappai.de",
     VITE_PROJECT_GITHUB_URL:
       current.VITE_PROJECT_GITHUB_URL || "https://github.com/AhmetCavus/llmon",
     NPM_REGISTRY: current.NPM_REGISTRY || "http://192.168.178.131:4873/",

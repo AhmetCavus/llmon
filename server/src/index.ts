@@ -11,6 +11,12 @@ if (!process.env.DB_URI || !process.env.JWT_SECRET || process.env.JWT_SECRET.len
 if (!process.env.INITIAL_ADMIN_USER || !process.env.INITIAL_ADMIN_PASS) {
   throw new Error("Configure INITIAL_ADMIN_USER and INITIAL_ADMIN_PASS.");
 }
+// yappio-auth issues the access tokens; this API accepts those for its own resource, its
+// public address as registered in yappio-auth's client registry. The issuer is compared as
+// an exact string, so it is used as given.
+if (!process.env.AUTH_ISSUER || !process.env.LLMON_API_URL) {
+  throw new Error("Configure AUTH_ISSUER and LLMON_API_URL.");
+}
 if (process.env.NODE_ENV === "production" && new URL(process.env.DB_URI).pathname !== "/llmon") {
   throw new Error("Production must use the llmon logical database on shared-mongo.");
 }
@@ -36,7 +42,8 @@ const { Yappio } = await import("yappio");
 const { installBoundaryFirst } = await import("./platform/boundary.js");
 const { requireAccount } = await import("./platform/access.js");
 const { apiErrors, apiNotFound } = await import("./platform/endpoint.js");
-const { accountPublicRoutes, accountRoutes } = await import("./account/account.routes.js");
+const { accountRoutes } = await import("./account/account.routes.js");
+const { deleteOwnedRecords } = await import("./models/owned.js");
 const { adminRoutes } = await import("./admin/admin.routes.js");
 const { modelRoutes } = await import("./model/model.routes.js");
 const { experienceRoutes } = await import("./experience/experience.routes.js");
@@ -51,19 +58,20 @@ const skillIndexes = (await import("./skills/skills.repository.js")).ensureIndex
 const sessionIndexes = (await import("./sessions/sessions.repository.js")).ensureIndexes;
 
 const app = new Yappio({
+  // Sign-in, accounts and second factors live in yappio-auth; the API checks its tokens.
+  oauth: {
+    issuer: process.env.AUTH_ISSUER,
+    audience: process.env.LLMON_API_URL.replace(/\/$/, ""),
+    onAccountDeleted: ({ sub }) => deleteOwnedRecords(sub),
+  },
   platform: {
     enabled: true,
     appId: "llmon",
     appName: "llmon",
     version: "0.1.0",
     environment: process.env.NODE_ENV ?? "development",
-    authAdmin: {
-      enabled: true,
-      rootAccessSupported: true,
-      rootAccessEnabled: true,
-      rootResetSupported: false,
-      rootResetEnabled: false,
-    },
+    // Yappio's own profiles no longer sign anyone in; yappio-auth administers the accounts.
+    authAdmin: { enabled: false },
   },
 });
 
@@ -75,8 +83,6 @@ app.use((server) => {
       .map((origin) => origin.trim().replace(/\/$/, ""))
       .filter(Boolean),
   );
-  // Signing in and password recovery work without a session, so they mount first.
-  server.use("/api/llmon/account", express.json({ limit: "8kb" }), accountPublicRoutes);
   const api = express.Router();
   // The session is checked before any body is read. A CV import and a brief carry long text,
   // so their bodies may be larger than the default.

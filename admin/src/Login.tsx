@@ -1,22 +1,25 @@
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import type { Copy } from "@llmon/shared";
 import type { AdminSession } from "./session";
 
+/**
+ * Sends the person to yappio-auth right away; shows itself only with an error, such as a
+ * sign-in without the admin role, so that cannot loop.
+ */
 export function Login({ session, copy }: { session: AdminSession; copy: Copy }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
-  const [needsCode, setNeedsCode] = useState(false);
+  const leaving = !session.error;
+  const sent = useRef(false);
 
-  async function submit() {
-    const result = await session.signIn(email, password, needsCode ? code : undefined);
-    if (result === "code") {
-      setNeedsCode(true);
-    } else if (result === "failed") {
-      setCode("");
+  useEffect(() => {
+    if (leaving && !sent.current) {
+      sent.current = true;
+      session.signIn();
     }
-  }
+  }, [leaving, session]);
 
+  if (leaving) {
+    return null;
+  }
   return (
     <main className="access">
       <div className="brand">
@@ -27,82 +30,13 @@ export function Login({ session, copy }: { session: AdminSession; copy: Copy }) 
         </div>
       </div>
       <section className="access-card">
-        <h1>{needsCode ? copy.auth.codeTitle : copy.admin.loginTitle}</h1>
-        {needsCode && <p className="muted">{copy.auth.codeLead}</p>}
-        <form
-          className="form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submit();
-          }}
-        >
-          {needsCode ? (
-            <label>
-              {copy.auth.code}
-              <input
-                key="code"
-                className="code-input"
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                autoComplete="one-time-code"
-                autoCapitalize="characters"
-                spellCheck={false}
-                required
-                maxLength={20}
-                autoFocus
-              />
-            </label>
-          ) : (
-            <>
-              <label>
-                {copy.auth.email}
-                {/* The first administrator signs in as "admin", which is not an address. */}
-                <input
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  required
-                  autoFocus
-                />
-              </label>
-              <label>
-                {copy.auth.password}
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="current-password"
-                  required
-                  maxLength={72}
-                />
-              </label>
-            </>
-          )}
-          {session.error && (
-            <p className="alert error" role="alert">
-              {session.error}
-            </p>
-          )}
-          <button className="button" disabled={session.busy}>
-            {session.busy ? copy.common.working : copy.auth.login}
-          </button>
-        </form>
-        {needsCode && (
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => {
-              setNeedsCode(false);
-              setCode("");
-              setPassword("");
-              session.setError("");
-            }}
-          >
-            {copy.auth.backToLogin}
-          </button>
-        )}
+        <h1>{copy.admin.loginTitle}</h1>
+        <p className="alert error" role="alert">
+          {session.error}
+        </p>
+        <button className="button" type="button" onClick={session.signIn}>
+          {copy.auth.login}
+        </button>
       </section>
     </main>
   );

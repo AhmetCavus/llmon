@@ -48,7 +48,8 @@ const PAGE_LINES: Record<AssistantRequest["view"]["page"], string> = {
     "The Education Plan: this week's learning sessions, their priorities and kept resources.",
   progress:
     "Progress: the learning time, sessions completed and skills practised in the week or month shown, and the time by skill.",
-  account: "The account settings: name, password, two-factor sign-in and deleting the account.",
+  account:
+    "The account page: name, email and role. Password, two-factor sign-in, leaving llmon and deleting the account are on the yappai account settings it links to (auth.yappai.de).",
 };
 
 function strategyLine(strategy: NonNullable<Skill["strategy"]>): string {

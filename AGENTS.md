@@ -10,12 +10,12 @@
 
 - `shared/`: canonical contracts (zod), EN/DE copy (`locales/`), the project link helper and the `LlmonApi` client over `yappio-client`.
 - `server/`: Yappio bootstrap (`index.ts`), private models in `models/`, feature folders (`account/`, `admin/`, `experience/`, `skills/`, `briefs/`, `model/`, `profile/`, `plans/`, `sessions/`, `resources/`, `assistant/`, `progress/`) with prompts in `*.prompt.ts`. Every feature is layered as router → controller → service → repository:
-  - `*.routes.ts` only maps paths to controller functions (`router.post("/login", controller.login)`).
+  - `*.routes.ts` only maps paths to controller functions (`router.get("/", controller.info)`).
   - `*.controller.ts` reads the request (session account via `accountOf`, params, body, client address), calls a service and sends the result with `reply()`; no rules, no data access. Express 5 forwards a rejected controller to `apiErrors`, the one place that turns errors into llmon's JSON answers.
   - `*.service.ts` holds the rules and orchestration; it calls repositories (its own or another feature's), never a model.
   - `*.repository.ts` is the only place that touches `models/` or Yappio's collections.
-    Never let a router or controller call a repository or model directly. `platform/` holds the CORS and API boundary, account access, `endpoint.ts` (`reply` and the `apiErrors` handler), errors, attempt limits, `owned.ts` (account-scoped lookups), `yappio.ts` (the only file that reaches into Yappio's unexported services), `inference/` and `modelJobs.ts`.
-- `web/`: React SPA. `pages/LandingPage`, auth, recovery, account, legal pages and the four views (`DashboardPage`, `SkillsPage`, `EducationPage`, `ProgressPage`). `components/Shell` is the signed-in workspace (rail, drawer, keys). Styles: `styles/kit-*.css` are copied unchanged from `docs/prototype`; app additions go in `styles/app.css` and use only the kit's tokens.
+    Never let a router or controller call a repository or model directly. `platform/` holds the CORS and API boundary, account access, `endpoint.ts` (`reply` and the `apiErrors` handler), errors, attempt limits, `owned.ts` (account-scoped lookups), `inference/` and `modelJobs.ts`.
+- `web/`: React SPA. `pages/LandingPage`, auth, account, legal pages and the four views (`DashboardPage`, `SkillsPage`, `EducationPage`, `ProgressPage`). `components/Shell` is the signed-in workspace (rail, drawer, keys). Styles: `styles/kit-*.css` are copied unchanged from `docs/prototype`; app additions go in `styles/app.css` and use only the kit's tokens.
 - `admin/`: separate React SPA for administrators on its own host.
 - `docker/`: three services (`llmon-web`, `llmon-admin`, `llmon-api`) on `dev-proxy`, reusing `shared-mongo`.
 
@@ -35,11 +35,11 @@ Each learning goal has one of ten colours (`SKILL_COLORS`, chosen in the skill d
 ## Accounts and data
 
 - Every record carries `ownerId`; every query and write filters by it. Build single-record lookups with `ownedRecord` (`platform/owned.ts`) so another account's record reads as not found.
-- Every new `Llmon*` model must be added to `OWNED_COLLECTIONS` in `server/src/models/owned.ts` (today `LlmonAccountSecurity`, `LlmonExperience`, `LlmonSkill`, `LlmonBrief`, `LlmonProfileState`, `LlmonSession`, `LlmonResource`). Account deletion (own or by an admin) removes the records of every listed collection, and `server/tests/owned.test.ts` fails for a missing model.
-- Browsers sign in through `POST /api/llmon/account/login`, never through Yappio's `/authenticate`. `requireAccount` (`platform/access.ts`) is the single gate. Do not add a route that authenticates another way.
-- The boundary closes Yappio's `/password`, `/otp`, `/totp`, `/email` and `/authenticate/totp` routes and the `LlmonAccountSecurity` collection, and limits the generic collection API to admins. Do not reopen them.
-- Store no readable secret: seal what must be read back, fingerprint what is only compared (`account/secrets.ts`). Answers must not reveal whether an address has an account. Guessable inputs go through a `RateLimiter`.
-- The admin API returns account data and totals, never learning content. `canManageAccount` in `shared` decides who may change whom.
+- Every new `Llmon*` model must be added to `OWNED_COLLECTIONS` in `server/src/models/owned.ts` (today `LlmonExperience`, `LlmonSkill`, `LlmonBrief`, `LlmonProfileState`, `LlmonSession`, `LlmonResource`). When someone deletes their yappai account or leaves llmon, yappio-auth sends a deletion event and `deleteOwnedRecords` removes the records of every listed collection, and `server/tests/owned.test.ts` fails for a missing model.
+- People sign in on yappio-auth (`https://auth.yappai.de`), following yappio's guide "Moving an app to yappio-auth". The API takes only its access tokens for its own resource (`oauth` in `server/src/index.ts`, `AUTH_ISSUER` and `LLMON_API_URL`). `requireAccount` (`platform/access.ts`, over Yappio's `requireAccessToken()`) is the single gate. Do not add a route that authenticates another way.
+- `ownerId` is the person's `sub` in yappio-auth, an opaque string (an imported 24-character id or a UUID); never validate it as a MongoDB id. With `oauth`, Yappio closes its own login routes and admits only admin and root tokens to its generic collection API.
+- The sites use `createAuth()` from `yappio-client` (`llmon-web`, `llmon-admin`); tokens stay in memory. Restore a session only on workspace pages, and send `/login` and `/signup` straight to yappio-auth; the sign-in page shows itself only after an unsuccessful sign-in, so it cannot loop. Password, second factor, leaving llmon and deleting the account are on yappio-auth (`session.accountUrl`).
+- The admin API returns totals, never learning content. People, roles and second factors are administered by root on yappio-auth.
 
 ## Language model
 
