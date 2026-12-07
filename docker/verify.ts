@@ -56,7 +56,11 @@ assert.equal(apiEnvironment.LLM_MODEL, "${LLM_MODEL:-}");
 for (const name of ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "LLM_API_KEY"]) {
   assert.ok(!(name in apiEnvironment), `${name} must come from .env, not Compose`);
 }
-assert.deepEqual(compose.services.api.env_file, ["../.env"]);
+assert.deepEqual(compose.services.api.env_file, [
+  "../.env",
+  // The agents connected in Yappai Host.
+  { path: "../../.app-agents/llmon/.env", required: false },
+]);
 assert.ok(
   manifest.healthChecks.some(
     (check: { url?: string }) => check.url === "http://ollama:11434/api/version",
@@ -87,7 +91,7 @@ assert.ok(
     "LLM_MODEL (or OLLAMA_MODEL) must name the model to use",
   ]);
   const chosen = inferenceSettings({ ...parseEnv(example), OLLAMA_MODEL: "any-model" });
-  assert.equal(chosen.settings?.model, "any-model");
+  assert.partialDeepStrictEqual(chosen.settings, { model: "any-model" });
 }
 // The public GitHub link is a build setting of the web image.
 assert.ok("VITE_PROJECT_GITHUB_URL" in compose.services.web.build.args);

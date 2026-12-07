@@ -69,6 +69,7 @@ llmon works with any model the operator configures in `.env`; it has no default 
 
 - **Ollama** (`LLM_PROVIDER` empty): `OLLAMA_URL` (`OLLAMA_URL_DOCKER` inside the container) and `OLLAMA_MODEL`, for example a model from the shared `ollama` container on the yappai host.
 - **Another self-hosted server**: `LLM_PROVIDER=local`, `LLM_LOCAL_PROTOCOL=ollama` or `openai-compatible` (vLLM, llama.cpp), `LLM_BASE_URL` (`LLM_BASE_URL_DOCKER`), `LLM_MODEL` and optionally `LLM_API_KEY`.
+- **An agent in Yappai Host**: `LLM_PROVIDER=agent`, connected as `reader`. The assistant always uses the agent connected as `assistant`.
 - **Hosted**: `LLM_PROVIDER=openai` or `claude` with `LLM_MODEL` and `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. Hosted providers receive the learner's CV and brief text; name the provider in the privacy text before switching.
 
 Check the configured model end to end with the same code path as the API:

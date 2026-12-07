@@ -61,6 +61,11 @@ export const PLAN_SCHEMA: JsonSchema = {
 };
 
 const LANGUAGES = { en: "English", de: "German" } as const;
+/** Comes last, in the language itself: small models otherwise follow the English rules and example. */
+const LANGUAGE_REMINDERS = {
+  en: "Write every text in English.",
+  de: 'Schreibe alle Texte auf Deutsch, schon "weekGoal" (zum Beispiel "Einen Parser für den CSV-Export bauen und testen"), ebenso "title" und "steps". "outcome" beginnt mit "Du kannst".',
+} as const;
 
 const STYLES: Record<LearningStyle, string> = {
   mixed: "a mix of doing, reading and watching",
@@ -243,6 +248,7 @@ export function planMessages(input: PlanPromptInput): InferenceMessage[] {
             ]
           : []),
         `Write exactly ${input.durations.length} session${input.durations.length === 1 ? "" : "s"}:\n${sessions}`,
+        LANGUAGE_REMINDERS[input.locale],
       ].join("\n\n"),
     },
   ];

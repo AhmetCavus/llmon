@@ -772,7 +772,9 @@ test("configuration selects the provider, and OLLAMA_* alone means Ollama", () =
   // llmon has no default model: without one, the settings name what is missing.
   assert.equal(inferenceSettings({}).settings, null);
   assert.match(inferenceSettings({}).problems.join(), /LLM_MODEL \(or OLLAMA_MODEL\)/);
-  assert.equal(inferenceSettings({ LLM_MODEL: "example:4b" }).settings?.model, "example:4b");
+  assert.partialDeepStrictEqual(inferenceSettings({ LLM_MODEL: "example:4b" }).settings, {
+    model: "example:4b",
+  });
 
   const notebook = inferenceSettings({
     LLM_PROVIDER: "local",
@@ -802,6 +804,10 @@ test("configuration selects the provider, and OLLAMA_* alone means Ollama", () =
     { provider: "openai", model: "gpt-x", apiKey: "k", maxOutputTokens: 4000 },
   );
 
+  assert.deepEqual(inferenceSettings({ LLM_PROVIDER: "agent" }), {
+    settings: { provider: "agent" },
+    problems: [],
+  });
   const problems = (env: NodeJS.ProcessEnv) => inferenceSettings(env).problems.join("; ");
   assert.match(problems({ LLM_PROVIDER: "gemini" }), /LLM_PROVIDER must be one of/);
   assert.match(
