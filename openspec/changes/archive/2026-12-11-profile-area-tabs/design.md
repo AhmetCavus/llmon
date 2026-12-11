@@ -55,7 +55,7 @@ The tab bar is a `<nav>` with links that use `aria-current="page"`, not ARIA `ta
 
 The pages are split out of `SkillsPage`: `SkillsTab`, `RolesTab`, `ProjectsTab` and `ExperienceTab`. Each owns its head action, its empty state and its dialogs.
 
-The first-steps empty state for a learner with no data stays on `SkillsTab`. The other tabs show it too, as long as the learner has no data at all, so the empty state does not depend on which tab was opened first.
+The first-steps empty state for a learner with no data stays on `SkillsTab`, where the Profile opens. The other tabs show their own empty states, each naming its add action.
 
 *Alternative:* one page that hides the sections. Rejected: the open dialog state and the query handling would stay tangled.
 
@@ -83,10 +83,10 @@ Two places use it:
 ### Assistant pages
 
 - `ASSISTANT_PAGES` becomes `dashboard`, `profile`, `roles`, `projects`, `experience`, `brief`, `education`, `progress`, `account`. Here `profile` means the Skills page.
-- `NAVIGATION_TARGETS` adds `roles`, `projects` and `experience`, and renames `skills` to `profile`. A server-side `TARGET_PATHS` map gives each target its path.
+- `NAVIGATION_TARGETS` adds `roles`, `projects` and `experience`, and renames `skills` to `profile`. The web maps each target to its path with `profilePath`.
 - `assistant.context.ts` picks the context by page:
   - `profile`: skills, as `skills` does today;
-  - `roles`: roles with requirement lines and the `roleCoverage` figures;
+  - `roles`: roles with requirement lines and the `roleCoverage` figures (`assistant.lines.ts`, free of data access so it can be tested);
   - `projects`: brief titles with decided/total counts;
   - `experience`: experience lines;
   - `brief`: unchanged.
@@ -116,7 +116,7 @@ A `.profile-tabs` bar in `app.css`:
 - [The assistant's page names are a shared contract between web and API, deployed together] → `assistantViewSchema` rejects an unknown page. During a rolling deploy an old web build could send `skills`, so `skills` is accepted as an alias for `profile` for one release and dropped afterwards (noted in tasks).
 - [Splitting `SkillsPage` may break behaviour such as the bulk bar or the `?skill` highlight] → the browser check covers the Skills page's existing flows before and after.
 - [The landing tour shows the old Skills page] → re-record it as the last task, after the screens are final.
-- [The sign-in redirect sometimes lands on `/dashboard` (seen with a stand-in issuer during the roles work)] → if the redirect work reproduces it, fix it there. If not, note it, but don't widen this change.
+- [The sign-in redirect sometimes landed on `/dashboard`] → reproduced: in development React's StrictMode ran the session's start effect twice, and the second run ended "starting" while the first still read the account. `useSession` now runs one start per page load.
 
 ## Migration Plan
 

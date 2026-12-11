@@ -224,7 +224,7 @@ export const en = {
     readingPart: (part: number, parts: number) => `Reading part ${part} of ${parts}…`,
     found: (count: number) =>
       count === 1 ? "1 entry found so far" : `${count} entries found so far`,
-    extracting: "Splitting the brief into requirements…",
+    extracting: "Splitting the project into requirements…",
     judging: "Comparing the requirements with your experience…",
     planning: "Writing session suggestions…",
     roleGathering: "Collecting the role's requirements…",
@@ -576,20 +576,20 @@ export const en = {
 
   review: {
     back: "Back to Projects",
-    briefHeading: "Project brief",
+    briefHeading: "Project description",
     openLink: "Open the project link",
-    editBrief: "Edit brief",
-    deleteBrief: "Delete brief",
+    editBrief: "Edit project",
+    deleteBrief: "Delete project",
     requirementsHeading: "Requirements",
     progress: (decided: number, total: number) => `${decided} of ${total} reviewed`,
-    analyse: "Analyse brief",
+    analyse: "Analyse project",
     reassess: "Reassess",
     outdated:
       "Your profile or the requirements changed after this comparison, so the results may be outdated.",
     notMatched: "These requirements have not been compared with your experience yet.",
     manualMode:
       "Automatic reading is not available. Add the requirements by hand and decide for each one.",
-    noRequirements: "No requirements yet. Analyse the brief or add them by hand.",
+    noRequirements: "No requirements yet. Analyse the project or add them by hand.",
     mandatory: "Required",
     optional: "Nice to have",
     categories: {
@@ -648,7 +648,7 @@ export const en = {
     removeRequirement: "Remove requirement",
     saveRequirements: "Save requirements",
     requirementsSaved: "Requirements saved.",
-    notFound: "This brief does not exist or was deleted.",
+    notFound: "This project does not exist or was deleted.",
   },
 
   dashboardCards: {

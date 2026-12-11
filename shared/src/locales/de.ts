@@ -622,7 +622,7 @@ export const de: Copy = {
     manualMode:
       "Das automatische Lesen ist nicht verfügbar. Füge die Anforderungen von Hand hinzu und entscheide für jede.",
     noRequirements:
-      "Noch keine Anforderungen. Analysiere die Projektbeschreibung oder füge sie von Hand hinzu.",
+      "Noch keine Anforderungen. Analysiere das Projekt oder füge sie von Hand hinzu.",
     mandatory: "Erforderlich",
     optional: "Wünschenswert",
     categories: {
@@ -682,7 +682,7 @@ export const de: Copy = {
     removeRequirement: "Anforderung entfernen",
     saveRequirements: "Anforderungen speichern",
     requirementsSaved: "Anforderungen gespeichert.",
-    notFound: "Diese Projektbeschreibung gibt es nicht oder sie wurde gelöscht.",
+    notFound: "Dieses Projekt gibt es nicht oder es wurde gelöscht.",
   },
 
   dashboardCards: {

@@ -13,6 +13,6 @@ The Skills page is the first page of the Profile view. It SHALL list the learner
 - **WHEN** three skills need review
 - **THEN** the page states "3 skills need your review" and its action opens the first of them
 
-#### Scenario: Roles have their own page
+#### Scenario: Roles on the Skills page
 - **WHEN** a learner has the target role "Platform Engineer" with 2 of 4 must-haves met
 - **THEN** the Skills page does not list it, and the Roles page lists it under "Aiming for" with "2 of 4 must-haves covered"
