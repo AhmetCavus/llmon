@@ -12,7 +12,7 @@ import { useLearning } from "../lib/learning";
 import { useNotice } from "../lib/notice";
 import { dayNumber, dayShort, durationText, weekRange } from "../lib/plan";
 import { usePreferences } from "../lib/preferences";
-import { linkHandler, navigate, profilePath, useRoute } from "../lib/router";
+import { focusPath, linkHandler, navigate, profilePath, useRoute } from "../lib/router";
 
 type Tab = "week" | "priorities" | "resources";
 const TABS: Tab[] = ["week", "priorities", "resources"];
@@ -47,6 +47,7 @@ export function EducationPage() {
   }, [linked, loaded]);
 
   const openSession = (id: string) => setOpen({ kind: "session", id });
+  const openFocus = (id: string) => navigate(focusPath(id));
   const current =
     open?.kind === "session" ? (sessions.find((entry) => entry.id === open.id) ?? null) : null;
 
@@ -144,6 +145,7 @@ export function EducationPage() {
             sessions={sessions}
             skills={skills}
             onOpen={openSession}
+            onFocus={openFocus}
             empty={text.noSessionsText}
           />
         )}
@@ -161,6 +163,7 @@ export function EducationPage() {
         sessions={prioritySessions(sessions)}
         skills={skills}
         onOpen={openSession}
+        onFocus={openFocus}
         showPriority
         empty={text.noOpen}
       />

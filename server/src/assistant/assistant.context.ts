@@ -53,6 +53,8 @@ const PAGE_LINES: Record<AssistantRequest["view"]["page"], string> = {
     "The Education Plan: this week's learning sessions, their priorities and kept resources.",
   progress:
     "Progress: the learning time, sessions completed and skills practised in the week or month shown, and the time by skill.",
+  materials:
+    "Materials: the learner's notes from Focus and their own, filtered by skill, role and tag. Their contents are private and not shared with you; you can only open other pages from here.",
   account:
     "The account page: name, email and role. Password, two-factor sign-in, leaving llmon and deleting the account are on the yappai account settings it links to (auth.yappai.de).",
 };

@@ -19,9 +19,13 @@
   --tertiary-soft: #2d2740;
   --tertiary-edge: #5f5191;
   --positive: #a8d7bf;
+  --positive-ink: #12261c;
   --positive-soft: #263a30;
+  --positive-edge: #4f7a64;
   --negative: #ffa89c;
+  --negative-ink: #3a130d;
   --negative-soft: #43271f;
+  --negative-edge: #8a4a40;
   --good: var(--positive);
   --goodbg: var(--positive-soft);
   --danger: var(--negative);
@@ -36,9 +40,13 @@
   --tertiary-soft: #ece6f8;
   --tertiary-edge: #bcaee3;
   --positive: #2a674d;
+  --positive-ink: #fff;
   --positive-soft: #e1eee3;
+  --positive-edge: #a3c9b1;
   --negative: #993e42;
+  --negative-ink: #fff;
   --negative-soft: #f6e1df;
+  --negative-edge: #dba7a3;
 }
 
 /* The kit's lime-coloured states that are not main actions take the secondary colour. */
@@ -130,6 +138,59 @@ body {
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
+/*
+ * Static radial light on every background but Focus (whose light moves): soft washes of the
+ * secondary and tertiary roles over the page, the rail and dialogs. Lime stays for actions.
+ */
+body {
+  background:
+    radial-gradient(
+      circle at 12% 0%,
+      color-mix(in srgb, var(--secondary) 10%, transparent),
+      transparent 42%
+    ),
+    radial-gradient(
+      circle at 94% 6%,
+      color-mix(in srgb, var(--tertiary) 9%, transparent),
+      transparent 38%
+    ),
+    radial-gradient(
+      circle at 55% 112%,
+      color-mix(in srgb, var(--secondary) 7%, transparent),
+      transparent 50%
+    ),
+    var(--bg);
+  background-attachment: fixed;
+}
+.rail {
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--secondary) 9%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      circle at 100% 100%,
+      color-mix(in srgb, var(--tertiary) 7%, transparent),
+      transparent 50%
+    ),
+    var(--panel);
+}
+.modal:not(.modal-full) {
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in srgb, var(--secondary) 9%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      circle at 100% 100%,
+      color-mix(in srgb, var(--tertiary) 6%, transparent),
+      transparent 55%
+    ),
+    var(--panel);
+}
+
 .sr {
   position: absolute;
   width: 1px;
@@ -145,13 +206,44 @@ body {
   font-size: 0.82rem;
 }
 
-.btn.danger {
-  border-color: var(--negative);
-  color: var(--negative);
+/*
+ * Button roles, filled in their role's colour with its ink: primary (lime) for the main action,
+ * secondary for navigation and supporting actions, tertiary for the assistant and strategic
+ * goals, success for completing learning and destructive for deleting. A plain `.btn` stays
+ * outlined for everything else.
+ */
+.btn.primary {
+  --button: var(--primary);
+  --button-ink: var(--primary-ink);
 }
-
-.btn.danger:hover {
-  background: color-mix(in srgb, var(--negative) 14%, transparent);
+.btn.secondary {
+  --button: var(--secondary);
+  --button-ink: var(--secondary-ink);
+}
+.btn.tertiary {
+  --button: var(--tertiary);
+  --button-ink: var(--tertiary-ink);
+}
+.btn.success {
+  --button: var(--positive);
+  --button-ink: var(--positive-ink);
+}
+.btn.destructive {
+  --button: var(--negative);
+  --button-ink: var(--negative-ink);
+}
+.btn:is(.primary, .secondary, .tertiary, .success, .destructive) {
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--button-ink);
+}
+.btn:is(.primary, .secondary, .tertiary, .success, .destructive):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--button) 86%, var(--ink));
+  border-color: color-mix(in srgb, var(--button) 86%, var(--ink));
+}
+.btn:is(.primary, .secondary, .tertiary, .success, .destructive):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .tag.good {
@@ -557,9 +649,6 @@ kbd {
 /* Skill review (skill-review-matching): only kit tokens. */
 .push-end {
   margin-left: auto;
-}
-.btn.danger {
-  color: var(--negative);
 }
 .checklist {
   border: 0;
@@ -1509,17 +1598,22 @@ th .skill-pick input {
 .llm-landing .seed h2 em {
   background-image: linear-gradient(100deg, var(--secondary) 5%, var(--tertiary) 90%);
 }
+/* The fruits still hide the dashed line behind them, with a soft round fill instead of a square
+   one, so the page's radial light shows around them. */
+.llm-landing .phase-fruit {
+  background: radial-gradient(closest-side, var(--bg) 72%, transparent);
+}
 .llm-landing .showcase::before {
   background:
     radial-gradient(
-      ellipse at 30% 35%,
+      ellipse 40% 40% at 40% 40%,
       color-mix(in srgb, var(--secondary) 13%, transparent),
-      transparent 60%
+      transparent
     ),
     radial-gradient(
-      ellipse at 75% 70%,
+      ellipse 38% 38% at 62% 60%,
       color-mix(in srgb, var(--tertiary) 13%, transparent),
-      transparent 60%
+      transparent
     );
 }
 .llm-landing .step-0 b,
@@ -1969,15 +2063,19 @@ th .skill-pick input {
 .edu-time {
   white-space: nowrap;
 }
-.edu-session > .edu-row-action {
+.edu-row-actions {
+  display: flex;
+  gap: 0.15rem;
   justify-self: end;
+}
+.edu-row-action {
   color: var(--secondary);
 }
 @media (max-width: 640px) {
   .edu-session {
-    grid-template-columns: 22px minmax(0, 1fr) max-content 32px;
+    grid-template-columns: 22px minmax(0, 1fr) max-content max-content;
   }
-  .edu-session > .edu-row-action {
+  .edu-row-action {
     min-width: 32px;
     min-height: 32px;
   }
@@ -2062,4 +2160,499 @@ th .skill-pick input {
   border-radius: 12px;
   color: var(--sub);
   font-size: 0.88rem;
+}
+
+/* Focus: one session over the whole viewport, the session beside its notes. */
+.modal-full {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 1.1rem clamp(1rem, 3vw, 2.4rem);
+}
+.modal-full > div {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.focus-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 1.2rem;
+  align-items: start;
+}
+.focus-session,
+.focus-notes {
+  display: grid;
+  gap: 0.7rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem;
+}
+.focus-session h3,
+.focus-notes h3,
+.focus-timer h3,
+.focus-finish h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+.focus-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+.modal .focus-outcome {
+  color: var(--ink);
+  margin: 0;
+}
+.focus-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.focus-steps label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) max-content;
+  gap: 0.6rem;
+  align-items: start;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.focus-steps input {
+  accent-color: var(--positive);
+  margin-top: 0.2rem;
+}
+.focus-steps small {
+  color: var(--muted);
+}
+.focus-steps .is-ticked label {
+  border-color: color-mix(in srgb, var(--positive) 45%, transparent);
+  background: var(--positive-soft);
+}
+.focus-steps .is-ticked span {
+  text-decoration: line-through;
+  color: var(--sub);
+}
+.focus-timer {
+  display: grid;
+  gap: 0.45rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+}
+.modal .focus-clock {
+  font:
+    600 2rem/1.1 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+  margin: 0;
+}
+.modal .focus-clock.is-up {
+  font-size: 1.3rem;
+  color: var(--ink);
+}
+.focus-notes .part {
+  margin: 0;
+}
+.focus-note-actions {
+  justify-content: space-between;
+}
+.focus-footer {
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+.focus-finish {
+  display: grid;
+  gap: 0.8rem;
+  max-width: 720px;
+}
+.focus-finish fieldset,
+.link-picker fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.focus-finish legend,
+.link-picker legend {
+  font-weight: 600;
+  font-size: 0.88rem;
+  margin-bottom: 0.35rem;
+}
+.focus-finish-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+.focus-finish-list label,
+.focus-complete {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.focus-finish input[type="checkbox"] {
+  accent-color: var(--secondary);
+}
+@media (max-width: 860px) {
+  .focus-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Materials: tags, skill and role pickers, filters and the list. */
+.material-fields .material-text {
+  min-height: 9rem;
+  resize: vertical;
+  white-space: pre-wrap;
+}
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.chip-row .chip,
+.material-filter .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.link-picker {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 0.6rem;
+}
+.tag-input {
+  display: grid;
+  gap: 0.3rem;
+}
+.tag-input-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  padding: 0.3rem 0.4rem;
+}
+.tag-input-field:focus-within {
+  border-color: var(--secondary-edge);
+  outline: 2px solid var(--secondary);
+  outline-offset: 1px;
+}
+.form .tag-input-field input:focus-visible {
+  outline: 0;
+}
+.tag-input-field.is-invalid {
+  border-color: var(--negative);
+}
+.form .tag-input-field input {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+  border: 0;
+  background: transparent;
+  padding: 0.25rem;
+  margin: 0;
+}
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  color: var(--secondary);
+  background: var(--secondary-soft);
+  border: 1px solid var(--secondary-edge);
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+}
+.tag-chip button {
+  display: inline-flex;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0.1rem;
+  cursor: pointer;
+}
+.tag-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.material-filters {
+  display: grid;
+  gap: 0.55rem;
+}
+.material-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.material-filter > .meta {
+  min-width: 5.5rem;
+}
+.material-filters > .btn {
+  justify-self: start;
+}
+.material-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.material-list li {
+  border-top: 1px solid var(--line);
+  padding: 0.75rem 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.material-item {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  padding: 0;
+  cursor: pointer;
+}
+.material-item:hover strong {
+  color: var(--secondary);
+}
+.material-excerpt {
+  color: var(--sub);
+  font-size: 0.88rem;
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.material-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.material-links:empty {
+  display: none;
+}
+
+/*
+ * Focus's ambient light, ported from ellma: soft radial fields in the session goal's colour and
+ * the secondary and tertiary roles drift over a slowly turning conic wash behind the panels.
+ * The paces share no factor, so the fields never line up into a visible loop.
+ */
+.modal-full {
+  --ambient-strength: 1;
+  isolation: isolate;
+}
+:root:not([data-theme="light"]) .modal-full {
+  --ambient-strength: 0.7;
+}
+.focus-ambient {
+  --focus-1: var(--goal);
+  --focus-2: var(--secondary);
+  --focus-3: var(--tertiary);
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.focus-wash {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220vmax;
+  height: 220vmax;
+  margin: -110vmax 0 0 -110vmax;
+  background: conic-gradient(
+    var(--focus-1),
+    var(--focus-2),
+    var(--focus-3),
+    var(--focus-1),
+    var(--focus-2),
+    var(--focus-3),
+    var(--focus-1)
+  );
+  opacity: calc(0.1 * var(--ambient-strength));
+  animation: focus-wash-turn 150s linear infinite;
+  will-change: transform;
+}
+@keyframes focus-wash-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.focus-ambient span {
+  --shade: var(--field);
+  position: absolute;
+  width: min(68vmax, 860px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--shade),
+    color-mix(in srgb, var(--shade) 55%, transparent) 40%,
+    color-mix(in srgb, var(--shade) 18%, transparent) 72%,
+    transparent
+  );
+  opacity: calc(var(--field-opacity, 0.4) * var(--ambient-strength));
+  animation: ease-in-out infinite alternate both;
+  will-change: transform;
+}
+.focus-ambient span:nth-of-type(1) {
+  --field: var(--focus-1);
+  --field-opacity: 0.5;
+  top: -22%;
+  left: -14%;
+  animation-name: focus-field-a;
+  animation-duration: 23s;
+  animation-delay: -7s;
+}
+.focus-ambient span:nth-of-type(2) {
+  --field: var(--focus-2);
+  --shade: color-mix(in srgb, var(--field) 78%, white);
+  --field-opacity: 0.4;
+  right: -18%;
+  bottom: -26%;
+  animation-name: focus-field-b;
+  animation-duration: 29s;
+  animation-delay: -19s;
+}
+.focus-ambient span:nth-of-type(3) {
+  --field: var(--focus-3);
+  --shade: color-mix(in srgb, var(--field) 88%, black);
+  --field-opacity: 0.32;
+  top: 28%;
+  left: 34%;
+  width: min(44vmax, 540px);
+  animation-name: focus-field-c;
+  animation-duration: 31s;
+  animation-delay: -11s;
+}
+.focus-ambient span:nth-of-type(4) {
+  --field: var(--focus-1);
+  --shade: color-mix(in srgb, var(--field) 62%, white);
+  --field-opacity: 0.36;
+  top: -18%;
+  right: -12%;
+  width: min(54vmax, 680px);
+  animation-name: focus-field-d;
+  animation-duration: 37s;
+  animation-delay: -23s;
+}
+.focus-ambient span:nth-of-type(5) {
+  --field: var(--focus-3);
+  --field-opacity: 0.34;
+  bottom: -24%;
+  left: -12%;
+  width: min(58vmax, 720px);
+  animation-name: focus-field-e;
+  animation-duration: 41s;
+  animation-delay: -5s;
+}
+.focus-ambient span:nth-of-type(6) {
+  --field: var(--focus-2);
+  --shade: color-mix(in srgb, var(--field) 84%, black);
+  --field-opacity: 0.28;
+  top: 46%;
+  left: -18%;
+  width: min(40vmax, 500px);
+  animation-name: focus-field-f;
+  animation-duration: 43s;
+  animation-delay: -31s;
+}
+@keyframes focus-field-a {
+  35% {
+    transform: translate(12vw, 6vh) scale(1.08);
+  }
+  70% {
+    transform: translate(6vw, 16vh) scale(0.96);
+  }
+  100% {
+    transform: translate(18vw, 12vh) scale(1.14);
+  }
+}
+@keyframes focus-field-b {
+  40% {
+    transform: translate(-10vw, -4vh) scale(0.94);
+  }
+  75% {
+    transform: translate(-6vw, -14vh) scale(1.06);
+  }
+  100% {
+    transform: translate(-16vw, -10vh) scale(0.9);
+  }
+}
+@keyframes focus-field-c {
+  30% {
+    transform: translate(-8vw, 6vh) scale(1.12);
+  }
+  65% {
+    transform: translate(-18vw, -6vh) scale(1.2);
+  }
+  100% {
+    transform: translate(-10vw, -16vh) scale(1.05);
+  }
+}
+@keyframes focus-field-d {
+  45% {
+    transform: translate(-14vw, 10vh) scale(1.1);
+  }
+  100% {
+    transform: translate(-6vw, 20vh) scale(0.92);
+  }
+}
+@keyframes focus-field-e {
+  35% {
+    transform: translate(10vw, -8vh) scale(1.06);
+  }
+  70% {
+    transform: translate(20vw, -4vh) scale(0.95);
+  }
+  100% {
+    transform: translate(14vw, -16vh) scale(1.1);
+  }
+}
+@keyframes focus-field-f {
+  50% {
+    transform: translate(16vw, -10vh) scale(1.15);
+  }
+  100% {
+    transform: translate(24vw, 4vh) scale(1);
+  }
+}
+/* The panels let the light through, blurred, so the text stays easy to read. */
+.modal-full .focus-session,
+.modal-full .focus-notes {
+  background: color-mix(in srgb, var(--raised) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.modal-full .focus-finish {
+  background: color-mix(in srgb, var(--raised) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-wash,
+  .focus-ambient span {
+    animation: none;
+  }
 }

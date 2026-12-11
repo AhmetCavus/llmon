@@ -955,6 +955,12 @@ test("a deletion event removes the learner's experience, skills, briefs and prof
     requirements: [{ skill: "Kotlin", choice: "link", skillId: kotlin.id }],
   });
   assert.equal(role.status, 200, JSON.stringify(role.json));
+  const material = await call("POST", api("/materials"), token, {
+    label: "Camera notes",
+    tags: ["exam"],
+    skillIds: [kotlin.id],
+  });
+  assert.equal(material.status, 200, JSON.stringify(material.json));
   const counts = async () =>
     Object.fromEntries(
       await Promise.all(
@@ -975,6 +981,7 @@ test("a deletion event removes the learner's experience, skills, briefs and prof
     "session",
     "resource",
     "role",
+    "material",
   ]) {
     const collection = Object.keys(owned).find((entry) =>
       entry.toLowerCase().includes(`llmon${name}`),
@@ -2662,4 +2669,194 @@ test("plans: only the goal's open milestones reach the model, in order", async (
     /<open_milestones>\n- Deploy a service with a Helm chart\n- Write a readiness probe\n<\/open_milestones>/,
   );
   assert.doesNotMatch(sent, /Run a local cluster/);
+});
+
+test("materials: notes with tags, by session, assigned, refused links and kept on deletions", async () => {
+  const token = await account("mila");
+  const other = await account("noor");
+  const kotlin = await learningSkill(token, "Kotlin Multiplatform");
+  const terraform = await learningSkill(token, "Terraform");
+  const foreignSkill = await learningSkill(other, "Go");
+  const role = await call("POST", api("/roles"), token, {
+    name: "Platform Engineer",
+    requirements: [{ skill: "Terraform", choice: "link", skillId: terraform }],
+  });
+  assert.equal(role.status, 200, JSON.stringify(role.json));
+  const roleId = role.json.data.role.id as string;
+  const { today, week } = thisWeek();
+  const addSession = async (start: string, skillId = kotlin) => {
+    const created = await call("POST", api("/sessions"), token, {
+      today,
+      skillId,
+      ...draft(week[0]!, start, 60, `Session ${start}`),
+    });
+    assert.equal(created.status, 200, JSON.stringify(created.json));
+    return created.json.data.id as string;
+  };
+  const sessionId = await addSession("09:00");
+  const list = async (query = "", who = token) =>
+    (await call("GET", api(`/materials${query}`), who)).json.data as any[];
+
+  // Create with tags: duplicates go, spacing is tidied, and the first spelling is kept.
+  const first = await call("POST", api("/materials"), token, {
+    label: "  Expect/actual recap ",
+    text: "Line one\nLine two",
+    tags: ["Exam", "idea", "Idea", "  exam "],
+    sessionId,
+  });
+  assert.equal(first.status, 200, JSON.stringify(first.json));
+  assert.equal(first.json.data.label, "Expect/actual recap");
+  assert.equal(first.json.data.text, "Line one\nLine two");
+  assert.deepEqual(
+    first.json.data.tags.map((tag: any) => tag.name),
+    ["Exam", "idea"],
+  );
+  assert.equal(first.json.data.sessionId, sessionId);
+  assert.deepEqual(first.json.data.session, { title: "Session 09:00", date: week[0] });
+  const second = await call("POST", api("/materials"), token, {
+    label: "Second",
+    tags: ["exam prep", "EXAM"],
+    sessionId,
+  });
+  assert.deepEqual(
+    second.json.data.tags.map((tag: any) => tag.name),
+    ["exam prep", "Exam"],
+    "an existing tag keeps the learner's spelling",
+  );
+  const loose = await call("POST", api("/materials"), token, { label: "Loose note" });
+  assert.equal(loose.json.data.sessionId, null);
+
+  // Listing: newest first, all or by session, and only the learner's own.
+  assert.deepEqual(
+    (await list()).map((material) => material.label),
+    ["Loose note", "Second", "Expect/actual recap"],
+  );
+  assert.deepEqual(
+    (await list(`?sessionId=${sessionId}`)).map((material) => material.label),
+    ["Second", "Expect/actual recap"],
+  );
+  assert.equal((await call("GET", api("/materials?sessionId=nope"), token)).status, 400);
+  assert.deepEqual(await list("", other), []);
+  assert.deepEqual(await list(`?sessionId=${sessionId}`, other), []);
+
+  // Edit: the session stays even when the body names none; foreign links are refused.
+  const id = first.json.data.id as string;
+  const edited = await call("PUT", api(`/materials/${id}`), token, {
+    label: "Recap",
+    text: "Changed",
+    tags: ["exam"],
+    skillIds: [terraform],
+    roleIds: [roleId],
+  });
+  assert.equal(edited.status, 200, JSON.stringify(edited.json));
+  assert.equal(edited.json.data.sessionId, sessionId);
+  assert.deepEqual(edited.json.data.tags, [{ name: "Exam", key: "exam" }]);
+  assert.deepEqual(edited.json.data.skillIds, [terraform]);
+  for (const body of [
+    { label: "x", skillIds: [foreignSkill] },
+    { label: "x", roleIds: [new Types.ObjectId().toHexString()] },
+    { label: "x", sessionId: new Types.ObjectId().toHexString() },
+  ]) {
+    assert.equal(
+      (await call("POST", api("/materials"), token, body)).status,
+      400,
+      JSON.stringify(body),
+    );
+  }
+  assert.equal(
+    (await call("PUT", api(`/materials/${id}`), token, { label: "x", skillIds: [foreignSkill] }))
+      .status,
+    400,
+  );
+  assert.equal((await call("POST", api("/materials"), token, { label: " " })).status, 400);
+  assert.equal(
+    (await call("POST", api("/materials"), token, { label: "x", text: "y".repeat(10_001) })).status,
+    400,
+  );
+
+  // Another learner's material reads as not found.
+  assert.equal((await call("PUT", api(`/materials/${id}`), other, { label: "x" })).status, 404);
+  assert.equal((await call("DELETE", api(`/materials/${id}`), other)).status, 404);
+  assert.equal(
+    (await call("POST", api("/materials/assign"), other, { ids: [id], skillIds: [] })).status,
+    404,
+  );
+
+  // Assign: adds skills and roles to several at once; what they had stays.
+  const assigned = await call("POST", api("/materials/assign"), token, {
+    ids: [id, second.json.data.id],
+    skillIds: [kotlin],
+    roleIds: [roleId],
+  });
+  assert.equal(assigned.status, 200, JSON.stringify(assigned.json));
+  const byLabel = async () =>
+    Object.fromEntries((await list()).map((material) => [material.label, material]));
+  let materials = await byLabel();
+  assert.deepEqual(materials.Recap.skillIds, [terraform, kotlin]);
+  assert.deepEqual(materials.Recap.roleIds, [roleId]);
+  assert.deepEqual(materials.Second.skillIds, [kotlin]);
+  assert.equal(
+    (
+      await call("POST", api("/materials/assign"), token, {
+        ids: [id],
+        skillIds: [foreignSkill],
+      })
+    ).status,
+    400,
+  );
+
+  // Deleting a session, skill or role keeps the materials and drops only the link.
+  assert.equal((await call("DELETE", api(`/sessions/${sessionId}`), token)).status, 200);
+  materials = await byLabel();
+  assert.equal(materials.Recap.sessionId, null);
+  assert.equal(materials.Recap.session, null);
+  assert.equal(materials.Second.sessionId, null);
+  assert.equal((await call("DELETE", api(`/roles/${roleId}`), token)).status, 200);
+  assert.equal((await call("DELETE", api(`/skills/${terraform}`), token)).status, 200);
+  materials = await byLabel();
+  assert.deepEqual(materials.Recap.roleIds, []);
+  assert.deepEqual(materials.Recap.skillIds, [kotlin]);
+  // A deleted skill takes its sessions; their materials stay without the session.
+  const kotlinSession = await addSession("11:00");
+  const third = await call("POST", api("/materials"), token, {
+    label: "Third",
+    sessionId: kotlinSession,
+    skillIds: [kotlin],
+  });
+  assert.equal(third.status, 200, JSON.stringify(third.json));
+  assert.equal((await call("DELETE", api(`/skills/${kotlin}`), token)).status, 200);
+  materials = await byLabel();
+  assert.equal(materials.Third.sessionId, null);
+  assert.deepEqual(materials.Third.skillIds, []);
+  assert.equal(Object.keys(materials).length, 4);
+
+  // Delete.
+  assert.equal((await call("DELETE", api(`/materials/${id}`), token)).status, 200);
+  assert.equal((await call("DELETE", api(`/materials/${id}`), token)).status, 404);
+  assert.equal((await list()).length, 3);
+
+  // The limit: 2,000 materials per learner.
+  const ownerId = (await call("GET", api("/account"), token)).json.data.id as string;
+  const name = (await database.db!.listCollections().toArray())
+    .map((entry) => entry.name)
+    .find((entry) => entry.toLowerCase().startsWith("llmonmaterial"))!;
+  const now = new Date();
+  await database.db!.collection(name).insertMany(
+    Array.from({ length: 1_997 }, (_, n) => ({
+      ownerId,
+      kind: "note",
+      label: `Bulk ${n}`,
+      text: "",
+      tags: [],
+      sessionId: null,
+      skillIds: [],
+      roleIds: [],
+      createdAt: now,
+      updatedAt: now,
+    })),
+  );
+  assert.equal(await ownedCount("llmonmaterial", { ownerId }), 2_000);
+  const refused = await call("POST", api("/materials"), token, { label: "One more" });
+  assert.equal(refused.status, 409);
+  assert.equal(refused.json.error, "material_limit");
 });

@@ -379,7 +379,12 @@ export function SkillDialog({
             {copy.common.cancel}
           </button>
           {skill && (
-            <button className="btn danger push-end" type="button" onClick={remove} disabled={busy}>
+            <button
+              className="btn destructive push-end"
+              type="button"
+              onClick={remove}
+              disabled={busy}
+            >
               {text.remove}
             </button>
           )}

@@ -61,14 +61,14 @@ _Alternative:_ a separate tag collection. Rejected: tags have no data of their o
 - `POST /materials`, `PUT /materials/:id`, `DELETE /materials/:id`.
 - `POST /materials/assign` (`{ ids, skillIds, roleIds }`): adds the given skills and roles to several materials at once, for finishing a focus.
 
-The service checks every `sessionId`, `skillId` and `roleId` against the learner's own records, through the sessions, skills and roles repositories. A foreign or unknown id reads as `invalid_input`. Contracts live in `shared/src/materials.ts`: `materialSchema`, `materialSaveSchema`, `materialAssignSchema`, `tagKey`, and `filterMaterials(materials, { skillId, roleId, tag })`, which applies the filters together.
+The service checks every `sessionId`, `skillId` and `roleId` against the learner's own records, through the sessions, skills and roles repositories. A foreign or unknown id reads as `invalid_input`. Each material also carries `session` (`{ title, date }` or null), read by the service from the sessions repository, so the Materials view can name sessions outside the current week. Contracts live in `shared/src/materials.ts`: `materialSchema`, `materialSaveSchema`, `materialAssignSchema`, `tagKey`, and `filterMaterials(materials, { skillId, roleId, tag })`, which applies the filters together.
 
 ### 3. Deletions unlink
 
 Each deletion unlinks materials through the materials repository (`unlinkSession`, `unlinkSkill`, `unlinkRole`); the material itself stays:
 
 - `sessions.service.remove` sets their `sessionId` to null;
-- skill deletion pulls the skill from `skillIds`;
+- skill deletion pulls the skill from `skillIds`, and unlinks the materials of the sessions it removes with the skill (`removeForSkill` returns their ids);
 - role deletion pulls the role from `roleIds`.
 
 These are service-to-repository calls, as roles already do for skills. Account deletion is covered by `OWNED_COLLECTIONS`.
@@ -102,7 +102,7 @@ The ticked steps and the timer (`remaining`, `running`, `endsAt`) are kept in `s
 
 - "Add note" creates the note at once, with a label ("Note" plus the time, editable), and opens it in the editor.
 - The editor saves when the learner chooses Save, and also when they switch to another note.
-- Closing Focus with unsaved changes asks for confirmation (`confirmAction`).
+- Closing Focus saves the open note too; it asks for confirmation (`confirmAction`) only when the note cannot be saved, such as with an empty label, so closing loses nothing.
 - Deleting a note always asks.
 
 Text is plain text: it is shown with its line breaks and never as HTML or Markdown.
@@ -115,7 +115,7 @@ A tag field (`TagInput`) offers the learner's existing tags whose key starts wit
 
 - the session's materials, each with a checkbox (all ticked);
 - a skills picker and a roles picker, with the session's skill preselected;
-- "Session complete".
+- "Session complete", unticked, so finishing never completes a session by accident.
 
 Confirming calls `POST /materials/assign` for the ticked materials, then, if asked, completes the session through the existing session update. Focus then closes and the week refreshes. With nothing ticked and no completion, finishing just closes.
 
@@ -137,6 +137,12 @@ Confirming calls `POST /materials/assign` for the ticked materials, then, if ask
 - New EN and DE copy: `nav.materials`, `views.materials`, `focus.*`, `materials.*`.
 - The privacy text's list of stored learning content gains notes, with their labels, tags and links, and states that they are not sent to the model.
 - The shortcut overview reads "Dashboard, Profile, Education Plan, Progress, Materials".
+
+### 10. Ambient light and coloured buttons
+
+Focus moves ellma's ambient light into llmon: six radial fields drift over a slowly turning conic wash, in the session goal's colour and the secondary and tertiary roles, behind translucent, blurred panels. It stops under reduced motion. Every other background (page, rail, dialogs) gets static radial washes of the secondary and tertiary roles instead.
+
+Buttons gain role variants filled in their role colour: `secondary`, `tertiary`, `success` and `destructive`, beside `primary`. The outlined `danger` delete buttons become `destructive`. In Focus, "Add note" and the timer are secondary, deleting a note is destructive, and finishing is success when it completes the session. The plan builder's revise button is tertiary, since it asks the model.
 
 ## Risks / Trade-offs
 

@@ -596,7 +596,11 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
               />
             </label>
             <div className="actionsrow">
-              <button type="submit" className="btn" disabled={!feedback.trim() || !canRevise}>
+              <button
+                type="submit"
+                className="btn tertiary"
+                disabled={!feedback.trim() || !canRevise}
+              >
                 {text.reviseAction}
               </button>
             </div>

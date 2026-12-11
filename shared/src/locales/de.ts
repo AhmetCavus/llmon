@@ -132,6 +132,7 @@ export const de: Copy = {
     profile: "Profil",
     education: "Lernplan",
     progress: "Fortschritt",
+    materials: "Materialien",
     account: "Konto",
     openMenu: "Navigation öffnen",
     closeMenu: "Navigation schließen",
@@ -220,6 +221,14 @@ export const de: Copy = {
       openHint: "Prüfe diese Einheit und ihre Zeit in deinem Lernplan.",
       openSession: "Im Lernplan öffnen",
       loading: "Fortschritt wird geladen …",
+    },
+    materials: {
+      title: "Materialien",
+      lead: "Deine Notizen aus dem Fokus und eigene, nach Fähigkeit und Rolle geordnet.",
+      emptyTitle: "Noch keine Materialien",
+      emptyText:
+        "Notizen, die du im Fokus zu einer Einheit schreibst, erscheinen hier. Du kannst auch hier eine Notiz hinzufügen.",
+      emptyAction: "Notiz hinzufügen",
     },
   },
 
@@ -833,6 +842,8 @@ export const de: Copy = {
       save: "Einheit speichern",
       delete: "Löschen",
       deleteConfirm: (title: string) => `Die Einheit „${title}“ löschen?`,
+      deleteWithMaterials: (title: string, count: number) =>
+        `Die Einheit „${title}“ löschen? ${count === 1 ? "Ihre Notiz bleibt" : `Ihre ${count} Notizen bleiben`} in den Materialien.`,
       saved: "Einheit gespeichert.",
       created: "Einheit hinzugefügt.",
       deleted: "Einheit gelöscht.",
@@ -909,6 +920,92 @@ export const de: Copy = {
         "Du kannst das Ergebnis zeigen und jeden Schritt ohne Notizen erklären",
       weekGoal: (skill: string, outcome: string) =>
         outcome ? `Näher heran an: ${outcome}` : `${skill} praktisch üben und ein Ergebnis zeigen`,
+    },
+  },
+
+  focus: {
+    open: "Fokus",
+    title: (session: string) => `Fokus: ${session}`,
+    unavailable: "Diese Einheit lässt sich nicht im Fokus öffnen.",
+    sessionLabel: "Einheit",
+    steps: "Schritte",
+    stepsDone: (done: number, total: number) => `${done} von ${total} Schritten erledigt`,
+    noSteps:
+      "Diese Einheit hat keine Schritte. Füge sie mit „Schritte hinzufügen“ in der Einheit hinzu.",
+    timer: {
+      title: "Timer",
+      start: "Starten",
+      pause: "Pausieren",
+      resume: "Fortsetzen",
+      reset: "Zurücksetzen",
+      timeUp: "Die Zeit ist um",
+      left: "Verbleibende Zeit",
+    },
+    notes: {
+      title: "Notizen",
+      add: "Notiz hinzufügen",
+      defaultLabel: (time: string) => `Notiz ${time}`,
+      empty: "Noch keine Notizen. Halte fest, was du lernst.",
+      choose: "Wähle eine Notiz oder füge eine hinzu.",
+      saved: "Notiz gespeichert.",
+      deleted: "Notiz gelöscht.",
+      unsaved:
+        "Eine Notiz hat Änderungen, die nicht gespeichert werden konnten. Fokus trotzdem schließen und sie verwerfen?",
+      list: "Notizen dieser Einheit",
+    },
+    finish: {
+      open: "Abschließen",
+      title: "Fokus abschließen",
+      lead: "Ordne die Materialien dieser Einheit Fähigkeiten und Rollen zu. Die Fähigkeit der Einheit ist schon gewählt.",
+      materials: "Materialien",
+      none: "Diese Einheit hat keine Materialien.",
+      complete: "Einheit erledigt",
+      confirm: "Abschließen",
+      back: "Zurück zum Fokus",
+      done: "Fokus abgeschlossen.",
+    },
+  },
+
+  materials: {
+    add: "Notiz hinzufügen",
+    filters: "Materialien filtern",
+    skill: "Fähigkeit",
+    role: "Rolle",
+    tag: "Schlagwort",
+    clear: "Filter zurücksetzen",
+    count: (shown: number, total: number) =>
+      shown === total ? `${total} Materialien` : `${shown} von ${total} Materialien`,
+    noMatch: "Keine Materialien passen zu diesen Filtern.",
+    fromSession: (title: string, date: string) => `Aus „${title}“, ${date}`,
+    kinds: { note: "Notiz" },
+    limit:
+      "Du hast die Grenze von 2.000 Materialien erreicht. Lösche welche, um neue hinzuzufügen.",
+    loading: "Materialien werden geladen…",
+    fields: {
+      label: "Bezeichnung",
+      text: "Text",
+      tags: "Schlagwörter",
+      tagsHint: "Enter oder ein Komma fügt ein Schlagwort hinzu.",
+      addTag: "Schlagwort hinzufügen",
+      removeTag: (tag: string) => `Schlagwort ${tag} entfernen`,
+      suggestions: "Deine Schlagwörter",
+      skills: "Fähigkeiten",
+      roles: "Rollen",
+      noSkills: "Noch keine Fähigkeiten.",
+      noRoles: "Noch keine Rollen.",
+      required: "Gib ihr eine Bezeichnung.",
+      tooLong: (max: number) => `Höchstens ${max} Zeichen.`,
+      tooManyTags: (max: number) => `Höchstens ${max} Schlagwörter.`,
+    },
+    dialog: {
+      add: "Neue Notiz",
+      edit: "Notiz bearbeiten",
+      save: "Speichern",
+      delete: "Löschen",
+      deleteConfirm: (label: string) => `„${label}“ löschen?`,
+      saved: "Notiz gespeichert.",
+      created: "Notiz hinzugefügt.",
+      deleted: "Notiz gelöscht.",
     },
   },
 
@@ -1016,7 +1113,7 @@ export const de: Copy = {
           body: [
             "Dein yappai-Konto, mit dem du dich bei llmon und den anderen Apps von yappai anmeldest: Vorname, E-Mail-Adresse und ein gehashtes Passwort. Der Anmeldedienst von yappai (auth.yappai.de) bewahrt es auf demselben Server auf; llmon selbst speichert nur die Kennung deines Kontos zu deinen Inhalten.",
             "Wenn du in deinem yappai-Konto die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel deiner Authenticator-App verschlüsselt und deine Ersatzcodes nur als Fingerabdrücke. Wenn du ein Zurücksetzen anforderst: einen Fingerabdruck des Links, bis er benutzt wurde oder nach 30 Minuten abläuft. Beides bewahrt der Anmeldedienst auf.",
-            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierung, Beschreibung, Zieldatum), Farben, Meilensteinen (Text, ob und wann erledigt), Nachweisnotizen und Quellen, die Rollen, die du hast oder anstrebst, mit ihren Anforderungen (Fähigkeit, Kategorie, Zielniveau, ob Pflicht, Herkunft und mit welcher deiner Fähigkeiten sie verknüpft sind), die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst) sowie die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung).",
+            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierung, Beschreibung, Zieldatum), Farben, Meilensteinen (Text, ob und wann erledigt), Nachweisnotizen und Quellen, die Rollen, die du hast oder anstrebst, mit ihren Anforderungen (Fähigkeit, Kategorie, Zielniveau, ob Pflicht, Herkunft und mit welcher deiner Fähigkeiten sie verknüpft sind), die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst), die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung), sowie die Notizen, die du im Fokus oder in den Materialien schreibst (Bezeichnung, Text, Schlagwörter, die Einheit, in der sie entstanden sind, und die Fähigkeiten und Rollen, denen du sie zuordnest). Notizen werden nie an das Sprachmodell gesendet.",
             "Eine Lebenslauf-Datei, die du wählst, wird in deinem Browser gelesen und nie hochgeladen; nur ihr Text geht zum Lesen an llmon. llmon behält diesen Text nicht: Gespeichert werden nur die Einträge und Fähigkeiten, die du behalten willst. Links in einer Projektbeschreibung und in vorgeschlagenen Ressourcen werden als Text gespeichert und von llmon nie geöffnet oder geprüft.",
             "Wir nutzen diese Daten nur, um dir llmon bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Es gibt keine Werbung, keine Analyse und kein Profiling.",
           ],
@@ -1191,6 +1288,8 @@ export const de: Copy = {
       education: "Ich öffne den Planer für ein Lernziel oder hake eine Einheit ab.",
       progress:
         "Ich fasse zusammen, was du in der gezeigten Woche oder im gezeigten Monat geschafft hast.",
+      materials:
+        "Deine Materialien bleiben bei dir; ich lese sie nicht. Ich kann andere Seiten öffnen.",
       account: "Frag mich zu deinen Kontoeinstellungen.",
     },
     suggestions: {
@@ -1202,6 +1301,7 @@ export const de: Copy = {
       brief: ["Was fehlt mir für diese Beschreibung?"],
       education: ["Was passt in meine Woche?", "Plan erstellen"],
       progress: ["Wie viel Lernzeit habe ich erfasst?"],
+      materials: ["Öffne den Lernplan"],
       account: ["Wie schalte ich die Zwei-Faktor-Anmeldung ein?"],
     },
     targets: {
@@ -1212,6 +1312,7 @@ export const de: Copy = {
       experience: "deine Erfahrung",
       education: "den Lernplan",
       progress: "deinen Fortschritt",
+      materials: "deine Materialien",
       account: "dein Konto",
     },
     opened: (target: string) => `Ich öffne ${target}.`,
@@ -1250,7 +1351,7 @@ export const de: Copy = {
       {
         title: "Navigieren",
         list: [
-          { combo: "1 – 4", label: "Übersicht, Profil, Lernplan, Fortschritt" },
+          { combo: "1 – 5", label: "Übersicht, Profil, Lernplan, Fortschritt, Materialien" },
           { combo: "D", label: "Hell / dunkel" },
           { combo: "?", label: "Tastenkürzel" },
           { combo: "Esc", label: "Dialog schließen" },

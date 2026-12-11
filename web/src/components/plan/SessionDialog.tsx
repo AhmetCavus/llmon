@@ -137,7 +137,19 @@ export function SessionDialog({
   }
 
   async function remove() {
-    if (!session || !confirmAction(text.deleteConfirm(session.title))) {
+    if (!session) {
+      return;
+    }
+    // The session's materials stay in Materials; the confirmation says so when it has any.
+    let kept = 0;
+    try {
+      kept = (await auth.api.sessionMaterials(session.id)).length;
+    } catch {
+      kept = 0;
+    }
+    const message =
+      kept > 0 ? text.deleteWithMaterials(session.title, kept) : text.deleteConfirm(session.title);
+    if (!confirmAction(message)) {
       return;
     }
     setBusy(true);
@@ -303,7 +315,12 @@ export function SessionDialog({
             {copy.common.cancel}
           </button>
           {session && (
-            <button className="btn danger push-end" type="button" onClick={remove} disabled={busy}>
+            <button
+              className="btn destructive push-end"
+              type="button"
+              onClick={remove}
+              disabled={busy}
+            >
               {text.delete}
             </button>
           )}

@@ -4,6 +4,7 @@ import { LEGAL_PAGES } from "./lib/legal";
 import { NoticeProvider } from "./lib/notice";
 import { PreferencesProvider, usePreferences } from "./lib/preferences";
 import {
+  focusSessionOf,
   HOME,
   isSignedInPath,
   legacyPath,
@@ -24,6 +25,8 @@ import { ProgressPage } from "./pages/ProgressPage";
 import { BriefReviewPage } from "./pages/BriefReviewPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EducationPage } from "./pages/EducationPage";
+import { MaterialsPage } from "./pages/MaterialsPage";
+import { FocusScreen } from "./components/focus/FocusScreen";
 import { ProfilePage } from "./pages/ProfilePage";
 import { AssistantProvider } from "./lib/assistant";
 import { LearningProvider } from "./lib/learning";
@@ -62,10 +65,20 @@ function SignedInPage({
     return <ProfilePage page={profilePage} />;
   }
   if (view === "education") {
-    return <EducationPage />;
+    // Focus is a layer over the Education Plan, so closing it returns to the plan.
+    const focus = focusSessionOf(path);
+    return (
+      <>
+        <EducationPage />
+        {focus && <FocusScreen key={focus} sessionId={focus} />}
+      </>
+    );
   }
   if (view === "progress") {
     return <ProgressPage />;
+  }
+  if (view === "materials") {
+    return <MaterialsPage />;
   }
   return <DashboardPage />;
 }

@@ -6,6 +6,10 @@ const GLYPHS = {
   profile: '<path d="m12 3 10 5-10 5L2 8zm-9 9 9 5 9-5m-18 5 9 5 9-5"/>',
   education: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
   progress: '<path d="M4 3v17h17M8 16v-5m5 5V6m5 10v-7"/>',
+  materials:
+    '<path d="M8 3h9l3 3v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M4 7v13a1 1 0 0 0 1 1h11M10 9h7m-7 4h7"/>',
+  focus:
+    '<circle cx="12" cy="12" r="3"/><path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3"/>',
   menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
   moon: '<path d="M20.4 14.2A8.5 8.5 0 0 1 9.8 3.6 8.7 8.7 0 1 0 20.4 14.2Z"/>',

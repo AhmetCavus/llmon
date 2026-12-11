@@ -176,7 +176,7 @@ export function BriefReviewPage({ id }: { id: string }) {
           <button type="button" className="btn" onClick={() => setEditingBrief(true)}>
             {text.editBrief}
           </button>
-          <button type="button" className="btn danger" onClick={remove}>
+          <button type="button" className="btn destructive" onClick={remove}>
             {text.deleteBrief}
           </button>
           <button

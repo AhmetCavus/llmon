@@ -55,9 +55,11 @@ const { planRoutes } = await import("./plans/plans.routes.js");
 const { assistantRoutes } = await import("./assistant/assistant.routes.js");
 const { progressRoutes } = await import("./progress/progress.routes.js");
 const { roleRoutes } = await import("./roles/roles.routes.js");
+const { materialRoutes } = await import("./materials/materials.routes.js");
 const skillIndexes = (await import("./skills/skills.repository.js")).ensureIndexes;
 const sessionIndexes = (await import("./sessions/sessions.repository.js")).ensureIndexes;
 const roleIndexes = (await import("./roles/roles.repository.js")).ensureIndexes;
+const materialIndexes = (await import("./materials/materials.repository.js")).ensureIndexes;
 
 const app = new Yappio({
   // Sign-in, accounts and second factors live in yappio-auth; the API checks its tokens.
@@ -99,6 +101,7 @@ app.use((server) => {
   api.use("/skills", skillRoutes);
   api.use("/briefs", briefRoutes);
   api.use("/roles", roleRoutes);
+  api.use("/materials", materialRoutes);
   api.use("/sessions", sessionRoutes);
   api.use("/resources", resourceRoutes);
   api.use("/plans", planRoutes);
@@ -115,4 +118,5 @@ await app.start();
 await skillIndexes();
 await sessionIndexes();
 await roleIndexes();
+await materialIndexes();
 console.log("llmon is running with Yappio.");

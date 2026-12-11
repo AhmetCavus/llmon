@@ -59,7 +59,7 @@ function LanguageSelect() {
 
 /**
  * The signed-in workspace: navigation rail (a drawer on narrow screens), keys 1–4 for the
- * four views, D for the theme and ? for the shortcut overview, as in the design kit. The
+ * five views, D for the theme and ? for the shortcut overview, as in the design kit. The
  * llmon assistant's dock sits on every page; it owns /, Space, V and Ctrl/⌘ J.
  */
 export function Shell({
@@ -86,7 +86,7 @@ export function Shell({
       }
       const index = Number(event.key) - 1;
       const view = WORKSPACE_VIEWS[index];
-      if (view && /^[1-4]$/.test(event.key)) {
+      if (view && /^[1-9]$/.test(event.key)) {
         event.preventDefault();
         navigate(viewPath(view));
       } else if (event.key === "?") {

@@ -107,9 +107,11 @@ export function assistantViewOf(path: string): Assistant["view"] {
     ? "education"
     : path.startsWith("/progress")
       ? "progress"
-      : path.startsWith("/account")
-        ? "account"
-        : "dashboard";
+      : path.startsWith("/materials")
+        ? "materials"
+        : path.startsWith("/account")
+          ? "account"
+          : "dashboard";
   return { page, briefId: null };
 }
 

@@ -13,6 +13,7 @@ import {
   type Skill,
   type SkillRole,
 } from "@llmon/shared";
+import * as materials from "../materials/materials.repository.js";
 import type { Account } from "../platform/access.js";
 import { LlmonError, notFound } from "../platform/errors.js";
 import { touchProfile } from "../profile/profileState.repository.js";
@@ -52,11 +53,12 @@ export async function update(account: Account, id: string, input: unknown): Prom
   return save(account, stored, input);
 }
 
-/** Removes a role; the skills it linked or added stay. */
+/** Removes a role; the skills it linked or added and the materials assigned to it stay. */
 export async function remove(account: Account, id: string): Promise<{ id: string }> {
   if (!(await repository.remove(account.id, id))) {
     throw notFound();
   }
+  await materials.unlinkRole(account.id, id);
   return { id };
 }
 

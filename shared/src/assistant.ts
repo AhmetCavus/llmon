@@ -32,6 +32,7 @@ export const ASSISTANT_PAGES = [
   "brief",
   "education",
   "progress",
+  "materials",
   "account",
 ] as const;
 export type AssistantPage = (typeof ASSISTANT_PAGES)[number];
@@ -67,6 +68,7 @@ export const NAVIGATION_TARGETS = [
   "experience",
   "education",
   "progress",
+  "materials",
   "account",
 ] as const;
 export type NavigationTarget = (typeof NAVIGATION_TARGETS)[number];
@@ -252,6 +254,10 @@ const INTENT_RULES: [RegExp, LocalIntent][] = [
   [
     new RegExp(`^${OPEN}(den |meinen |my )?(fortschritt|progress)$`),
     { kind: "navigate", target: "progress" },
+  ],
+  [
+    new RegExp(`^${OPEN}(die |meine |my )?(materialien|materials|notizen|notes)$`),
+    { kind: "navigate", target: "materials" },
   ],
   [
     new RegExp(`^${OPEN}(das |mein |my )?(konto|account)$`),

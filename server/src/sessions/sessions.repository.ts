@@ -47,6 +47,22 @@ export async function ensureIndexes(): Promise<void> {
   );
 }
 
+/** The title and date of each of the given sessions of the learner, by id. */
+export async function summaries(
+  ownerId: string,
+  ids: readonly string[],
+): Promise<Map<string, { title: string; date: string }>> {
+  if (ids.length === 0) {
+    return new Map();
+  }
+  const records = await SessionModel.model
+    .find({ ownerId, _id: { $in: [...ids] } }, { title: 1, date: 1 })
+    .lean<Pick<Stored, "_id" | "title" | "date">[]>();
+  return new Map(
+    records.map((record) => [String(record._id), { title: record.title, date: record.date }]),
+  );
+}
+
 /** The most recent completed sessions of one goal, newest first. */
 export async function listDoneForSkill(
   ownerId: string,
@@ -134,7 +150,11 @@ export async function remove(ownerId: string, id: string): Promise<boolean> {
   return result.deletedCount > 0;
 }
 
-/** Removes every session of a deleted skill. */
-export async function removeForSkill(ownerId: string, skillId: string): Promise<void> {
+/** Removes every session of a deleted skill and returns their ids. */
+export async function removeForSkill(ownerId: string, skillId: string): Promise<string[]> {
+  const records = await SessionModel.model
+    .find({ ownerId, skillId }, { _id: 1 })
+    .lean<{ _id: unknown }[]>();
   await SessionModel.model.deleteMany({ ownerId, skillId });
+  return records.map((record) => String(record._id));
 }

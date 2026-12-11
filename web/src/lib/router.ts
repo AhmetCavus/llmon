@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { currentPath, PROFILE_PAGES, profilePath, PROJECT_PATH } from "@llmon/shared";
+import { currentPath, FOCUS_PATH, PROFILE_PAGES, profilePath, PROJECT_PATH } from "@llmon/shared";
 import { flushSync } from "react-dom";
 import { prefersReducedMotion } from "./motion";
 
@@ -74,6 +74,11 @@ export function linkHandler(path: string) {
 }
 
 export {
+  FOCUS_PATH,
+  focusPath,
+  focusSessionOf,
+  materialsFiltersOf,
+  materialsPath,
   legacyPath,
   PROFILE_PAGES,
   profilePageOf,
@@ -83,14 +88,21 @@ export {
   type ProfilePage,
 } from "@llmon/shared";
 
-/** The workspace views, in the order of the rail and the keys 1–4. */
-export const WORKSPACE_VIEWS = ["dashboard", "profile", "education", "progress"] as const;
+/** The workspace views, in the order of the rail and the keys 1–5. */
+export const WORKSPACE_VIEWS = [
+  "dashboard",
+  "profile",
+  "education",
+  "progress",
+  "materials",
+] as const;
 export type WorkspaceView = (typeof WORKSPACE_VIEWS)[number];
 export const HOME = "/dashboard";
 const SIGNED_IN_PATHS = [
   "/dashboard",
   "/education",
   "/progress",
+  "/materials",
   "/account",
   ...PROFILE_PAGES.map((page) => profilePath(page)),
 ];
@@ -101,7 +113,7 @@ export function viewPath(view: WorkspaceView): string {
 }
 
 export function isSignedInPath(path: string): boolean {
-  return SIGNED_IN_PATHS.includes(path) || PROJECT_PATH.test(path);
+  return SIGNED_IN_PATHS.includes(path) || PROJECT_PATH.test(path) || FOCUS_PATH.test(path);
 }
 
 /** The workspace view a path belongs to, for the rail's active link. */
