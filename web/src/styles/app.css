@@ -1958,3 +1958,108 @@ th .skill-pick input {
 .source-link:hover {
   color: var(--secondary);
 }
+
+/*
+ * Session rows: the last column fits its content (the edit icon or "Done"), so a button never
+ * covers the day and time, in any language. The edit icon stays on phones.
+ */
+.edu-session {
+  grid-template-columns: 29px minmax(0, 1fr) max-content minmax(36px, max-content);
+}
+.edu-time {
+  white-space: nowrap;
+}
+.edu-session > .edu-row-action {
+  justify-self: end;
+  color: var(--secondary);
+}
+@media (max-width: 640px) {
+  .edu-session {
+    grid-template-columns: 22px minmax(0, 1fr) max-content 32px;
+  }
+  .edu-session > .edu-row-action {
+    min-width: 32px;
+    min-height: 32px;
+  }
+}
+
+/* A session's wording as the learner edits it: the plan preview and the session dialog. */
+.wording-fields {
+  display: grid;
+  gap: 0.45rem;
+}
+.wording-steps {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.3rem 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.wording-steps legend {
+  padding: 0 0.3rem;
+  font-weight: 650;
+}
+.wording-steps .hint {
+  margin: 0;
+}
+.wording-steps > .btn {
+  justify-self: start;
+}
+.wording-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.6rem auto;
+  align-items: center;
+  gap: 0.4rem;
+}
+.wording-step .field-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.wording-step-tools {
+  display: inline-flex;
+}
+.wording-step-tools .icon-btn {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0.3rem;
+}
+.wording-step-tools .icon-btn:disabled {
+  opacity: 0.35;
+}
+@media (max-width: 640px) {
+  .wording-step {
+    grid-template-columns: 5rem auto;
+    justify-content: space-between;
+  }
+  .wording-step > input:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Plan preview cards: their actions, the card being edited and a removed session. */
+.draft-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+.draft-tools .edu-tag {
+  margin-right: auto;
+}
+.draft-editing {
+  border-color: var(--secondary-edge);
+  background: var(--secondary-soft);
+}
+.draft-removed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--sub);
+  font-size: 0.88rem;
+}

@@ -1299,6 +1299,118 @@ test("evidence and progress: completed sessions of any week, read-only past peri
   );
 });
 
+test("sessions: the learner rewords planned and manual sessions; plans apply edited subsets", async () => {
+  const token = await account("ines");
+  const other = await account("jules");
+  const skillId = await learningSkill(token, "Kotlin Multiplatform");
+  const { today, week } = thisWeek();
+  const steps = (...minutes: number[]) =>
+    minutes.map((entry, index) => ({ text: `Step ${index + 1}`, minutes: entry }));
+  const planned = {
+    ...draft(week[0]!, "09:00", 60, "Write the expect/actual camera contract"),
+    steps: steps(20, 20, 10, 10),
+    deliverable: "A commit with the contract",
+    doneWhen: "Shared code compiles",
+  };
+
+  // A preview reduced by hand: one session removed, the other reworded with uneven minutes.
+  const applied = await call("POST", api("/plans/apply"), token, {
+    today,
+    skillId,
+    source: "model",
+    sessions: [{ ...planned, title: "Camera demo on Android", steps: steps(30, 30, 30) }],
+  });
+  assert.equal(applied.status, 200, JSON.stringify(applied.json));
+  assert.equal(applied.json.data.sessions, 1, "only the kept session is added");
+  const list = async (who = token) =>
+    (await call("GET", api(`/sessions?${new URLSearchParams({ week: week[0]!, today })}`), who))
+      .json.data;
+  const [session] = await list();
+  assert.equal(session.title, "Camera demo on Android");
+  assert.deepEqual(
+    session.steps.map((step: { minutes: number }) => step.minutes),
+    [20, 20, 20],
+    "edited steps are fitted to the session",
+  );
+
+  const time = {
+    today,
+    date: session.date,
+    start: session.start,
+    minutes: 60,
+    priority: "high",
+    done: false,
+  };
+  const wording = {
+    title: "Practise",
+    outcome: "",
+    steps: steps(20, 20, 10, 10).slice(0, 3),
+    deliverable: "A demo",
+    doneWhen: "It runs",
+  };
+  const reworded = await call("PUT", api(`/sessions/${session.id}`), token, { ...time, wording });
+  assert.equal(reworded.status, 200, JSON.stringify(reworded.json));
+  assert.deepEqual(
+    [reworded.json.data.title, reworded.json.data.source, reworded.json.data.deliverable],
+    ["Practise", "model", "A demo"],
+    "a vague title is the learner's choice and the source stays",
+  );
+  assert.equal(
+    reworded.json.data.steps.reduce(
+      (sum: number, step: { minutes: number }) => sum + step.minutes,
+      0,
+    ),
+    60,
+  );
+
+  const tooFew = await call("PUT", api(`/sessions/${session.id}`), token, {
+    ...time,
+    wording: { ...wording, steps: steps(30, 30) },
+  });
+  assert.equal(tooFew.status, 400);
+  assert.equal(tooFew.json.error, "invalid_input");
+  assert.equal(
+    (await call("PUT", api(`/sessions/${session.id}`), other, { ...time, wording })).status,
+    404,
+    "another learner's session is not found",
+  );
+
+  const moved = await call("PUT", api(`/sessions/${session.id}`), token, { ...time, minutes: 90 });
+  assert.equal(moved.status, 200);
+  assert.equal(moved.json.data.title, "Practise", "an update without wording keeps it");
+  assert.equal(moved.json.data.deliverable, "A demo");
+  assert.equal(
+    moved.json.data.steps.reduce((sum: number, step: { minutes: number }) => sum + step.minutes, 0),
+    90,
+    "a resized session's steps are fitted again",
+  );
+
+  const manual = await call("POST", api("/sessions"), token, {
+    today,
+    skillId,
+    title: "Read the CameraX guide",
+    date: week[1]!,
+    start: "18:00",
+    minutes: 45,
+  });
+  assert.equal(manual.status, 200, JSON.stringify(manual.json));
+  const withSteps = await call("PUT", api(`/sessions/${manual.json.data.id}`), token, {
+    today,
+    date: week[1]!,
+    start: "18:00",
+    minutes: 45,
+    priority: "normal",
+    done: false,
+    wording: { ...wording, title: "Read the CameraX guide", steps: steps(15, 15, 15) },
+  });
+  assert.equal(withSteps.status, 200, JSON.stringify(withSteps.json));
+  assert.deepEqual(
+    [withSteps.json.data.source, withSteps.json.data.steps.length],
+    ["manual", 3],
+    "a manual session can get steps",
+  );
+});
+
 test("resources: listed per learner and removable; deleting a skill removes its plan", async () => {
   const token = await account("zane");
   const other = await account("abel");

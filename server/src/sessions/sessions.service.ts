@@ -17,6 +17,8 @@ import { LlmonError, notFound } from "../platform/errors.js";
 import * as skills from "../skills/skills.repository.js";
 import * as repository from "./sessions.repository.js";
 
+type SessionUpdateFields = z.output<typeof sessionUpdateSchema>;
+
 /**
  * Sessions of the learner's current week. The browser sends its local `today`; it is accepted
  * within one day of the server's date, and every new or moved session must lie in its week.
@@ -120,7 +122,11 @@ export async function create(account: Account, input: unknown): Promise<Session>
   return created!;
 }
 
-/** Moves, resizes, reprioritises or completes a session; it stays in the current week. */
+/**
+ * Moves, resizes, reprioritises or completes a session; it stays in the current week. With
+ * `wording`, the learner's own title, outcome, steps, result and check replace the session's,
+ * without the model's quality checks; the source stays.
+ */
 export async function update(account: Account, id: string, input: unknown): Promise<Session> {
   const fields = sessionUpdateSchema.parse(input);
   const session = await repository.find(account.id, id);
@@ -135,13 +141,8 @@ export async function update(account: Account, id: string, input: unknown): Prom
     : session.done && session.doneAt
       ? new Date(session.doneAt)
       : new Date();
-  // A resized planned session keeps steps that add up to its new duration.
-  const steps =
-    fields.minutes !== session.minutes && session.steps.length > 0
-      ? { steps: fitSteps(session.steps, fields.minutes) }
-      : {};
   const updated = await repository.update(account.id, id, {
-    ...steps,
+    ...changedWording(session, fields),
     date: fields.date,
     start: fields.start,
     minutes: fields.minutes,
@@ -153,6 +154,34 @@ export async function update(account: Account, id: string, input: unknown): Prom
     throw notFound();
   }
   return updated;
+}
+
+/**
+ * The wording and steps an update saves. Steps always add up to the session's duration: edited
+ * steps are fitted to it, and a resized session's own steps are fitted again. Steps that would
+ * fall below the minimum after fitting are refused rather than saved short.
+ */
+function changedWording(
+  session: Session,
+  fields: SessionUpdateFields,
+): Partial<Pick<Session, "title" | "outcome" | "steps" | "deliverable" | "doneWhen">> {
+  const { wording, minutes } = fields;
+  if (!wording) {
+    const isResizedWithSteps = minutes !== session.minutes && session.steps.length > 0;
+    return isResizedWithSteps ? { steps: fitSteps(session.steps, minutes) } : {};
+  }
+  const steps = fitSteps(wording.steps, minutes);
+  const hasTooFewFittedSteps = wording.steps.length > 0 && steps.length < PLAN_LIMITS.minSteps;
+  if (hasTooFewFittedSteps) {
+    throw new LlmonError(400, "invalid_input");
+  }
+  return {
+    title: wording.title,
+    outcome: wording.outcome,
+    steps,
+    deliverable: wording.deliverable,
+    doneWhen: wording.doneWhen,
+  };
 }
 
 /**

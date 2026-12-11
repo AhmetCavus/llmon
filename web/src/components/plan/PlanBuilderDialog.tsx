@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   filterSkills,
+  fitSteps,
   LEARNING_STYLES,
   PLAN_LIMITS,
   toApiError,
   weeksLeft,
   type LearningStyle,
+  type PlanDraft,
   type PlanJob,
   type PlanPreview,
+  type SessionPriority,
   type Skill,
 } from "@llmon/shared";
 import { useAssistant, useAssistantPage } from "../../lib/assistant";
@@ -17,10 +20,17 @@ import { dayShort, durationText, strategyTag } from "../../lib/plan";
 import { usePreferences } from "../../lib/preferences";
 import { readStored, writeStored } from "../../lib/storage";
 import { useModelJob } from "../../lib/useModelJob";
-import { Dialog } from "../Dialog";
+import { confirmAction, Dialog } from "../Dialog";
+import { Icon } from "../Icon";
 import { GoalDot } from "../learn/GoalTag";
 import { JobProgress } from "../learn/JobProgress";
 import { SessionDetail } from "./SessionDetail";
+import {
+  checkWording,
+  SessionWordingFields,
+  type WordingProblems,
+  type WordingValue,
+} from "./SessionWordingFields";
 
 const STYLE_KEY = "llmon.plan.style";
 const SETUP_KEY = "llmon.plan.setup";
@@ -34,6 +44,30 @@ function storedStyle(): LearningStyle {
 }
 
 type Choice = "keep" | "dismiss";
+
+/**
+ * The learner's changes to one preview: the possibly reworded sessions and the indexes of the
+ * removed ones. Removed sessions stay in `drafts`, so a revision pairs wording with slots by
+ * index as before. A new preview starts without changes.
+ */
+type PreviewEdits = { preview: PlanPreview; drafts: PlanDraft[]; removed: number[] };
+
+/** The session being edited in the preview, until Done or Cancel. */
+type EditingDraft = {
+  preview: PlanPreview;
+  index: number;
+  value: WordingValue;
+  priority: SessionPriority;
+  problems: WordingProblems;
+};
+
+const wordingOf = ({ title, outcome, steps, deliverable, doneWhen }: PlanDraft): WordingValue => ({
+  title,
+  outcome,
+  steps,
+  deliverable,
+  doneWhen,
+});
 
 /** The goal's strategic goal in one line: kind, certification, date and weeks left. */
 function StrategyLine({ goal, today }: { goal: Skill | undefined; today: string }) {
@@ -83,7 +117,18 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
   const [error, setError] = useState("");
   const [revising, setRevising] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [edits, setEdits] = useState<PreviewEdits | null>(null);
+  const [editingState, setEditing] = useState<EditingDraft | null>(null);
   const assistant = useAssistant();
+  const shown: PreviewEdits | null = preview
+    ? edits?.preview === preview
+      ? edits
+      : { preview, drafts: preview.sessions, removed: [] }
+    : null;
+  const drafts = shown?.drafts ?? [];
+  const removed = shown?.removed ?? [];
+  const editing = editingState?.preview === preview ? editingState : null;
+  const kept = drafts.filter((_, index) => !removed.includes(index));
   const goal = skills.find((skill) => skill.id === (preview?.skillId ?? goalId));
 
   const onFinished = useCallback((job: PlanJob) => {
@@ -144,6 +189,15 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
     if (!current || !wanted || task.running) {
       return;
     }
+    if (editing) {
+      setError(text.editInvalid);
+      return;
+    }
+    // A revision keeps the session count, so removed sessions come back; ask first.
+    const isRestoringRemoved = removed.length > 0;
+    if (isRestoringRemoved && !confirmAction(text.reviseRestores(removed.length))) {
+      return;
+    }
     setBusy(true);
     setError("");
     task.reset();
@@ -160,13 +214,8 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
         revision: {
           feedback: wanted,
           weekGoal: current.weekGoal,
-          sessions: current.sessions.map(({ title, outcome, steps, deliverable, doneWhen }) => ({
-            title,
-            outcome,
-            steps,
-            deliverable,
-            doneWhen,
-          })),
+          // The wording on screen, hand edits and removed sessions included.
+          sessions: drafts.map(wordingOf),
         },
       });
       if (started.preview) {
@@ -226,7 +275,7 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
             goal: goal.name,
             weekGoal: preview.weekGoal,
             strategy: goal.strategy,
-            sessions: preview.sessions.map((draft) => ({
+            sessions: kept.map((draft) => ({
               title: draft.title,
               minutes: draft.minutes,
               deliverable: draft.deliverable,
@@ -244,8 +293,44 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
     }
   }, [preview, ask, question]);
 
+  /** Changes the learner's edits of the preview on screen. */
+  function changeDrafts(change: Partial<Omit<PreviewEdits, "preview">>) {
+    if (shown) {
+      setEdits({ ...shown, ...change });
+    }
+  }
+
+  function startEditing(index: number) {
+    const draft = drafts[index];
+    if (!preview || !draft) {
+      return;
+    }
+    setError("");
+    setEditing({ preview, index, value: wordingOf(draft), priority: draft.priority, problems: {} });
+  }
+
+  /** Done: the edited wording replaces the draft's, or the fields say what is wrong. */
+  function finishEditing() {
+    if (!editing) {
+      return;
+    }
+    const draft = drafts[editing.index]!;
+    const checked = checkWording(copy, editing.value, draft.minutes);
+    if ("problems" in checked) {
+      setEditing({ ...editing, problems: checked.problems });
+      return;
+    }
+    const reworded = { ...draft, ...checked.wording, priority: editing.priority };
+    changeDrafts({ drafts: drafts.map((entry, at) => (at === editing.index ? reworded : entry)) });
+    setEditing(null);
+  }
+
   async function apply() {
-    if (!preview) {
+    if (!preview || kept.length === 0) {
+      return;
+    }
+    if (editing) {
+      setError(text.editInvalid);
       return;
     }
     setBusy(true);
@@ -255,7 +340,7 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
         today,
         skillId: preview.skillId,
         source: preview.source,
-        sessions: preview.sessions,
+        sessions: kept.map((draft) => ({ ...draft, steps: fitSteps(draft.steps, draft.minutes) })),
         resources: preview.resources.filter((_, index) => choices[index] === "keep"),
       });
       await refresh("sessions", "resources");
@@ -344,26 +429,105 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
             <JobProgress job={task.job} text={text.revising} />
           )}
           {preview.reason && <p className="notice-line">{text.reasons[preview.reason]}</p>}
-          {preview.sessions.map((draft, index) => (
-            <div className="evidence" key={index}>
-              <span className="tiny">
-                {dayShort(locale, draft.date)} · {draft.start} · {durationText(copy, draft.minutes)}
-              </span>
-              <h3>{draft.title}</h3>
-              {draft.outcome && <p>{draft.outcome}</p>}
-              <SessionDetail
-                steps={draft.steps}
-                deliverable={draft.deliverable}
-                doneWhen={draft.doneWhen}
-                resources={preview.resources.filter((entry) =>
-                  draft.resourceUrls.includes(entry.url),
-                )}
-              />
-              <span className={`edu-tag ${draft.priority === "high" ? "review" : ""}`}>
-                {copy.plan.priorityTag(copy.plan.priorities[draft.priority])}
-              </span>
-            </div>
-          ))}
+          {drafts.map((draft, index) => {
+            const isRemoved = removed.includes(index);
+            if (isRemoved) {
+              return (
+                <div className="draft-removed" key={index}>
+                  <span>{text.removed(draft.title)}</span>
+                  <button
+                    type="button"
+                    className="btn edu-small"
+                    onClick={() => changeDrafts({ removed: removed.filter((at) => at !== index) })}
+                  >
+                    {text.undo}
+                  </button>
+                </div>
+              );
+            }
+            const isEdited = editing?.index === index;
+            if (isEdited) {
+              return (
+                <div className="evidence draft-editing" key={index}>
+                  <span className="tiny">
+                    {dayShort(locale, draft.date)} · {draft.start} ·{" "}
+                    {durationText(copy, draft.minutes)}
+                  </span>
+                  <SessionWordingFields
+                    id={`draft-${index}`}
+                    value={editing.value}
+                    minutes={draft.minutes}
+                    problems={editing.problems}
+                    onChange={(value) => setEditing({ ...editing, value, problems: {} })}
+                    priority={{
+                      value: editing.priority,
+                      onChange: (priority) => setEditing({ ...editing, priority }),
+                    }}
+                  />
+                  <div className="actionsrow">
+                    <button type="button" className="btn edu-small" onClick={finishEditing}>
+                      {copy.plan.wording.done}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn edu-small"
+                      onClick={() => setEditing(null)}
+                    >
+                      {copy.common.cancel}
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <div className="evidence" key={index}>
+                <span className="tiny">
+                  {dayShort(locale, draft.date)} · {draft.start} ·{" "}
+                  {durationText(copy, draft.minutes)}
+                </span>
+                <h3>{draft.title}</h3>
+                {draft.outcome && <p>{draft.outcome}</p>}
+                <SessionDetail
+                  steps={draft.steps}
+                  deliverable={draft.deliverable}
+                  doneWhen={draft.doneWhen}
+                  resources={preview.resources.filter((entry) =>
+                    draft.resourceUrls.includes(entry.url),
+                  )}
+                />
+                <div className="draft-tools">
+                  <span className={`edu-tag ${draft.priority === "high" ? "review" : ""}`}>
+                    {copy.plan.priorityTag(copy.plan.priorities[draft.priority])}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn edu-small"
+                    aria-label={`${text.edit}: ${draft.title}`}
+                    disabled={Boolean(editing) || task.running}
+                    onClick={() => startEditing(index)}
+                  >
+                    <Icon name="edit" size={16} />
+                    {text.edit}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn edu-small"
+                    aria-label={`${text.remove}: ${draft.title}`}
+                    disabled={Boolean(editing) || task.running}
+                    onClick={() => changeDrafts({ removed: [...removed, index] })}
+                  >
+                    <Icon name="trash" size={16} />
+                    {text.remove}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          {kept.length === 0 && drafts.length > 0 && (
+            <p className="notice-line" role="status">
+              {text.noneLeft}
+            </p>
+          )}
           {preview.resources.length > 0 && (
             <section aria-labelledby="plan-suggestions">
               <h3 id="plan-suggestions">{text.suggestionsTitle}</h3>
@@ -443,7 +607,7 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
               type="button"
               className="btn primary"
               onClick={apply}
-              disabled={busy || task.running}
+              disabled={busy || task.running || kept.length === 0 || Boolean(editing)}
             >
               {text.addToWeek}
             </button>
