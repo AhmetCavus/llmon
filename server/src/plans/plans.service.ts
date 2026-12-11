@@ -119,8 +119,8 @@ const clipText = (text: string, max: number) =>
 
 /**
  * What the model may know about the learner for this goal, all of it the learner's own: the
- * related experience (linked to the skill or cited by the review), Established skills, and
- * the goal's completed sessions, newest first.
+ * related experience (linked to the skill or cited by the review), Established skills, the
+ * goal's completed sessions, newest first, and its open milestones in their order.
  */
 async function planContext(
   ownerId: string,
@@ -154,6 +154,9 @@ async function planContext(
       outcome: entry.outcome,
       deliverable: entry.deliverable,
     })),
+    milestones: skill.milestones
+      .filter((milestone) => !milestone.done)
+      .map((milestone) => milestone.text),
   };
 }
 

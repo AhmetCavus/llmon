@@ -8,6 +8,8 @@ import { CvImportDialog } from "../components/learn/CvImportDialog";
 import { ExperienceDialog } from "../components/learn/ExperienceDialog";
 import { experienceTitle, period, sourceLabel, StatusTag } from "../components/learn/parts";
 import { GoalDot } from "../components/learn/GoalTag";
+import { RoleDialog } from "../components/learn/RoleDialog";
+import { RoleList } from "../components/learn/RoleList";
 import { SkillDialog } from "../components/learn/SkillDialog";
 import { SkillSelectionBar } from "../components/learn/SkillSelectionBar";
 import { useAssistantPage } from "../lib/assistant";
@@ -21,19 +23,20 @@ type Open =
   | { kind: "experience"; id: string | null }
   | { kind: "import" }
   | { kind: "brief" }
+  | { kind: "role"; id: string | null }
   | null;
 
 const FILTERS: SkillFilter[] = ["all", "learning", "needs_review", "established", "deferred"];
 
 /**
  * The Skills page from the design kit: filters, the skill register, the review line, and
- * below it the learner's briefs and experience. `?skill=<id>` opens a skill's dialog, so the
+ * below it the learner's roles with their coverage, briefs and experience. `?skill=<id>` opens a skill's dialog, so the
  * Dashboard and the rail's goals lead straight to a skill; `?add=skill` opens "Add skill".
  * Checkboxes select shown skills to set their learning status or remove them together.
  */
 export function SkillsPage() {
   const { copy, locale } = usePreferences();
-  const { session, loaded, skills, experience, briefs, refresh } = useLearning();
+  const { session, loaded, skills, experience, briefs, roles, refresh } = useLearning();
   const route = useRoute();
   const text = copy.skillProfile;
   const [filter, setFilter] = useState<SkillFilter>("all");
@@ -94,7 +97,14 @@ export function SkillsPage() {
     open?.kind === "experience" && open.id
       ? experience.find((entry) => entry.id === open.id)
       : null;
-  const empty = loaded && skills.length === 0 && experience.length === 0 && briefs.length === 0;
+  const openRole =
+    open?.kind === "role" && open.id ? roles.find((role) => role.id === open.id) : null;
+  const empty =
+    loaded &&
+    skills.length === 0 &&
+    experience.length === 0 &&
+    briefs.length === 0 &&
+    roles.length === 0;
 
   return (
     <>
@@ -109,6 +119,9 @@ export function SkillsPage() {
           </button>
           <button type="button" className="btn" onClick={() => setOpen({ kind: "brief" })}>
             {text.addBrief}
+          </button>
+          <button type="button" className="btn" onClick={() => setOpen({ kind: "role", id: null })}>
+            {copy.roles.add}
           </button>
           <button
             type="button"
@@ -204,7 +217,7 @@ export function SkillsPage() {
                                 {skill.status === "learning" && <GoalDot color={skill.color} />}
                                 {skill.name}
                               </button>
-                              <small>{sourceLabel(copy, skill, briefs)}</small>
+                              <small>{sourceLabel(copy, skill, briefs, roles)}</small>
                               {skill.strategy && (
                                 <small className="edu-tag active strategy-tag">
                                   {strategyTag(copy, locale, skill.strategy)}
@@ -255,6 +268,10 @@ export function SkillsPage() {
               </button>
             </div>
           )}
+          <RoleList
+            onAdd={() => setOpen({ kind: "role", id: null })}
+            onOpen={(id) => setOpen({ kind: "role", id })}
+          />
           <BriefList onAdd={() => setOpen({ kind: "brief" })} />
           <section className="surface" aria-labelledby="experience-list">
             <div className="part">
@@ -313,6 +330,14 @@ export function SkillsPage() {
         />
       )}
       {open?.kind === "brief" && <BriefDialog brief={null} onClose={close} />}
+      {open?.kind === "role" && (open.id === null || openRole) && (
+        <RoleDialog
+          key={open.id ?? "new"}
+          role={openRole ?? null}
+          onClose={close}
+          onOpen={(id) => setOpen({ kind: "role", id })}
+        />
+      )}
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import {
+  cleanAliases,
   SKILL_COLORS,
   SKILL_LEVELS,
   SKILL_LIMITS,
@@ -9,6 +10,7 @@ import {
   type SkillColor,
   type SkillStrategyKind,
   type Skill,
+  type SkillDetails,
   type SkillInput,
 } from "@llmon/shared";
 import { useLearning } from "../../lib/learning";
@@ -16,12 +18,20 @@ import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
 import { confirmAction, Dialog } from "../Dialog";
 import { goalClass } from "./GoalTag";
+import {
+  MilestonesField,
+  milestoneRows,
+  withNewMilestones,
+  type MilestoneRow,
+} from "./MilestonesField";
 import { experienceTitle, names, period } from "./parts";
+import { SkillDetailsPanel, type DetailPart } from "./SkillDetailsPanel";
 
 /**
  * Add, edit or review a skill, as the design kit's skill modal. A skill that needs review
  * opens with a notice asking the learner to confirm their level or defer it. The optional
- * strategic goal is what the goal's weekly plans work toward.
+ * strategic goal is what the goal's weekly plans work toward; milestones are the steps toward
+ * the target. "Suggest details" fills parts of the form only when the learner accepts them.
  */
 export function SkillDialog({
   skill,
@@ -35,7 +45,7 @@ export function SkillDialog({
 }) {
   const { copy } = usePreferences();
   const { notify } = useNotice();
-  const { session, experience, refresh, failure } = useLearning();
+  const { session, experience, today, refresh, failure } = useLearning();
   const text = copy.skillProfile.dialog;
   const review = skill?.status === "needs_review";
   const [form, setForm] = useState({
@@ -53,6 +63,7 @@ export function SkillDialog({
     certification: skill?.strategy?.certification ?? "",
     strategyDescription: skill?.strategy?.description ?? "",
     targetDate: skill?.strategy?.targetDate ?? "",
+    milestones: milestoneRows(skill?.milestones ?? []),
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -65,10 +76,22 @@ export function SkillDialog({
     setBusy(true);
     setError("");
     setDuplicate(null);
-    const { strategyKind, certification, strategyDescription, targetDate, color, ...fields } = form;
+    const {
+      strategyKind,
+      certification,
+      strategyDescription,
+      targetDate,
+      color,
+      milestones,
+      ...fields
+    } = form;
     const input: SkillInput = {
       ...fields,
       ...(color ? { color } : {}),
+      today,
+      milestones: milestones
+        .filter((row) => row.text.trim())
+        .map(({ id, text: milestone, done }) => ({ ...(id ? { id } : {}), text: milestone, done })),
       aliases: names(form.aliases),
       strategy: strategyKind
         ? {
@@ -110,7 +133,7 @@ export function SkillDialog({
     setBusy(true);
     try {
       await session.api.deleteSkill(skill.id);
-      await refresh("skills", "briefs", "sessions", "resources");
+      await refresh("skills", "briefs", "sessions", "resources", "roles");
       notify(text.removed);
       onClose();
     } catch (failed) {
@@ -124,6 +147,32 @@ export function SkillDialog({
       {copy.skillProfile.levels[level]}
     </option>
   ));
+  /** Applies one accepted part of the suggested details to the form. */
+  function accept(part: DetailPart, details: SkillDetails) {
+    if (part === "outcome") {
+      set("outcome", details.outcome);
+    } else if (part === "aliases") {
+      set(
+        "aliases",
+        cleanAliases(form.name, [...names(form.aliases), ...details.aliases]).join(", "),
+      );
+    } else if (part === "milestones") {
+      set("milestones", withNewMilestones(form.milestones, details.milestones));
+    } else {
+      setForm((current) => ({
+        ...current,
+        strategyKind: "certification",
+        certification: details.certification,
+      }));
+    }
+  }
+  const currentDetails: Record<DetailPart, string> = {
+    outcome: form.outcome,
+    aliases: form.aliases,
+    milestones: form.milestones.map((row) => row.text).join(" · "),
+    certification: form.strategyKind === "certification" ? form.certification : "",
+  };
+
   const toggle = (id: string) =>
     set(
       "experienceIds",
@@ -149,6 +198,16 @@ export function SkillDialog({
             onChange={(event) => set("name", event.target.value)}
           />
         </label>
+        <SkillDetailsPanel
+          skill={{
+            name: form.name,
+            aliases: names(form.aliases),
+            level: form.level,
+            target: form.target,
+          }}
+          current={currentDetails}
+          onAccept={accept}
+        />
         <label>
           {text.aliases}
           <input
@@ -199,6 +258,10 @@ export function SkillDialog({
             onChange={(event) => set("outcome", event.target.value)}
           />
         </label>
+        <MilestonesField
+          rows={form.milestones}
+          onChange={(rows: MilestoneRow[]) => set("milestones", rows)}
+        />
         <fieldset className="color-picker">
           <legend>{text.color}</legend>
           <div className="color-swatches">

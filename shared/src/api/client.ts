@@ -30,10 +30,19 @@ import {
 } from "../plans.js";
 import { progressSchema, type ProgressUnit } from "../progress.js";
 import {
+  roleJobSchema,
+  roleSavedSchema,
+  skillRoleSchema,
+  type RoleDraftRequest,
+  type RoleSave,
+} from "../roles.js";
+import {
   skillBulkResultSchema,
+  skillDetailsJobSchema,
   skillSchema,
   type SkillBulkDelete,
   type SkillBulkStatus,
+  type SkillDetailsRequest,
   type SkillInput,
 } from "../skills.js";
 
@@ -133,6 +142,52 @@ export class LlmonApi {
 
   setSkillStatus(input: SkillBulkStatus) {
     return this.call("post", "/skills/bulk/status", skillBulkResultSchema, input);
+  }
+
+  /** Starts a model job that suggests an outcome, aliases, milestones and a certification. */
+  skillDetails(input: SkillDetailsRequest) {
+    return this.call("post", "/skills/details", skillDetailsJobSchema, input);
+  }
+
+  skillDetailsJob(jobId: string) {
+    return this.call("get", `/skills/details/${jobId}`, skillDetailsJobSchema);
+  }
+
+  cancelSkillDetailsJob(jobId: string) {
+    return this.call("delete", `/skills/details/${jobId}`, z.object({ id: z.string() }));
+  }
+
+  roles() {
+    return this.call("get", "/roles", z.array(skillRoleSchema));
+  }
+
+  role(id: string) {
+    return this.call("get", `/roles/${id}`, skillRoleSchema);
+  }
+
+  saveRole(input: RoleSave) {
+    return this.call("post", "/roles", roleSavedSchema, input);
+  }
+
+  updateRole(id: string, input: RoleSave) {
+    return this.call("put", `/roles/${id}`, roleSavedSchema, input);
+  }
+
+  removeRole(id: string) {
+    return this.call("delete", `/roles/${id}`, removedSchema);
+  }
+
+  /** Starts a model job that drafts a role's requirements; the draft is never stored. */
+  draftRole(input: RoleDraftRequest) {
+    return this.call("post", "/roles/drafts", roleJobSchema, input);
+  }
+
+  roleJob(jobId: string) {
+    return this.call("get", `/roles/drafts/${jobId}`, roleJobSchema);
+  }
+
+  cancelRoleJob(jobId: string) {
+    return this.call("delete", `/roles/drafts/${jobId}`, z.object({ id: z.string() }));
   }
 
   briefs() {

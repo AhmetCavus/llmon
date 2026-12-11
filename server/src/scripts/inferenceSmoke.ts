@@ -159,6 +159,7 @@ const sampleSkill = (id: string, name: string, status: Skill["status"]): Skill =
   sources: [],
   strategy: null,
   color: "lime",
+  milestones: [],
   createdAt: new Date(0).toISOString(),
   updatedAt: new Date(0).toISOString(),
 });

@@ -1,6 +1,10 @@
+import { randomBytes } from "node:crypto";
 import {
   cleanAliases,
+  dateOf,
   filterSkills,
+  isPlausibleToday,
+  nextMilestones,
   nextSkillColor,
   SKILL_LIMITS,
   skillBulkDeleteSchema,
@@ -16,6 +20,7 @@ import type { Account } from "../platform/access.js";
 import { LlmonError, notFound } from "../platform/errors.js";
 import { touchProfile } from "../profile/profileState.repository.js";
 import * as resources from "../resources/resources.repository.js";
+import * as roles from "../roles/roles.repository.js";
 import * as sessions from "../sessions/sessions.repository.js";
 import * as repository from "./skills.repository.js";
 
@@ -45,12 +50,22 @@ export function assertUnique(
   }
 }
 
+/** A new milestone's id. */
+const newMilestoneId = () => randomBytes(8).toString("hex");
+
+/** The learner's local date from the request, or the server's when it is missing or implausible. */
+function todayOf(today: string | undefined): string {
+  const now = new Date();
+  return today && isPlausibleToday(today, now) ? today : dateOf(now);
+}
+
 /**
- * A skill's fields from the request. `strategy` is left out when the request does not name it,
- * so an update keeps the stored strategic goal; `null` removes it.
+ * A skill's fields from the request. `strategy` and `milestones` are left out when the request
+ * does not name them, so an update keeps the stored ones; a `null` strategy removes it.
+ * Milestones keep their identity and done date by id (`nextMilestones`).
  */
-async function fieldsOf(account: Account, input: unknown) {
-  const { strategy, color, ...fields } = skillInputSchema.parse(input);
+async function fieldsOf(account: Account, input: unknown, stored: Skill | null = null) {
+  const { strategy, color, milestones, today, ...fields } = skillInputSchema.parse(input);
   const owned = await ownedIds(account.id, fields.experienceIds);
   return {
     ...fields,
@@ -58,6 +73,16 @@ async function fieldsOf(account: Account, input: unknown) {
     experienceIds: fields.experienceIds.filter((id) => owned.has(id)),
     ...(strategy === undefined ? {} : { strategy }),
     ...(color === undefined ? {} : { color }),
+    ...(milestones === undefined
+      ? {}
+      : {
+          milestones: nextMilestones(
+            stored?.milestones ?? [],
+            milestones,
+            todayOf(today),
+            newMilestoneId,
+          ),
+        }),
   };
 }
 
@@ -77,6 +102,7 @@ export async function create(
     created = await repository.create(account.id, {
       ...fields,
       strategy: fields.strategy ?? null,
+      milestones: fields.milestones ?? [],
       color: fields.color ?? nextSkillColor(skills.map((entry) => entry.color)),
       sources,
     });
@@ -91,11 +117,12 @@ export async function create(
 }
 
 export async function update(account: Account, id: string, input: unknown): Promise<Skill> {
-  const fields = await fieldsOf(account, input);
   const skills = await repository.list(account.id);
-  if (!skills.some((skill) => skill.id === id)) {
+  const stored = skills.find((skill) => skill.id === id);
+  if (!stored) {
     throw notFound();
   }
+  const fields = await fieldsOf(account, input, stored);
   assertUnique(skills, fields, id);
   let updated: Skill | null;
   try {
@@ -113,9 +140,13 @@ export async function update(account: Account, id: string, input: unknown): Prom
   return updated;
 }
 
-/** The records that hang off a removed skill: brief citations, sessions and resources. */
+/**
+ * The records that hang off a removed skill: brief citations, sessions and resources; roles
+ * keep the requirement, unlinked.
+ */
 async function removeDependents(account: Account, id: string): Promise<void> {
   await removeCitations(account.id, id);
+  await roles.unlinkSkill(account.id, id);
   await sessions.removeForSkill(account.id, id);
   await resources.removeForSkill(account.id, id);
 }

@@ -157,6 +157,16 @@ const FIXTURES: Fixture[] = [
     answers: { aim: "", style: "mixed", setup: "Windows laptop, no cloud account" },
   },
   {
+    name: "Terraform with open milestones",
+    goal: { name: "Terraform", level: "exploring", target: "independent", outcome: "" },
+    minutes: 180,
+    locale: "en",
+    context: {
+      ...none,
+      milestones: ["Use remote state with locking", "Review a plan in CI before applying"],
+    },
+  },
+  {
     name: "SQL performance in German",
     goal: {
       name: "SQL-Performance",

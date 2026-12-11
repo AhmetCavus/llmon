@@ -19,7 +19,7 @@ import { linkHandler } from "../lib/router";
  */
 export function DashboardPage() {
   const { copy, locale } = usePreferences();
-  const { loaded, skills, experience, briefs, sessions, today, now } = useLearning();
+  const { loaded, skills, experience, briefs, roles, sessions, today, now } = useLearning();
   const [adding, setAdding] = useState(false);
   const text = copy.dashboardCards;
   const view = copy.views.dashboard;
@@ -123,7 +123,7 @@ export function DashboardPage() {
                     <h3 id="next-review">{next.name}</h3>
                   </div>
                 </div>
-                <p className="meta">{sourceLabel(copy, next, briefs)}</p>
+                <p className="meta">{sourceLabel(copy, next, briefs, roles)}</p>
                 <div className="next dash-next">
                   <span className="tiny">{text.nextReview}</span>
                   <div className="part">

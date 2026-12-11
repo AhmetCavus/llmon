@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { identifier, isoTimestamp } from "./contracts.js";
+import { JOB_ERRORS, JOB_STATES } from "./model.js";
 import { calendarDate } from "./plans.js";
 
 /**
@@ -20,7 +21,7 @@ export type SkillLevel = (typeof SKILL_LEVELS)[number];
 export const SKILL_STATUSES = ["needs_review", "learning", "established", "deferred"] as const;
 export type SkillStatus = (typeof SKILL_STATUSES)[number];
 
-export const SKILL_SOURCE_KINDS = ["cv", "manual", "brief"] as const;
+export const SKILL_SOURCE_KINDS = ["cv", "manual", "brief", "role"] as const;
 export type SkillSourceKind = (typeof SKILL_SOURCE_KINDS)[number];
 
 export const SKILL_LIMITS = {
@@ -33,6 +34,8 @@ export const SKILL_LIMITS = {
   skills: 500,
   certification: 120,
   strategyText: 300,
+  milestones: 8,
+  milestoneText: 120,
 } as const;
 
 /** The colours a learning goal can have; the web maps each name to light and dark values. */
@@ -101,10 +104,34 @@ export const skillSourceSchema = z.object({
   kind: z.enum(SKILL_SOURCE_KINDS),
   briefId: identifier.optional(),
   requirementId: z.string().max(32).optional(),
+  roleId: identifier.optional(),
 });
 export type SkillSource = z.infer<typeof skillSourceSchema>;
 
 const name = z.string().trim().min(1, "required").max(SKILL_LIMITS.name, "too_long");
+
+/** A milestone's identity: kept through edits and reordering, so later features can refer to it. */
+export const milestoneId = z.string().regex(/^[a-f0-9]{16}$/, "invalid_id");
+
+/**
+ * One step toward a skill's target that the learner can tick. `doneAt` is the learner's local
+ * date when it was ticked, null while open.
+ */
+export const milestoneSchema = z.object({
+  id: milestoneId,
+  text: z.string(),
+  done: z.boolean(),
+  doneAt: calendarDate.nullable(),
+});
+export type Milestone = z.infer<typeof milestoneSchema>;
+
+/** A milestone as the learner edits it; a new one has no id yet. */
+export const milestoneInputSchema = z.object({
+  id: milestoneId.optional(),
+  text: z.string().trim().min(1, "required").max(SKILL_LIMITS.milestoneText, "too_long"),
+  done: z.boolean().default(false),
+});
+export type MilestoneInput = z.input<typeof milestoneInputSchema>;
 
 export const skillInputSchema = z.object({
   name,
@@ -123,6 +150,10 @@ export const skillInputSchema = z.object({
   strategy: skillStrategySchema.nullable().optional(),
   /** Omitted keeps the stored colour; a new skill without one gets the least-used colour. */
   color: z.enum(SKILL_COLORS).optional(),
+  /** Omitted keeps the stored milestones. */
+  milestones: z.array(milestoneInputSchema).max(SKILL_LIMITS.milestones, "too_many").optional(),
+  /** The learner's local date, used as the done date of a milestone ticked now. */
+  today: calendarDate.optional(),
 });
 export type SkillInput = z.input<typeof skillInputSchema>;
 
@@ -139,6 +170,7 @@ export const skillSchema = z.object({
   experienceIds: z.array(identifier),
   strategy: skillStrategySchema.nullable().default(null),
   color: z.enum(SKILL_COLORS).default("lime"),
+  milestones: z.array(milestoneSchema).default([]),
   sources: z.array(skillSourceSchema),
   createdAt: isoTimestamp,
   updatedAt: isoTimestamp,
@@ -220,3 +252,61 @@ export function filterSkills<T extends Pick<Skill, "status" | "name">>(
     .filter((skill) => filter === "all" || skill.status === filter)
     .sort((a, b) => a.name.localeCompare(b.name, locale, { sensitivity: "base" }));
 }
+
+/**
+ * The milestones to store after an edit: an input with a known id keeps that milestone's
+ * identity and done date; a newly ticked one gets `today`, an unticked one loses its date.
+ */
+export function nextMilestones(
+  stored: readonly Milestone[],
+  input: readonly z.output<typeof milestoneInputSchema>[],
+  today: string,
+  newId: () => string,
+): Milestone[] {
+  const byId = new Map(stored.map((milestone) => [milestone.id, milestone]));
+  const used = new Set<string>();
+  return input.slice(0, SKILL_LIMITS.milestones).map((item) => {
+    const previous = item.id && !used.has(item.id) ? byId.get(item.id) : undefined;
+    const id = previous ? previous.id : newId();
+    used.add(id);
+    return {
+      id,
+      text: item.text,
+      done: item.done,
+      doneAt: item.done ? ((previous?.done ? previous.doneAt : null) ?? today) : null,
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------------------
+// Suggested details for a skill: the model proposes, the learner accepts part by part.
+
+export const skillDetailsRequestSchema = z.object({
+  name,
+  aliases: z
+    .array(z.string().trim().max(SKILL_LIMITS.name))
+    .max(SKILL_LIMITS.aliases * 2)
+    .default([]),
+  level: z.enum(SKILL_LEVELS).default("unassessed"),
+  target: z.enum(SKILL_LEVELS).default("independent"),
+});
+export type SkillDetailsRequest = z.input<typeof skillDetailsRequestSchema>;
+
+export const skillDetailsSchema = z.object({
+  outcome: z.string(),
+  aliases: z.array(z.string()),
+  milestones: z.array(z.string()),
+  /** Empty when no certification fits. */
+  certification: z.string(),
+});
+export type SkillDetails = z.infer<typeof skillDetailsSchema>;
+
+export const skillDetailsJobSchema = z.object({
+  id: z.string(),
+  state: z.enum(JOB_STATES),
+  position: z.number().int().min(0),
+  startedAt: z.string().datetime(),
+  details: skillDetailsSchema.nullable(),
+  error: z.enum(JOB_ERRORS).nullable(),
+});
+export type SkillDetailsJob = z.infer<typeof skillDetailsJobSchema>;

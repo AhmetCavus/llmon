@@ -28,7 +28,8 @@ let serverLog = "";
 // A stand-in Ollama server, so model tasks run without a real model. Each kind of prompt
 // (CV, extraction, judgement) is answered by a replaceable handler; calls are recorded.
 
-type StubKind = "cv" | "extraction" | "judgement" | "plan" | "assistant";
+type StubKind =
+  "cv" | "extraction" | "judgement" | "plan" | "assistant" | "role" | "link" | "details";
 type StubAnswer = unknown | { raw: string } | { status: number };
 const stub = {
   calls: [] as { kind: StubKind; user: string }[],
@@ -38,6 +39,14 @@ const stub = {
     judgement: (_user: string): StubAnswer => ({ results: [] }),
     plan: (_user: string): StubAnswer => ({ sessions: [], resources: [], certificates: [] }),
     assistant: (_user: string): StubAnswer => ({ reply: "Hello.", action: "none", target: "" }),
+    role: (_user: string): StubAnswer => ({ requirements: [] }),
+    link: (_user: string): StubAnswer => ({ links: [] }),
+    details: (_user: string): StubAnswer => ({
+      outcome: "",
+      aliases: [],
+      milestones: [],
+      certification: "",
+    }),
   } as Record<StubKind, (user: string) => StubAnswer>,
   count(kind: StubKind) {
     return this.calls.filter((call) => call.kind === kind).length;
@@ -50,6 +59,9 @@ function stubKind(system: string): StubKind {
   if (system.startsWith("You split a project brief")) return "extraction";
   if (system.startsWith("You plan learning sessions")) return "plan";
   if (system.startsWith("You are the llmon assistant")) return "assistant";
+  if (system.startsWith("You describe what a role usually asks")) return "role";
+  if (system.startsWith("You match the requirements of a role")) return "link";
+  if (system.startsWith("You suggest the details of a skill")) return "details";
   return "judgement";
 }
 
@@ -938,6 +950,11 @@ test("a deletion event removes the learner's experience, skills, briefs and prof
     resources: [SUGGESTION],
   });
   assert.deepEqual(applied.json.data, { sessions: 1, resources: 1 });
+  const role = await call("POST", api("/roles"), token, {
+    name: "Android Developer",
+    requirements: [{ skill: "Kotlin", choice: "link", skillId: kotlin.id }],
+  });
+  assert.equal(role.status, 200, JSON.stringify(role.json));
   const counts = async () =>
     Object.fromEntries(
       await Promise.all(
@@ -950,7 +967,15 @@ test("a deletion event removes the learner's experience, skills, briefs and prof
       ),
     ) as Record<string, number>;
   const owned = await counts();
-  for (const name of ["experience", "skill", "brief", "profilestate", "session", "resource"]) {
+  for (const name of [
+    "experience",
+    "skill",
+    "brief",
+    "profilestate",
+    "session",
+    "resource",
+    "role",
+  ]) {
     const collection = Object.keys(owned).find((entry) =>
       entry.toLowerCase().includes(`llmon${name}`),
     );
@@ -2049,4 +2074,465 @@ test("plans: a full week proposes nothing and model previews are limited per hou
     }
   }
   assert.equal(refused, 1, "30 model previews per hour");
+});
+
+// ---------------------------------------------------------------------------------------
+// Milestones and roles
+
+test("milestones: kept by id through reordering, done dates set and cleared", async () => {
+  const token = await account("mila");
+  const { today } = thisWeek();
+  const created = await call("POST", api("/skills"), token, {
+    name: "Kubernetes",
+    today,
+    milestones: [{ text: "Run a local cluster", done: true }, { text: "Deploy with Helm" }],
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.json));
+  const [cluster, helm] = created.json.data.milestones;
+  assert.match(cluster.id, /^[a-f0-9]{16}$/);
+  assert.deepEqual(
+    [cluster.done, cluster.doneAt, helm.done, helm.doneAt],
+    [true, today, false, null],
+  );
+  const id = created.json.data.id;
+  // Reorder and reword: both keep their identity, the done one its date.
+  const reordered = await call("PUT", api(`/skills/${id}`), token, {
+    ...created.json.data,
+    today,
+    milestones: [
+      { id: helm.id, text: "Deploy a service with a Helm chart", done: false },
+      { id: cluster.id, text: "Run a local cluster with kind", done: true },
+    ],
+  });
+  assert.deepEqual(
+    reordered.json.data.milestones.map((m: any) => [m.id, m.doneAt]),
+    [
+      [helm.id, null],
+      [cluster.id, today],
+    ],
+  );
+  // An update without milestones and a bulk status change keep them.
+  const { milestones: _omit, ...withoutMilestones } = reordered.json.data;
+  await call("PUT", api(`/skills/${id}`), token, { ...withoutMilestones, outcome: "Ship it" });
+  await call("POST", api("/skills/bulk/status"), token, { ids: [id], status: "deferred" });
+  const kept = (await call("GET", api("/skills"), token)).json.data[0];
+  assert.equal(kept.milestones.length, 2);
+  // Unticking clears the date.
+  const unticked = await call("PUT", api(`/skills/${id}`), token, {
+    ...kept,
+    today,
+    milestones: kept.milestones.map((m: any) => ({ ...m, done: false })),
+  });
+  assert.ok(unticked.json.data.milestones.every((m: any) => m.doneAt === null));
+  // At most eight; a record stored before milestones reads with none.
+  const nine = Array.from({ length: 9 }, (_, n) => ({ text: `Step ${n}` }));
+  assert.equal(
+    (await call("PUT", api(`/skills/${id}`), token, { ...kept, milestones: nine })).status,
+    400,
+  );
+  const collection = (await database.db!.listCollections().toArray())
+    .map((entry) => entry.name)
+    .find((name) => name.toLowerCase().startsWith("llmonskill"))!;
+  await database
+    .db!.collection(collection)
+    .updateOne({ _id: new Types.ObjectId(id) }, { $unset: { milestones: "" } });
+  assert.deepEqual((await call("GET", api("/skills"), token)).json.data[0].milestones, []);
+});
+
+test("roles: saved from the review, linked or new skills, relation and renames", async () => {
+  const token = await account("rolf");
+  const other = await account("sina");
+  const kubernetes = (
+    await call("POST", api("/skills"), token, {
+      name: "Kubernetes",
+      aliases: ["K8s"],
+      level: "independent",
+      target: "practising",
+    })
+  ).json.data;
+  const created = await call("POST", api("/roles"), token, {
+    name: "Platform Engineer",
+    requirements: [
+      { skill: "Kubernetes", choice: "link", skillId: kubernetes.id, raiseTarget: true },
+      { skill: "Terraform", choice: "new", target: "practising", origin: "knowledge" },
+      { skill: "Postgres", choice: "unlinked", mandatory: false, target: "practising" },
+      { skill: "Cloud", choice: "skip" },
+      { skill: "kubernetes", choice: "unlinked" },
+    ],
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.json));
+  const role = created.json.data.role;
+  assert.equal(role.relation, "current", "a new role is current by default");
+  assert.deepEqual(
+    role.requirements.map((r: any) => [r.skill, r.origin, r.skillId !== null]),
+    [
+      ["Kubernetes", "manual", true],
+      ["Terraform", "knowledge", true],
+      ["Postgres", "manual", false],
+    ],
+    "skipped and repeated requirements are left out",
+  );
+  assert.deepEqual(created.json.data.raisedSkillIds, [kubernetes.id]);
+  assert.equal(created.json.data.addedSkillIds.length, 1);
+  const profile = (await call("GET", api("/skills"), token)).json.data as any[];
+  const terraform = profile.find((skill) => skill.name === "Terraform");
+  assert.deepEqual(
+    [terraform.status, terraform.level, terraform.target, terraform.sources],
+    [
+      "learning",
+      "unassessed",
+      "practising",
+      [{ kind: "role", roleId: role.id, requirementId: role.requirements[1].id }],
+    ],
+  );
+  assert.equal(profile.find((skill) => skill.id === kubernetes.id).target, "independent");
+
+  // A duplicate name, another account's role and another account's skill.
+  const duplicate = await call("POST", api("/roles"), token, { name: "platform  engineer" });
+  assert.deepEqual([duplicate.status, duplicate.json.existingId], [409, role.id]);
+  for (const [method, path] of [
+    ["GET", `/roles/${role.id}`],
+    ["PUT", `/roles/${role.id}`],
+    ["DELETE", `/roles/${role.id}`],
+  ] as const) {
+    const body = method === "GET" ? undefined : { name: "X" };
+    assert.equal((await call(method, api(path), other, body)).status, 404, path);
+  }
+  assert.deepEqual((await call("GET", api("/roles"), other)).json.data, []);
+  const foreign = await call("POST", api("/roles"), other, {
+    name: "SRE",
+    requirements: [{ skill: "Kubernetes", choice: "link", skillId: kubernetes.id }],
+  });
+  assert.equal(foreign.status, 404);
+  assert.deepEqual((await call("GET", api("/roles"), other)).json.data, []);
+
+  // A new learning goal the learner already has becomes a link; raising never lowers.
+  const sre = await call("POST", api("/roles"), token, {
+    name: "SRE",
+    relation: "target",
+    requirements: [
+      { skill: "K8s", choice: "new", target: "practising", raiseTarget: true },
+      { skill: "Terraform", choice: "new" },
+    ],
+  });
+  assert.equal(sre.status, 200, JSON.stringify(sre.json));
+  assert.deepEqual(sre.json.data.addedSkillIds, []);
+  assert.deepEqual(sre.json.data.raisedSkillIds, []);
+  assert.deepEqual(
+    sre.json.data.role.requirements.map((r: any) => r.skillId),
+    [kubernetes.id, terraform.id],
+  );
+
+  // Two accepted raises for one skill give it the higher target, in either order.
+  for (const [name, targets] of [
+    ["Go", ["practising", "advanced"]],
+    ["Rust", ["advanced", "practising"]],
+  ] as const) {
+    const skill = (
+      await call("POST", api("/skills"), token, { name, level: "new", target: "exploring" })
+    ).json.data;
+    const saved = await call("POST", api("/roles"), token, {
+      name: `${name} developer`,
+      requirements: targets.map((target, index) => ({
+        skill: index === 0 ? name : `${name} services`,
+        choice: "link",
+        skillId: skill.id,
+        target,
+        raiseTarget: true,
+      })),
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.json));
+    assert.deepEqual(saved.json.data.raisedSkillIds, [skill.id]);
+    const after = (await call("GET", api("/skills"), token)).json.data as any[];
+    assert.equal(after.find((entry) => entry.id === skill.id).target, "advanced", name);
+  }
+
+  // Switch the relation and rename a requirement: one requirement remains, with its link,
+  // and the skill added for it follows the new id.
+  const [k8s, tf, pg] = role.requirements;
+  const edited = await call("PUT", api(`/roles/${role.id}`), token, {
+    name: "Platform Engineer",
+    relation: "target",
+    requirements: [
+      { ...k8s, choice: "link" },
+      { ...tf, replaces: tf.id, skill: "HashiCorp Terraform", choice: "link" },
+      { ...pg, replaces: pg.id, skill: "PostgreSQL", choice: "unlinked" },
+    ],
+  });
+  assert.equal(edited.status, 200, JSON.stringify(edited.json));
+  const after = edited.json.data.role;
+  assert.equal(after.relation, "target");
+  assert.deepEqual(
+    after.requirements.map((r: any) => [r.skill, r.skillId, r.mandatory, r.target]),
+    [
+      ["Kubernetes", kubernetes.id, true, "independent"],
+      ["HashiCorp Terraform", terraform.id, true, "practising"],
+      ["PostgreSQL", null, false, "practising"],
+    ],
+  );
+  const renamed = (await call("GET", api("/skills"), token)).json.data.find(
+    (skill: any) => skill.id === terraform.id,
+  );
+  assert.equal(renamed.sources[0].requirementId, after.requirements[1].id);
+
+  // Deleting a linked skill unlinks it in every role; deleting a role keeps its skills.
+  assert.equal((await call("DELETE", api(`/skills/${kubernetes.id}`), token)).status, 200);
+  for (const id of [role.id, sre.json.data.role.id]) {
+    const stored = (await call("GET", api(`/roles/${id}`), token)).json.data;
+    const requirement = stored.requirements.find((r: any) => r.skill.match(/^(Kubernetes|K8s)$/));
+    assert.deepEqual([requirement.skillId, stored.requirements.length > 0], [null, true]);
+  }
+  assert.equal((await call("DELETE", api(`/roles/${role.id}`), token)).status, 200);
+  assert.equal((await call("GET", api(`/roles/${role.id}`), token)).status, 404);
+  assert.ok(
+    (await call("GET", api("/skills"), token)).json.data.some((s: any) => s.id === terraform.id),
+  );
+});
+
+test("role drafts: knowledge, merged texts and briefs, links, and nothing stored", async () => {
+  const token = await account("dani");
+  const postgres = (await call("POST", api("/skills"), token, { name: "PostgreSQL" })).json.data;
+  const kafka = (await call("POST", api("/skills"), token, { name: "Kafka" })).json.data;
+  const rolesBefore = await ownedCount("llmonrole", {});
+  const skillsBefore = (await call("GET", api("/skills"), token)).json.data.length;
+
+  // From the model's knowledge: one call, then the link step for what no name matched.
+  stub.handlers.role = () => ({
+    requirements: [
+      {
+        skill: "Kafka",
+        text: "Streams",
+        category: "technical",
+        mandatory: true,
+        target: "advanced",
+      },
+      {
+        skill: "Postgres",
+        text: "SQL",
+        category: "technical",
+        mandatory: true,
+        target: "independent",
+      },
+      { skill: "Cloud", text: "Any cloud", category: "vague", mandatory: true, target: "new" },
+    ],
+  });
+  stub.handlers.link = (user) => {
+    assert.match(user, /R01: Postgres/);
+    assert.doesNotMatch(user, /Kafka/, "exact matches are not sent");
+    return {
+      links: [
+        { requirement: "R01", skill: "S01" },
+        { requirement: "R02", skill: "S07" },
+      ],
+    };
+  };
+  const roleCalls = stub.count("role");
+  const started = await call("POST", api("/roles/drafts"), token, {
+    name: "Data Engineer",
+    seniority: "Senior",
+  });
+  assert.equal(started.status, 200, JSON.stringify(started.json));
+  const job = await waitForJob(`/roles/drafts/${started.json.data.id}`, token);
+  assert.equal(job.state, "done", JSON.stringify(job));
+  assert.equal(stub.count("role"), roleCalls + 1);
+  assert.equal(job.draft.sourceCount, 0);
+  assert.deepEqual(
+    job.draft.requirements.map((r: any) => [r.skill, r.origin, r.target, r.skillId, r.suggested]),
+    [
+      ["Kafka", "knowledge", "advanced", kafka.id, false],
+      ["Postgres", "knowledge", "independent", postgres.id, true],
+    ],
+  );
+  assert.ok(stub.calls.at(-2)!.user.includes("<role>\nData Engineer\n</role>"));
+
+  // From three pasted ads and nothing else: one extraction per text, merged by code.
+  const ads = [
+    "Kafka is required. Spark is a plus.",
+    "Kafka required. Airflow required.",
+    "Kafka is a plus, Spark is a plus.",
+  ];
+  stub.handlers.extraction = (user) => {
+    const ad = ads.find((text) => user.includes(text))!;
+    return {
+      requirements: ad
+        .split(".")
+        .filter((part) => part.trim())
+        .flatMap((part) =>
+          part
+            .replace(/is (required|a plus)|required|a plus/g, "")
+            .split(",")
+            .map((skill) => skill.trim())
+            .filter(Boolean)
+            .map((skill) => ({
+              text: skill,
+              skill,
+              mandatory: /required/.test(part),
+              category: "technical",
+            })),
+        ),
+    };
+  };
+  stub.handlers.link = () => ({ links: [] });
+  const extractions = stub.count("extraction");
+  const merged = await call("POST", api("/roles/drafts"), token, {
+    name: "Data Engineer",
+    texts: ads.map((ad) => `${ad} We are a friendly team in Cologne.`),
+  });
+  assert.equal(merged.status, 200, JSON.stringify(merged.json));
+  const mergedJob = await waitForJob(`/roles/drafts/${merged.json.data.id}`, token);
+  assert.equal(mergedJob.state, "done", JSON.stringify(mergedJob));
+  assert.equal(stub.count("extraction"), extractions + 3);
+  assert.deepEqual(
+    mergedJob.draft.requirements.map((r: any) => [r.skill, r.mandatory, r.sources, r.target]),
+    [
+      ["Kafka", true, 3, "independent"],
+      ["Spark", false, 2, "practising"],
+      ["Airflow", false, 1, "practising"],
+    ],
+  );
+
+  // A brief counts as one source without another model call; an unanalysed one is refused.
+  stub.handlers.extraction = () => EXTRACTED;
+  const brief = await call("POST", api("/briefs"), token, BRIEF);
+  await waitForJob(`/briefs/jobs/${brief.json.data.job.id}`, token);
+  const before = stub.count("extraction");
+  const fromBrief = await call("POST", api("/roles/drafts"), token, {
+    name: "Mobile Engineer",
+    briefIds: [brief.json.data.brief.id],
+  });
+  const briefJob = await waitForJob(`/roles/drafts/${fromBrief.json.data.id}`, token);
+  assert.equal(stub.count("extraction"), before, "the brief's stored extraction is used");
+  assert.deepEqual(
+    briefJob.draft.requirements.map((r: any) => [r.skill, r.origin, r.sources]).slice(0, 2),
+    [
+      ["Kotlin Multiplatform", "brief", 1],
+      ["Android accessibility", "brief", 1],
+    ],
+  );
+  const briefs = (await database.db!.listCollections().toArray())
+    .map((entry) => entry.name)
+    .find((name) => name.toLowerCase().startsWith("llmonbrief"))!;
+  await database
+    .db!.collection(briefs)
+    .updateOne(
+      { _id: new Types.ObjectId(brief.json.data.brief.id) },
+      { $set: { extraction: null } },
+    );
+  const unanalysed = await call("POST", api("/roles/drafts"), token, {
+    name: "Mobile Engineer",
+    briefIds: [brief.json.data.brief.id],
+  });
+  assert.deepEqual([unanalysed.status, unanalysed.json.error], [400, "brief_not_analysed"]);
+  const stranger = await account("tove");
+  assert.equal(
+    (
+      await call("POST", api("/roles/drafts"), stranger, {
+        name: "X",
+        briefIds: [brief.json.data.brief.id],
+      })
+    ).status,
+    404,
+  );
+  assert.equal(
+    (await call("GET", api(`/roles/drafts/${merged.json.data.id}`), stranger)).status,
+    404,
+  );
+
+  // An unreadable answer fails the job; cancelling ends it.
+  stub.handlers.role = () => ({ raw: "not json at all" });
+  const broken = await call("POST", api("/roles/drafts"), token, { name: "Data Engineer" });
+  const failed = await waitForJob(`/roles/drafts/${broken.json.data.id}`, token);
+  assert.deepEqual([failed.state, failed.error, failed.draft], ["failed", "unreadable", null]);
+  stub.handlers.role = () => ({ requirements: [] });
+  const cancelled = await call("POST", api("/roles/drafts"), token, { name: "Data Engineer" });
+  assert.equal(
+    (await call("DELETE", api(`/roles/drafts/${cancelled.json.data.id}`), token)).status,
+    200,
+  );
+  assert.equal(
+    (await call("GET", api(`/roles/drafts/${cancelled.json.data.id}`), token)).status,
+    404,
+  );
+
+  // Drafting stored nothing: no role and no skill.
+  assert.equal(await ownedCount("llmonrole", {}), rolesBefore);
+  assert.equal((await call("GET", api("/skills"), token)).json.data.length, skillsBefore);
+  assert.equal(
+    (await call("POST", api("/roles/drafts"), token, { name: "X", texts: ["short"] })).status,
+    400,
+  );
+});
+
+test("skill details: suggested on the model queue, nothing stored", async () => {
+  const token = await account("kira");
+  stub.handlers.details = (user) => {
+    assert.match(user, /<skill>\nTerraform\n<\/skill>/);
+    assert.match(user, /<target_level>\nindependent/);
+    return {
+      outcome: "Write and review Terraform modules for production.",
+      aliases: ["TF", "terraform"],
+      milestones: ["Write a module", "Use remote state"],
+      certification: "HashiCorp Certified: Terraform Associate",
+    };
+  };
+  const started = await call("POST", api("/skills/details"), token, {
+    name: "Terraform",
+    level: "new",
+    target: "independent",
+  });
+  assert.equal(started.status, 200, JSON.stringify(started.json));
+  const done = await waitForJob(`/skills/details/${started.json.data.id}`, token);
+  assert.deepEqual(done.details, {
+    outcome: "Write and review Terraform modules for production.",
+    aliases: ["TF"],
+    milestones: ["Write a module", "Use remote state"],
+    certification: "HashiCorp Certified: Terraform Associate",
+  });
+  assert.deepEqual((await call("GET", api("/skills"), token)).json.data, []);
+  const other = await account("lars");
+  assert.equal(
+    (await call("GET", api(`/skills/details/${started.json.data.id}`), other)).status,
+    404,
+  );
+  stub.handlers.details = () => ({ raw: "{ broken" });
+  const broken = await call("POST", api("/skills/details"), token, { name: "Terraform" });
+  const failed = await waitForJob(`/skills/details/${broken.json.data.id}`, token);
+  assert.deepEqual([failed.state, failed.error], ["failed", "unreadable"]);
+  assert.equal((await call("POST", api("/skills/details"), token, { name: "" })).status, 400);
+});
+
+test("plans: only the goal's open milestones reach the model, in order", async () => {
+  const token = await account("milo");
+  const { today } = thisWeek();
+  const skill = await call("POST", api("/skills"), token, {
+    name: "Kubernetes",
+    status: "learning",
+    today,
+    milestones: [
+      { text: "Run a local cluster", done: true },
+      { text: "Deploy a service with a Helm chart" },
+      { text: "Write a readiness probe" },
+    ],
+  });
+  let sent = "";
+  stub.handlers.plan = (user) => {
+    sent = user;
+    return { sessions: [], resources: [], certificates: [] };
+  };
+  const started = await call("POST", api("/plans/preview"), token, {
+    today,
+    now: "00:00",
+    skillId: skill.json.data.id,
+    minutes: 60,
+    locale: "en",
+  });
+  assert.equal(started.status, 200, JSON.stringify(started.json));
+  if (started.json.data.job) {
+    await waitForJob(`/plans/jobs/${started.json.data.job.id}`, token);
+  }
+  assert.match(
+    sent,
+    /<open_milestones>\n- Deploy a service with a Helm chart\n- Write a readiness probe\n<\/open_milestones>/,
+  );
+  assert.doesNotMatch(sent, /Run a local cluster/);
 });

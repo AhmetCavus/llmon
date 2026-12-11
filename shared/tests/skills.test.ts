@@ -26,8 +26,10 @@ import {
   skillStatusCounts,
   filterSkills,
   fallbackSkillColor,
+  nextMilestones,
   nextSkillColor,
   SKILL_COLORS,
+  skillSourceSchema,
   skillInputSchema,
   skillSchema,
   type Skill,
@@ -63,6 +65,7 @@ const skill = (n: number, over: Partial<Skill> = {}): Skill => ({
   sources: [],
   strategy: null,
   color: "lime",
+  milestones: [],
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
   ...over,
@@ -379,4 +382,75 @@ test("goal colours: ten of them, the least-used first and a stable fallback", ()
   assert.ok(SKILL_COLORS.includes(fallbackSkillColor(id(8))));
   assert.equal(skillInputSchema.safeParse({ name: "Rust", color: "purple" }).success, false);
   assert.equal(skillInputSchema.parse({ name: "Rust" }).color, undefined);
+});
+
+test("milestones: default to none, at most eight, and a role source parses", () => {
+  const stored = skillSchema.parse({ ...skill(1), milestones: undefined });
+  assert.deepEqual(stored.milestones, []);
+  const nine = Array.from({ length: 9 }, (_, n) => ({ text: `Step ${n}` }));
+  assert.equal(skillInputSchema.safeParse({ name: "Rust", milestones: nine }).success, false);
+  assert.equal(
+    skillInputSchema.safeParse({ name: "Rust", milestones: nine.slice(0, 8) }).success,
+    true,
+  );
+  assert.equal(
+    skillInputSchema.safeParse({ name: "Rust", milestones: [{ text: "x".repeat(121) }] }).success,
+    false,
+  );
+  assert.equal(skillInputSchema.parse({ name: "Rust" }).milestones, undefined, "omitted keeps");
+  assert.deepEqual(skillSourceSchema.parse({ kind: "role", roleId: id(4) }), {
+    kind: "role",
+    roleId: id(4),
+  });
+});
+
+test("milestones keep their identity and done date through edits and reordering", () => {
+  let n = 0;
+  const newId = () => (++n).toString(16).padStart(16, "0");
+  const first = nextMilestones(
+    [],
+    [
+      { text: "Run a local cluster", done: true },
+      { text: "Deploy with Helm", done: false },
+    ],
+    "2026-12-01",
+    newId,
+  );
+  assert.deepEqual(
+    first.map((m) => [m.text, m.done, m.doneAt]),
+    [
+      ["Run a local cluster", true, "2026-12-01"],
+      ["Deploy with Helm", false, null],
+    ],
+  );
+  const [cluster, helm] = first;
+  // Reorder, reword the done one, tick the open one on a later day.
+  const second = nextMilestones(
+    first,
+    [
+      { id: helm!.id, text: "Deploy a service with Helm", done: true },
+      { id: cluster!.id, text: "Run a local cluster (kind)", done: true },
+    ],
+    "2026-12-11",
+    newId,
+  );
+  assert.deepEqual(
+    second.map((m) => [m.id, m.doneAt]),
+    [
+      [helm!.id, "2026-12-11"],
+      [cluster!.id, "2026-12-01"],
+    ],
+  );
+  // Unticking clears the date; an unknown id becomes a new milestone.
+  const third = nextMilestones(
+    second,
+    [
+      { id: cluster!.id, text: "Run a local cluster (kind)", done: false },
+      { id: "ffffffffffffffff", text: "Write a chart", done: false },
+    ],
+    "2026-12-12",
+    newId,
+  );
+  assert.equal(third[0]!.doneAt, null);
+  assert.notEqual(third[1]!.id, "ffffffffffffffff");
 });
