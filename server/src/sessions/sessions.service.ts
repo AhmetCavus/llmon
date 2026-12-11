@@ -12,6 +12,7 @@ import {
   type Slot,
 } from "@llmon/shared";
 import { z } from "zod";
+import * as materials from "../materials/materials.repository.js";
 import type { Account } from "../platform/access.js";
 import { LlmonError, notFound } from "../platform/errors.js";
 import * as skills from "../skills/skills.repository.js";
@@ -212,5 +213,6 @@ export async function remove(account: Account, id: string): Promise<{ id: string
   if (!(await repository.remove(account.id, id))) {
     throw notFound();
   }
+  await materials.unlinkSession(account.id, id);
   return { id };
 }

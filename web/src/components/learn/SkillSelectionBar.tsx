@@ -95,7 +95,12 @@ export function SkillSelectionBar({
         >
           {text.apply}
         </button>
-        <button type="button" className="btn danger edu-small" onClick={remove} disabled={busy}>
+        <button
+          type="button"
+          className="btn destructive edu-small"
+          onClick={remove}
+          disabled={busy}
+        >
           {text.remove}
         </button>
         <button type="button" className="chip edu-small" onClick={onClear} disabled={busy}>

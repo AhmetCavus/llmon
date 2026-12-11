@@ -24,6 +24,7 @@ const TARGET_LINES: Record<NavigationTarget, string> = {
   experience: "experience: experience entries and the CV import",
   education: "education: the Education Plan with this week's sessions",
   progress: "progress: completed learning",
+  materials: "materials: the learner's notes, filtered by skill, role and tag",
   account: "account: sign-in and account settings",
 };
 

@@ -15,6 +15,12 @@ import {
 import { assistantJobSchema, type AssistantInput } from "../assistant.js";
 import { cvImportAppliedSchema, cvImportJobSchema, type CvImportApply } from "../cvImport.js";
 import { experienceSchema, type ExperienceInput } from "../experience.js";
+import {
+  materialSchema,
+  materialsAssignedSchema,
+  type MaterialAssign,
+  type MaterialSave,
+} from "../materials.js";
 import { modelStatusSchema } from "../model.js";
 import {
   planAppliedSchema,
@@ -299,6 +305,34 @@ export class LlmonApi {
 
   deleteResource(id: string) {
     return this.call("delete", `/resources/${id}`, removedSchema);
+  }
+
+  /** All of the learner's materials, newest first. */
+  materials() {
+    return this.call("get", "/materials", z.array(materialSchema));
+  }
+
+  /** The materials made in one session's Focus, newest first. */
+  sessionMaterials(sessionId: string) {
+    const query = new URLSearchParams({ sessionId });
+    return this.call("get", `/materials?${query}`, z.array(materialSchema));
+  }
+
+  createMaterial(input: MaterialSave) {
+    return this.call("post", "/materials", materialSchema, input);
+  }
+
+  updateMaterial(id: string, input: MaterialSave) {
+    return this.call("put", `/materials/${id}`, materialSchema, input);
+  }
+
+  deleteMaterial(id: string) {
+    return this.call("delete", `/materials/${id}`, removedSchema);
+  }
+
+  /** Adds skills and roles to several materials at once. */
+  assignMaterials(input: MaterialAssign) {
+    return this.call("post", "/materials/assign", materialsAssignedSchema, input);
   }
 
   private async call<T>(

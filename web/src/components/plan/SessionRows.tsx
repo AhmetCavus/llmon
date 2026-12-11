@@ -5,19 +5,22 @@ import { GoalTag } from "../learn/GoalTag";
 import { dayShort, durationText } from "../../lib/plan";
 
 /**
- * The kit's session list: number, title with its goal, day and time, and Done or View.
- * Priorities shows each session's priority as a tag.
+ * The kit's session list: number, title with its goal, day and time, and Done or the row's
+ * icon buttons (Focus, when offered, and Edit). Priorities shows each session's priority as a
+ * tag.
  */
 export function SessionRows({
   sessions,
   skills,
   onOpen,
+  onFocus,
   showPriority = false,
   empty,
 }: {
   sessions: readonly Session[];
   skills: readonly Skill[];
   onOpen: (id: string) => void;
+  onFocus?: (id: string) => void;
   showPriority?: boolean;
   empty: string;
 }) {
@@ -58,15 +61,28 @@ export function SessionRows({
             {session.done ? (
               <span className="edu-tag known">{copy.plan.done}</span>
             ) : (
-              <button
-                type="button"
-                className="icon-btn edu-row-action"
-                onClick={() => onOpen(session.id)}
-                aria-label={`${copy.plan.edit}: ${session.title}`}
-                title={`${copy.plan.edit}: ${session.title}`}
-              >
-                <Icon name="edit" size={16} />
-              </button>
+              <div className="edu-row-actions">
+                {onFocus && (
+                  <button
+                    type="button"
+                    className="icon-btn edu-row-action"
+                    onClick={() => onFocus(session.id)}
+                    aria-label={`${copy.focus.open}: ${session.title}`}
+                    title={`${copy.focus.open}: ${session.title}`}
+                  >
+                    <Icon name="focus" size={16} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="icon-btn edu-row-action"
+                  onClick={() => onOpen(session.id)}
+                  aria-label={`${copy.plan.edit}: ${session.title}`}
+                  title={`${copy.plan.edit}: ${session.title}`}
+                >
+                  <Icon name="edit" size={16} />
+                </button>
+              </div>
             )}
           </div>
         );

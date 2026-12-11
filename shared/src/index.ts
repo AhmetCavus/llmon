@@ -9,6 +9,8 @@ export * from "./experience.js";
 export * from "./briefs.js";
 export * from "./roles.js";
 export * from "./profilePaths.js";
+export * from "./materials.js";
+export * from "./focusPaths.js";
 export * from "./matching.js";
 export * from "./cvImport.js";
 export * from "./plans.js";

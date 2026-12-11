@@ -163,7 +163,12 @@ export function ExperienceDialog({
             {copy.common.cancel}
           </button>
           {entry && (
-            <button className="btn danger push-end" type="button" onClick={remove} disabled={busy}>
+            <button
+              className="btn destructive push-end"
+              type="button"
+              onClick={remove}
+              disabled={busy}
+            >
               {copy.common.delete}
             </button>
           )}

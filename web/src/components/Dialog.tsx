@@ -6,19 +6,22 @@ import { Icon } from "./Icon";
 /**
  * A modal dialog. It closes on Esc, its close button or its own actions, never on a click
  * beside it, so nothing it shows is lost by accident. With `assistant`, the assistant dock
- * is shown inside it and stays usable while it is open.
+ * is shown inside it and stays usable while it is open. `full` covers the whole viewport, as
+ * Focus does.
  */
 export function Dialog({
   title,
   onClose,
   children,
   wide = false,
+  full = false,
   assistant = false,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  full?: boolean;
   assistant?: boolean;
 }) {
   const { copy } = usePreferences();
@@ -36,7 +39,7 @@ export function Dialog({
   return (
     <dialog
       ref={dialog}
-      className={`modal ${wide ? "modal-wide" : ""} ${assistant ? "modal-assistant" : ""}`}
+      className={`modal ${wide ? "modal-wide" : ""} ${full ? "modal-full" : ""} ${assistant ? "modal-assistant" : ""}`}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

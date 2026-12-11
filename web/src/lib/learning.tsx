@@ -72,6 +72,7 @@ export function failureText(copy: Copy, error: unknown): string {
     session_limit: copy.plan.errors.session_limit,
     resource_limit: copy.plan.errors.resource_limit,
     not_complete: copy.plan.errors.not_complete,
+    material_limit: copy.materials.limit,
   };
   if (apiError.code === "session_overlap") {
     return copy.plan.errors.session_overlap(String(apiError.details.title ?? ""));
