@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { assistantRequestSchema, type Session, type Skill } from "@llmon/shared";
+import {
+  assistantRequestSchema,
+  type Experience,
+  type Session,
+  type Skill,
+  type SkillRole,
+} from "@llmon/shared";
 import {
   EXTRACTION_SCHEMA,
   extractionMessages,
@@ -8,6 +14,7 @@ import {
 } from "../src/briefs/extraction.prompt.ts";
 import { JUDGEMENT_SCHEMA, judgementInput } from "../src/briefs/judgement.prompt.ts";
 import { CV_SCHEMA, cvMessages } from "../src/experience/cvImport.prompt.ts";
+import { experienceLines, roleLines } from "../src/assistant/assistant.lines.ts";
 import { answerSchema, assistantMessages, targetsFor } from "../src/assistant/assistant.prompt.ts";
 import { normaliseAnswer, partialReply } from "../src/assistant/assistant.service.ts";
 import { strictSchema } from "../src/platform/inference/schema.ts";
@@ -229,7 +236,7 @@ test("the plan prompt fences the learner's context and answers, and asks for one
   );
 });
 
-const assistantRequest = (services: string[], page = "skills") =>
+const assistantRequest = (services: string[], page = "profile") =>
   assistantRequestSchema.parse({ message: "hi", view: { page }, services });
 
 const skill = (id: string, name: string, status = "learning") =>
@@ -373,6 +380,19 @@ test("assistant answers: only offered services, the learner's own skills and ope
     { kind: "none" },
     "a service the page does not offer",
   );
+  // The Roles page offers no skill actions, but every Profile page can be opened.
+  const onRoles = assistantRequest([], "roles");
+  assert.deepEqual(
+    answer({ reply: "x", action: "add_skill", name: "Go" }, onRoles)?.action,
+    { kind: "none" },
+    "no adding skills from the Roles page",
+  );
+  for (const target of ["profile", "roles", "projects", "experience"]) {
+    assert.deepEqual(answer({ reply: "x", action: "navigate", target }, onRoles)?.action, {
+      kind: "navigate",
+      target,
+    });
+  }
   assert.equal(answer({ reply: "", action: "none" }), null);
   assert.equal(answer("nonsense"), null);
 });
@@ -587,4 +607,48 @@ test("skill details: clipped to the skill's limits, own name dropped, at most ei
   });
   assert.equal(user!.content.match(/<\/skill>/g)?.length, 1);
   assert.match(user!.content, /<current_level>\nnot assessed/);
+});
+
+test("assistant context: roles with their coverage, experience entries", () => {
+  const go = {
+    ...skill(KOTLIN, "Go"),
+    level: "independent",
+    target: "independent",
+  } as unknown as Skill;
+  const requirement = (name: string, mandatory: boolean, skillId: string | null) => ({
+    id: `r-${name}`,
+    skill: name,
+    text: name,
+    category: "technical",
+    mandatory,
+    target: "practising",
+    origin: "knowledge",
+    sources: 0,
+    skillId,
+  });
+  const lines = roleLines(
+    [
+      {
+        id: "64c000000000000000000001",
+        name: "Backend Developer",
+        key: "backend developer",
+        relation: "target",
+        description: "",
+        requirements: [requirement("Go", true, KOTLIN), requirement("Postgres", false, null)],
+        createdAt: "2026-12-01T00:00:00.000Z",
+        updatedAt: "2026-12-01T00:00:00.000Z",
+      },
+    ] as unknown as SkillRole[],
+    [go],
+  );
+  assert.match(lines, /Backend Developer \(the learner aims for this role\)/);
+  assert.match(lines, /must-haves 1 of 1 covered, nice-to-haves 0 of 1 · ready/);
+  assert.match(lines, /Go · must-have, target practising · linked to Go \(level independent\)/);
+  assert.match(lines, /Postgres · nice-to-have, target practising · no linked skill/);
+  assert.equal(roleLines([], []), "No roles yet.");
+
+  const experience = experienceLines([
+    { organization: "Acme", role: "Android developer", skills: ["Kotlin", "Compose"] },
+  ] as unknown as Experience[]);
+  assert.equal(experience, "- Acme · Android developer · skills: Kotlin, Compose");
 });

@@ -1506,7 +1506,7 @@ test("assistant: page data as context, only offered actions on the learner's own
     }),
   });
   const started = await ask({
-    view: { page: "skills" },
+    view: { page: "profile" },
     services: ["set_skill_status", "add_skill"],
     context: { today },
   });
@@ -1521,9 +1521,24 @@ test("assistant: page data as context, only offered actions on the learner's own
   });
   const sent = stub.calls.at(-1)!.user;
   assert.match(sent, /<skills>[\s\S]*Swift · needs_review/);
-  assert.match(sent, /<briefs>/);
+  assert.doesNotMatch(sent, /<briefs>|<roles>/, "the Skills page sends only the skills");
   assert.doesNotMatch(sent, /Secret Skill|COBOL/, "nothing of another learner");
   assert.doesNotMatch(sent, /<week>/, "the Skills page does not need the week");
+
+  // Each Profile page sends its own records; an old build's "skills" still means the Skills page.
+  stub.handlers.assistant = () => ({ reply: "Opening.", action: "navigate", target: "experience" });
+  for (const [page, tag] of [
+    ["roles", "<roles>"],
+    ["projects", "<briefs>"],
+    ["experience", "<experience>"],
+  ] as const) {
+    const asked = await ask({ view: { page }, services: [] });
+    const answered = await waitForJob(`/assistant/${asked.json.data.id}`, token);
+    assert.deepEqual(answered.answer.action, { kind: "navigate", target: "experience" }, page);
+    assert.match(stub.calls.at(-1)!.user, new RegExp(tag), page);
+  }
+  const old = await ask({ view: { page: "skills" }, services: [] });
+  assert.equal(old.status, 200, "the skills alias is accepted for one release");
   assert.equal(
     (await call("GET", api(`/assistant/${started.json.data.id}`), other)).status,
     404,

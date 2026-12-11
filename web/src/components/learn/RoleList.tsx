@@ -4,11 +4,11 @@ import { usePreferences } from "../../lib/preferences";
 import { Icon } from "../Icon";
 
 /**
- * The learner's roles on the Skills page, grouped by how they relate to each ("Your roles",
+ * The learner's roles on the Roles page, grouped by how they relate to each ("Your roles",
  * "Aiming for"); an empty group is not shown. Coverage is worked out from the skills in the
  * browser, so it follows every level change at once.
  */
-export function RoleList({ onAdd, onOpen }: { onAdd: () => void; onOpen: (id: string) => void }) {
+export function RoleList({ onAdd, onOpen }: { onAdd?: () => void; onOpen: (id: string) => void }) {
   const { copy, locale } = usePreferences();
   const { roles, skills } = useLearning();
   const text = copy.roles;
@@ -18,9 +18,11 @@ export function RoleList({ onAdd, onOpen }: { onAdd: () => void; onOpen: (id: st
         <h2 id="role-list">{text.title}</h2>
         <div className="actionsrow">
           {roles.length > 0 && <span className="meta">{text.count(roles.length)}</span>}
-          <button type="button" className="chip edu-small" onClick={onAdd}>
-            <Icon name="plus" size={13} /> {text.add}
-          </button>
+          {onAdd && (
+            <button type="button" className="chip edu-small" onClick={onAdd}>
+              <Icon name="plus" size={13} /> {text.add}
+            </button>
+          )}
         </div>
       </div>
       {roles.length === 0 ? (

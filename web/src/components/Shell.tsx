@@ -3,7 +3,15 @@ import { GoalMark } from "./learn/GoalTag";
 import { LOCALES, filterSkills, isLocale } from "@llmon/shared";
 import { useLearning } from "../lib/learning";
 import { usePreferences } from "../lib/preferences";
-import { linkHandler, navigate, viewOf, WORKSPACE_VIEWS, type WorkspaceView } from "../lib/router";
+import {
+  linkHandler,
+  navigate,
+  profilePath,
+  viewOf,
+  viewPath,
+  WORKSPACE_VIEWS,
+  type WorkspaceView,
+} from "../lib/router";
 import type { Session } from "../lib/session";
 import { isPlainShortcut, SHORTCUTS_EVENT } from "../lib/shortcuts";
 import { BrandMark, Wordmark } from "./BrandMark";
@@ -80,7 +88,7 @@ export function Shell({
       const view = WORKSPACE_VIEWS[index];
       if (view && /^[1-4]$/.test(event.key)) {
         event.preventDefault();
-        navigate(`/${view}`);
+        navigate(viewPath(view));
       } else if (event.key === "?") {
         event.preventDefault();
         setShortcuts(true);
@@ -99,7 +107,7 @@ export function Shell({
   }, [toggleTheme]);
 
   const navLink = (view: WorkspaceView, index: number) => {
-    const href = `/${view}`;
+    const href = viewPath(view);
     const active = viewOf(path) === view;
     return (
       <a
@@ -128,7 +136,7 @@ export function Shell({
           <h3 id="rail-goals">{copy.nav.goalsTitle}</h3>
           <ul className="rail-goals" aria-labelledby="rail-goals">
             {goals.map((skill) => {
-              const href = `/skills?${new URLSearchParams({ skill: skill.id })}`;
+              const href = profilePath("skills", { skill: skill.id });
               return (
                 <li key={skill.id}>
                   <a className="project-link" href={href} onClick={linkHandler(href)}>
@@ -139,7 +147,11 @@ export function Shell({
               );
             })}
           </ul>
-          <a className="btn" href="/skills?add=skill" onClick={linkHandler("/skills?add=skill")}>
+          <a
+            className="btn"
+            href={profilePath("skills", { add: "skill" })}
+            onClick={linkHandler(profilePath("skills", { add: "skill" }))}
+          >
             <Icon name="plus" size={14} />
             {copy.nav.addSkill}
           </a>

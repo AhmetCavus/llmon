@@ -12,7 +12,7 @@ import { useLearning } from "../lib/learning";
 import { useNotice } from "../lib/notice";
 import { dayNumber, dayShort, durationText, weekRange } from "../lib/plan";
 import { usePreferences } from "../lib/preferences";
-import { linkHandler, navigate, useRoute } from "../lib/router";
+import { linkHandler, navigate, profilePath, useRoute } from "../lib/router";
 
 type Tab = "week" | "priorities" | "resources";
 const TABS: Tab[] = ["week", "priorities", "resources"];
@@ -237,7 +237,11 @@ export function EducationPage() {
           <BrandMark size={56} />
           <h2 id="plan-no-goals">{text.noGoalsTitle}</h2>
           <p>{text.noGoalsText}</p>
-          <a className="btn primary" href="/skills" onClick={linkHandler("/skills")}>
+          <a
+            className="btn primary"
+            href={profilePath("skills")}
+            onClick={linkHandler(profilePath("skills"))}
+          >
             {text.noGoalsAction} <Icon name="next" size={14} />
           </a>
         </section>

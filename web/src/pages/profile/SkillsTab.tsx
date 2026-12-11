@@ -1,40 +1,38 @@
 import { useEffect, useState } from "react";
 import { filterSkills, skillStatusCounts, type SkillFilter } from "@llmon/shared";
-import { BrandMark } from "../components/BrandMark";
-import { Icon } from "../components/Icon";
-import { BriefDialog } from "../components/learn/BriefDialog";
-import { BriefList } from "../components/learn/BriefList";
-import { CvImportDialog } from "../components/learn/CvImportDialog";
-import { ExperienceDialog } from "../components/learn/ExperienceDialog";
-import { experienceTitle, period, sourceLabel, StatusTag } from "../components/learn/parts";
-import { GoalDot } from "../components/learn/GoalTag";
-import { RoleDialog } from "../components/learn/RoleDialog";
-import { RoleList } from "../components/learn/RoleList";
-import { SkillDialog } from "../components/learn/SkillDialog";
-import { SkillSelectionBar } from "../components/learn/SkillSelectionBar";
-import { useAssistantPage } from "../lib/assistant";
-import { useLearning } from "../lib/learning";
-import { usePreferences } from "../lib/preferences";
-import { navigate, useRoute } from "../lib/router";
-import { strategyTag } from "../lib/plan";
+import { BrandMark } from "../../components/BrandMark";
+import { Icon } from "../../components/Icon";
+import { BriefDialog } from "../../components/learn/BriefDialog";
+import { CvImportDialog } from "../../components/learn/CvImportDialog";
+import { ExperienceDialog } from "../../components/learn/ExperienceDialog";
+import { SourceLinks, StatusTag } from "../../components/learn/parts";
+import { GoalDot } from "../../components/learn/GoalTag";
+import { SkillDialog } from "../../components/learn/SkillDialog";
+import { SkillSelectionBar } from "../../components/learn/SkillSelectionBar";
+import { useAssistantPage } from "../../lib/assistant";
+import { useLearning } from "../../lib/learning";
+import { usePreferences } from "../../lib/preferences";
+import { navigate, profilePath, useRoute } from "../../lib/router";
+import { strategyTag } from "../../lib/plan";
+import { ProfileHead } from "./ProfileHead";
 
 type Open =
   | { kind: "skill"; id: string | null }
   | { kind: "experience"; id: string | null }
   | { kind: "import" }
   | { kind: "brief" }
-  | { kind: "role"; id: string | null }
   | null;
 
 const FILTERS: SkillFilter[] = ["all", "learning", "needs_review", "established", "deferred"];
 
 /**
- * The Skills page from the design kit: filters, the skill register, the review line, and
- * below it the learner's roles with their coverage, briefs and experience. `?skill=<id>` opens a skill's dialog, so the
- * Dashboard and the rail's goals lead straight to a skill; `?add=skill` opens "Add skill".
- * Checkboxes select shown skills to set their learning status or remove them together.
+ * The Profile's Skills page from the design kit: filters, the skill register and the review
+ * line. `?skill=<id>` opens a skill's dialog, so the Dashboard and the rail's goals lead
+ * straight to a skill; `?add=skill` opens "Add skill". Checkboxes select shown skills to set
+ * their learning status or remove them together. While the learner has no data at all, it
+ * shows the first steps: import a CV, add a project or a skill.
  */
-export function SkillsPage() {
+export function SkillsTab() {
   const { copy, locale } = usePreferences();
   const { session, loaded, skills, experience, briefs, roles, refresh } = useLearning();
   const route = useRoute();
@@ -81,7 +79,7 @@ export function SkillsPage() {
   useEffect(() => {
     if ((linked || adding) && loaded) {
       setOpen({ kind: "skill", id: linked });
-      navigate("/skills", { replace: true });
+      navigate(profilePath("skills"), { replace: true });
     }
   }, [adding, linked, loaded]);
   useEffect(() => {
@@ -93,12 +91,6 @@ export function SkillsPage() {
   const close = () => setOpen(null);
   const openSkill =
     open?.kind === "skill" && open.id ? skills.find((skill) => skill.id === open.id) : null;
-  const openEntry =
-    open?.kind === "experience" && open.id
-      ? experience.find((entry) => entry.id === open.id)
-      : null;
-  const openRole =
-    open?.kind === "role" && open.id ? roles.find((role) => role.id === open.id) : null;
   const empty =
     loaded &&
     skills.length === 0 &&
@@ -108,39 +100,41 @@ export function SkillsPage() {
 
   return (
     <>
-      <div className="work-head">
-        <div>
-          <h1>{text.title}</h1>
-          <p>{text.lead}</p>
-        </div>
-        <div className="actionsrow">
-          <button type="button" className="btn" onClick={() => setOpen({ kind: "import" })}>
-            {text.importSkills}
-          </button>
-          <button type="button" className="btn" onClick={() => setOpen({ kind: "brief" })}>
-            {text.addBrief}
-          </button>
-          <button type="button" className="btn" onClick={() => setOpen({ kind: "role", id: null })}>
-            {copy.roles.add}
-          </button>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() => setOpen({ kind: "skill", id: null })}
-          >
-            <Icon name="plus" size={15} /> {text.addSkill}
-          </button>
-        </div>
-      </div>
+      <ProfileHead
+        page="skills"
+        actions={
+          <>
+            <button type="button" className="btn" onClick={() => setOpen({ kind: "import" })}>
+              {text.importSkills}
+            </button>
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => setOpen({ kind: "skill", id: null })}
+            >
+              <Icon name="plus" size={15} /> {text.addSkill}
+            </button>
+          </>
+        }
+      />
 
       {empty ? (
         <section className="surface empty" aria-labelledby="skills-empty">
           <BrandMark size={56} />
-          <h2 id="skills-empty">{copy.views.skills.emptyTitle}</h2>
-          <p>{copy.views.skills.emptyText}</p>
-          <button type="button" className="btn primary" onClick={() => setOpen({ kind: "import" })}>
-            {copy.views.skills.emptyAction} <Icon name="next" size={14} />
-          </button>
+          <h2 id="skills-empty">{copy.views.profile.emptyTitle}</h2>
+          <p>{copy.views.profile.emptyText}</p>
+          <div className="actionsrow">
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => setOpen({ kind: "import" })}
+            >
+              {copy.views.profile.emptyAction} <Icon name="next" size={14} />
+            </button>
+            <button type="button" className="btn" onClick={() => setOpen({ kind: "brief" })}>
+              {copy.briefs.add}
+            </button>
+          </div>
         </section>
       ) : (
         <>
@@ -167,7 +161,9 @@ export function SkillsPage() {
             </div>
             {chosen.length > 0 && <SkillSelectionBar ids={chosen} onClear={clearSelection} />}
             {shown.length === 0 ? (
-              <p className="empty">{text.filterEmpty}</p>
+              <p className="empty">
+                {skills.length === 0 ? copy.views.profile.skillsEmpty : text.filterEmpty}
+              </p>
             ) : (
               <div className="tablewrap">
                 <table className="register edu-register">
@@ -217,7 +213,9 @@ export function SkillsPage() {
                                 {skill.status === "learning" && <GoalDot color={skill.color} />}
                                 {skill.name}
                               </button>
-                              <small>{sourceLabel(copy, skill, briefs, roles)}</small>
+                              <small>
+                                <SourceLinks skill={skill} briefs={briefs} roles={roles} />
+                              </small>
                               {skill.strategy && (
                                 <small className="edu-tag active strategy-tag">
                                   {strategyTag(copy, locale, skill.strategy)}
@@ -268,47 +266,6 @@ export function SkillsPage() {
               </button>
             </div>
           )}
-          <RoleList
-            onAdd={() => setOpen({ kind: "role", id: null })}
-            onOpen={(id) => setOpen({ kind: "role", id })}
-          />
-          <BriefList onAdd={() => setOpen({ kind: "brief" })} />
-          <section className="surface" aria-labelledby="experience-list">
-            <div className="part">
-              <h2 id="experience-list">{copy.experience.title}</h2>
-              <div className="actionsrow">
-                <span className="meta">{copy.experience.count(experience.length)}</span>
-                <button
-                  type="button"
-                  className="chip edu-small"
-                  onClick={() => setOpen({ kind: "experience", id: null })}
-                >
-                  <Icon name="plus" size={13} /> {copy.experience.add}
-                </button>
-              </div>
-            </div>
-            {experience.length === 0 ? (
-              <p className="empty">{copy.experience.empty}</p>
-            ) : (
-              experience.map((entry) => (
-                <div className="row" key={entry.id}>
-                  <div>
-                    <button
-                      type="button"
-                      className="tabletitle"
-                      onClick={() => setOpen({ kind: "experience", id: entry.id })}
-                    >
-                      {experienceTitle(entry)}
-                    </button>
-                    <small>
-                      {[period(copy, entry), entry.skills.join(", ")].filter(Boolean).join(" · ")}
-                    </small>
-                  </div>
-                  <span className="tag">{copy.experience.source[entry.source]}</span>
-                </div>
-              ))
-            )}
-          </section>
         </>
       )}
 
@@ -320,9 +277,7 @@ export function SkillsPage() {
           onOpen={(id) => setOpen({ kind: "skill", id })}
         />
       )}
-      {open?.kind === "experience" && (open.id === null || openEntry) && (
-        <ExperienceDialog entry={openEntry ?? null} onClose={close} />
-      )}
+      {open?.kind === "experience" && <ExperienceDialog entry={null} onClose={close} />}
       {open?.kind === "import" && (
         <CvImportDialog
           onClose={close}
@@ -330,14 +285,6 @@ export function SkillsPage() {
         />
       )}
       {open?.kind === "brief" && <BriefDialog brief={null} onClose={close} />}
-      {open?.kind === "role" && (open.id === null || openRole) && (
-        <RoleDialog
-          key={open.id ?? "new"}
-          role={openRole ?? null}
-          onClose={close}
-          onOpen={(id) => setOpen({ kind: "role", id })}
-        />
-      )}
     </>
   );
 }

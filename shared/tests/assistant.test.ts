@@ -12,13 +12,21 @@ import {
 test("assistant requests take assma's parameters with llmon's pages and services", () => {
   const parsed = assistantRequestSchema.parse({
     message: "  Make Kotlin a learning goal ",
-    view: { page: "skills" },
+    view: { page: "profile" },
     services: ["set_skill_status", "add_skill", "set_skill_status"],
   });
   assert.equal(parsed.message, "Make Kotlin a learning goal");
   assert.equal(parsed.locale, "en");
   assert.equal(parsed.voice, false);
-  assert.deepEqual(parsed.view, { page: "skills", briefId: null });
+  assert.deepEqual(parsed.view, { page: "profile", briefId: null });
+  for (const page of ["roles", "projects", "experience"]) {
+    assert.equal(assistantRequestSchema.parse({ message: "hi", view: { page } }).view.page, page);
+  }
+  // Builds from before the Profile view send "skills"; it means the Skills page.
+  assert.equal(
+    assistantRequestSchema.parse({ message: "hi", view: { page: "skills" } }).view.page,
+    "profile",
+  );
   assert.deepEqual(parsed.services, ["set_skill_status", "add_skill"], "services kept once");
   assert.deepEqual(parsed.context, { today: null, plan: null, period: null });
   assert.deepEqual(parsed.history, []);
@@ -26,7 +34,7 @@ test("assistant requests take assma's parameters with llmon's pages and services
   const invalid = [
     { message: "", view: { page: "skills" } },
     { message: "x".repeat(ASSISTANT_LIMITS.message + 1), view: { page: "skills" } },
-    { message: "hi", view: { page: "projects" } },
+    { message: "hi", view: { page: "skillz" } },
     { message: "hi", view: { page: "brief", briefId: "nope" } },
     { message: "hi", view: { page: "skills" }, services: ["revise_email"] },
     { message: "hi", view: { page: "skills" }, context: { today: "2026-02-30" } },
@@ -59,7 +67,11 @@ test("short commands run without the model, in both languages", () => {
     kind: "navigate",
     target: "education",
   });
-  assert.deepEqual(localIntent("Zeig meine Fähigkeiten!"), { kind: "navigate", target: "skills" });
+  assert.deepEqual(localIntent("Zeig meine Fähigkeiten!"), { kind: "navigate", target: "profile" });
+  assert.deepEqual(localIntent("Open my roles"), { kind: "navigate", target: "roles" });
+  assert.deepEqual(localIntent("Zeig meine Projekte"), { kind: "navigate", target: "projects" });
+  assert.deepEqual(localIntent("Erfahrung"), { kind: "navigate", target: "experience" });
+  assert.deepEqual(localIntent("Open my profile"), { kind: "navigate", target: "profile" });
   assert.deepEqual(localIntent("Lernplan"), { kind: "navigate", target: "education" });
   assert.deepEqual(localIntent("fortschritt"), { kind: "navigate", target: "progress" });
   assert.deepEqual(localIntent("dark mode"), { kind: "theme" });

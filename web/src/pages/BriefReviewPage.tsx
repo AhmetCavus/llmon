@@ -16,7 +16,7 @@ import { RequirementsEditor } from "../components/learn/RequirementsEditor";
 import { useLearning } from "../lib/learning";
 import { useNotice } from "../lib/notice";
 import { usePreferences } from "../lib/preferences";
-import { linkHandler, navigate, useRoute } from "../lib/router";
+import { linkHandler, navigate, profilePath, projectPath, useRoute } from "../lib/router";
 import { useModelJob } from "../lib/useModelJob";
 
 /**
@@ -58,7 +58,7 @@ export function BriefReviewPage({ id }: { id: string }) {
       void load();
       void refresh("briefs");
       if (job.state === "done") {
-        navigate(`/skills/briefs/${id}`, { replace: true });
+        navigate(projectPath(id), { replace: true });
       }
     },
     [id, load, refresh],
@@ -79,7 +79,7 @@ export function BriefReviewPage({ id }: { id: string }) {
     session.api
       .briefJob(startedJob)
       .then(follow)
-      .catch(() => navigate(`/skills/briefs/${id}`, { replace: true }));
+      .catch(() => navigate(projectPath(id), { replace: true }));
   }, [follow, id, session.api, startedJob]);
 
   async function analyse() {
@@ -124,14 +124,18 @@ export function BriefReviewPage({ id }: { id: string }) {
       await session.api.deleteBrief(id);
       await refresh("briefs");
       notify(copy.briefs.removed);
-      navigate("/skills");
+      navigate(profilePath("projects"));
     } catch (failed) {
       setError(failure(failed));
     }
   }
 
   const back = (
-    <a className="back" href="/skills" onClick={linkHandler("/skills")}>
+    <a
+      className="back"
+      href={profilePath("projects")}
+      onClick={linkHandler(profilePath("projects"))}
+    >
       <Icon name="back" size={15} /> {text.back}
     </a>
   );

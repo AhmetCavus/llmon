@@ -26,7 +26,7 @@ import {
 } from "@llmon/shared";
 import { useLearning } from "./learning";
 import { usePreferences } from "./preferences";
-import { BRIEF_PATH, navigate } from "./router";
+import { navigate, profilePageOf, profilePath, PROJECT_PATH } from "./router";
 import type { Session } from "./session";
 import { isPlainShortcut, SHORTCUTS_EVENT } from "./shortcuts";
 import { useSpeaker, useVoiceInput, type VoiceInputError } from "./voice";
@@ -95,23 +95,31 @@ const AssistantContext = createContext<Assistant | null>(null);
 
 /** What is on screen, from the address alone. */
 export function assistantViewOf(path: string): Assistant["view"] {
-  const brief = BRIEF_PATH.exec(path);
+  const brief = PROJECT_PATH.exec(path);
   if (brief) {
     return { page: "brief", briefId: brief[1]! };
   }
-  const page = path.startsWith("/skills")
-    ? "skills"
-    : path.startsWith("/education")
-      ? "education"
-      : path.startsWith("/progress")
-        ? "progress"
-        : path.startsWith("/account")
-          ? "account"
-          : "dashboard";
+  const profilePage = profilePageOf(path);
+  if (profilePage) {
+    return { page: profilePage === "skills" ? "profile" : profilePage, briefId: null };
+  }
+  const page = path.startsWith("/education")
+    ? "education"
+    : path.startsWith("/progress")
+      ? "progress"
+      : path.startsWith("/account")
+        ? "account"
+        : "dashboard";
   return { page, briefId: null };
 }
 
-const pathOf = (target: NavigationTarget) => `/${target}`;
+const pathOf = (target: NavigationTarget) => {
+  if (target === "profile") {
+    return profilePath("skills");
+  }
+  const isProfilePage = target === "roles" || target === "projects" || target === "experience";
+  return isProfilePage ? profilePath(target) : `/${target}`;
+};
 
 const HISTORY_KEY = "llmon.assistant.history";
 const SPEAK_KEY = "llmon.assistant.speak";

@@ -10,7 +10,6 @@ import {
   type AssistantRequest,
   type Brief,
   type Progress,
-  type Experience,
   type Resource,
   type Session,
   type Skill,
@@ -19,6 +18,8 @@ import * as briefs from "../briefs/briefs.repository.js";
 import * as experience from "../experience/experience.repository.js";
 import type { Account } from "../platform/access.js";
 import { periodSessions } from "../progress/progress.service.js";
+import * as roles from "../roles/roles.repository.js";
+import { experienceLines, roleLines } from "./assistant.lines.js";
 import * as resources from "../resources/resources.repository.js";
 import { weekSessions } from "../sessions/sessions.service.js";
 import * as skills from "../skills/skills.repository.js";
@@ -40,8 +41,12 @@ const clip = (text: string, max: number) =>
 
 const PAGE_LINES: Record<AssistantRequest["view"]["page"], string> = {
   dashboard: "The dashboard: this week's planned learning, the next session and skills to review.",
-  skills:
-    "Skills: the learner's skill profile with levels and learning status, project briefs and experience.",
+  profile:
+    "Profile, Skills page: the learner's skill profile with levels, targets and learning status.",
+  roles:
+    "Profile, Roles page: the roles the learner holds or aims for, their requirements and how well the learner's skills cover them.",
+  projects: "Profile, Projects page: the learner's project briefs and how far their reviews are.",
+  experience: "Profile, Experience page: the learner's experience entries, by hand or from a CV.",
   brief:
     "One project brief's review: its requirements, how they compare with the learner's experience, and the learner's decisions.",
   education:
@@ -162,19 +167,6 @@ function progressLines(progress: Progress, skillList: Skill[]): string {
   ].join("\n");
 }
 
-function experienceLines(list: Experience[]): string {
-  if (list.length === 0) {
-    return "No experience entries yet.";
-  }
-  return list
-    .slice(0, 12)
-    .map(
-      (entry) =>
-        `- ${[entry.organization, entry.role].filter(Boolean).join(" · ")}${entry.skills.length > 0 ? ` · skills: ${entry.skills.slice(0, 10).join(", ")}` : ""}`,
-    )
-    .join("\n");
-}
-
 function resourceLines(list: Resource[], skillList: Skill[]): string {
   if (list.length === 0) {
     return "No resources kept yet.";
@@ -196,7 +188,7 @@ export async function buildContext(
   const { view, context } = request;
   const list = await skills.list(account.id);
   const sections: AssistantContext["sections"] = [
-    { tag: "skills", text: skillLines(list, view.page === "skills" || view.page === "brief") },
+    { tag: "skills", text: skillLines(list, view.page === "profile" || view.page === "brief") },
   ];
 
   // The week needs the learner's own date; a date far from the server's is ignored.
@@ -224,10 +216,15 @@ export async function buildContext(
       sections.push({ tag: "brief", text: briefLines(brief) });
     }
   }
-  if (view.page === "dashboard" || view.page === "skills") {
+  if (view.page === "roles") {
+    sections.push({ tag: "roles", text: roleLines(await roles.list(account.id), list) });
+  }
+  const showsBriefList = view.page === "dashboard" || view.page === "projects";
+  if (showsBriefList) {
     sections.push({ tag: "briefs", text: briefListLines(await briefs.list(account.id)) });
   }
-  if (view.page === "skills" || view.page === "brief") {
+  const showsExperience = view.page === "experience" || view.page === "brief";
+  if (showsExperience) {
     sections.push({ tag: "experience", text: experienceLines(await experience.list(account.id)) });
   }
   if (view.page === "education") {

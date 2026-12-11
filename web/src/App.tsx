@@ -4,13 +4,15 @@ import { LEGAL_PAGES } from "./lib/legal";
 import { NoticeProvider } from "./lib/notice";
 import { PreferencesProvider, usePreferences } from "./lib/preferences";
 import {
-  BRIEF_PATH,
   HOME,
   isSignedInPath,
+  legacyPath,
   navigate,
+  profilePageOf,
+  PROJECT_PATH,
   signInFor,
   useRoute,
-  WORKSPACE_VIEWS,
+  viewOf,
   type WorkspaceView,
 } from "./lib/router";
 import { useSession } from "./lib/session";
@@ -22,14 +24,21 @@ import { ProgressPage } from "./pages/ProgressPage";
 import { BriefReviewPage } from "./pages/BriefReviewPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EducationPage } from "./pages/EducationPage";
-import { SkillsPage } from "./pages/SkillsPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { AssistantProvider } from "./lib/assistant";
 import { LearningProvider } from "./lib/learning";
 
 const PUBLIC_PATHS = ["/", "/login", "/signup"];
 
+// An old or bare address (`/skills…`, `/profile`) is rewritten before anything reads it, so the
+// session restore and the router only ever see current addresses.
+const startAddress = legacyPath(location.pathname, location.search);
+if (startAddress) {
+  history.replaceState(null, "", `${startAddress}${location.hash}`);
+}
+
 function asView(path: string): WorkspaceView | null {
-  return WORKSPACE_VIEWS.find((view) => path === `/${view}`) ?? null;
+  return isSignedInPath(path) ? viewOf(path) : null;
 }
 
 function SignedInPage({
@@ -41,15 +50,16 @@ function SignedInPage({
   view: WorkspaceView | null;
   session: ReturnType<typeof useSession>;
 }) {
-  const brief = BRIEF_PATH.exec(path)?.[1];
+  const brief = PROJECT_PATH.exec(path)?.[1];
   if (brief) {
     return <BriefReviewPage key={brief} id={brief} />;
   }
   if (path === "/account") {
     return <AccountPage session={session} />;
   }
-  if (view === "skills") {
-    return <SkillsPage />;
+  const profilePage = profilePageOf(path);
+  if (view === "profile" && profilePage) {
+    return <ProfilePage page={profilePage} />;
   }
   if (view === "education") {
     return <EducationPage />;
@@ -72,9 +82,17 @@ function Routes() {
   const legal = LEGAL_PAGES.find((page) => route.path === `/${page}`);
   const view = asView(route.path);
 
+  const oldAddress = legacyPath(route.path, route.query.toString());
+  useEffect(() => {
+    // A link inside the app to an old address leads to its place without a history entry.
+    if (oldAddress) {
+      navigate(oldAddress, { replace: true });
+    }
+  }, [oldAddress]);
+
   useEffect(() => {
     // Nothing moves while the session is being restored or a sign-in is finishing.
-    if (legal || session.starting) {
+    if (legal || session.starting || oldAddress) {
       return;
     }
     if (signedIn && (isPublic || !known)) {
@@ -84,12 +102,12 @@ function Routes() {
     } else if (!signedIn && !isPublic) {
       navigate("/", { replace: true });
     }
-  }, [isPublic, known, legal, route.path, session.starting, signedIn]);
+  }, [isPublic, known, legal, oldAddress, route.path, session.starting, signedIn]);
 
   useEffect(() => {
     const title = view
       ? copy.views[view].title
-      : BRIEF_PATH.test(route.path)
+      : PROJECT_PATH.test(route.path)
         ? copy.review.briefHeading
         : route.path === "/account"
           ? copy.nav.account
