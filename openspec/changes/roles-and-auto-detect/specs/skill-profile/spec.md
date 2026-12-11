@@ -10,7 +10,7 @@ Each skill SHALL have a name, optional aliases, a current level and a target lev
 - **THEN** llmon refuses the duplicate and offers to open the existing skill
 
 ### Requirement: Skills page
-The Skills page SHALL list the learner's skills with name, source, current level, target level and status, filterable by All skills, Learning, Needs review, Established and, when present, Deferred. When suggestions need review, the page SHALL show how many and lead to the first one. It SHALL also list the learner's roles with their readiness and an action to add a role.
+The Skills page SHALL list the learner's skills with name, source, current level, target level and status, filterable by All skills, Learning, Needs review, Established and, when present, Deferred. When suggestions need review, the page SHALL show how many and lead to the first one. It SHALL also list the learner's roles with their coverage, current roles under "Your roles" and target roles under "Aiming for", hiding an empty group, with an action to add a role.
 
 #### Scenario: Filter to review
 - **WHEN** a learner selects the Needs review filter
@@ -21,19 +21,24 @@ The Skills page SHALL list the learner's skills with name, source, current level
 - **THEN** the page states "3 skills need your review" and its action opens the first of them
 
 #### Scenario: Roles on the Skills page
-- **WHEN** a learner has the role "Platform Engineer" with 2 of 4 must-haves met
-- **THEN** the Skills page lists it with "2 of 4 must-haves" and opening it shows its requirements
+- **WHEN** a learner has the target role "Platform Engineer" with 2 of 4 must-haves met
+- **THEN** the Skills page lists it under "Aiming for" with "2 of 4 must-haves covered", and opening it shows its requirements
 
 ## ADDED Requirements
 
 ### Requirement: Skill milestones
 
-A skill MAY have up to 8 milestones of up to 120 characters each, each either open or done. The skill dialog SHALL let the learner add, edit, reorder, tick and remove milestones. Ticking a milestone SHALL NOT change the skill's level.
+A skill MAY have up to 8 milestones of up to 120 characters each, each either open or done. A milestone SHALL keep its identity when edited or reordered, and a done milestone SHALL record the date it was done. The skill dialog SHALL let the learner add, edit, reorder, tick and remove milestones. Ticking a milestone SHALL NOT change the skill's level.
 
 #### Scenario: Tick a milestone
 
 - **WHEN** the learner ticks "Deploy a service with a Helm chart" on "Kubernetes"
-- **THEN** the milestone is saved as done and the skill's level is unchanged
+- **THEN** the milestone is saved as done with today's date and the skill's level is unchanged
+
+#### Scenario: Reorder keeps identity
+
+- **WHEN** the learner moves a done milestone to the top and edits its wording
+- **THEN** it keeps its identity and its done date
 
 ### Requirement: Suggest skill details
 

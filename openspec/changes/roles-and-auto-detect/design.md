@@ -14,35 +14,35 @@
 **Goals:**
 
 - Reuse the brief requirement shape, ids and matching instead of a parallel system.
-- Keep every judgement the learner sees (readiness, merge, must or nice, default targets, links) in pure `shared` functions with tests.
+- Keep every judgement the learner sees (coverage, merge, must or nice, default targets, links) in pure `shared` functions with tests.
 - Keep model calls few and bounded: at most 1 + n sources + 1 calls per draft (n ≤ 5).
 
 **Non-Goals:**
 
 - Roles do not drive plans. Plans stay per skill.
 - No role colour or `GoalMark`. Roles are not learning goals.
-- No model step for re-checking readiness, no versioning of drafts, and no shared role catalog across accounts.
+- No model step for re-checking coverage, no stored coverage history, no versioning of drafts, and no shared role catalog across accounts.
 
 ## Decisions
 
 ### 1. `LlmonRole` stores requirements inline
 
-`{ ownerId, name, key, description, requirements: RoleRequirement[], createdAt, updatedAt }`, where a `RoleRequirement` is:
+`{ ownerId, name, key, relation, description, requirements: RoleRequirement[], createdAt, updatedAt }`, where `relation` is one of `ROLE_RELATIONS` (`current | target`, default `current`) and a `RoleRequirement` is:
 
 ```
 { id, skill, text, category, mandatory, target, origin, skillId | null, sources: number }
 ```
 
-- `id = requirementId(category, skill)`, as for briefs, so editing or re-drafting keeps decisions aligned.
+- `id = requirementId(category, skill)`, as for briefs, so editing or re-drafting keeps decisions aligned. An edit sends the id it replaces (`replaces`, as `requirementInputSchema` does for briefs). The service swaps the requirement in place, keeping its link, flag and target, so a later feature that points at a requirement survives a rename.
 - `origin`: `manual | knowledge | text | brief`.
 - `sources`: how many sources named it (0 for manual or knowledge), for "named by 2 of 3".
 - **Inline rather than a join collection,** because a role is always read whole and is small (≤ 40 requirements). The model joins `OWNED_COLLECTIONS`. Lookups use `ownedRecord`, and `key = skillKey(name)` with a unique `(ownerId, key)` index for duplicate names.
 - **Alternative: a `roleIds` field on the skill.** Rejected: it can't hold a target and the must or nice flag per role, and it would need writes in two places.
 
-### 2. Skill deletion unlinks; readiness reads live skills
+### 2. Skill deletion unlinks; coverage reads live skills
 
 - `removeDependents` gains `roles.unlinkSkill(ownerId, skillId)`, which sets `skillId: null` with `$[]`-style array filters, and the bulk delete does the same.
-- `roleReadiness(role, skills)` in `shared/src/roles.ts` reads the skills that are loaded now, so readiness is never stored and can't go stale. A `skillId` that no skill matches also counts as unlinked, as a defence.
+- `roleCoverage(role, skills)` in `shared/src/roles.ts` reads the skills that are loaded now, so coverage is never stored and can't go stale. A `skillId` that no skill matches also counts as unlinked, as a defence.
 
 ### 3. Drafting job: `kind = "role"`, up to three steps
 
@@ -95,15 +95,16 @@ The job result is the `RoleDraft` (requirements plus link suggestions). The draf
 - **Rate limit:** `RateLimiter(30, 1h)`.
 - **Saving:** the dialog applies the parts that were accepted to its form state, and the normal skill save stores them.
 
-### 6. Milestones as `{ text, done }[]` on the skill
+### 6. Milestones as `{ id, text, done, doneAt }[]` on the skill
 
 - **Limits:** `SKILL_LIMITS.milestones = 8` and `milestoneText = 120`, defaulting to `[]`, so no migration is needed.
+- **Identity:** the server gives a new milestone a random id. An update matches incoming milestones by `id`, so edits and reordering keep it. `doneAt` (the learner's local `YYYY-MM-DD`, from the browser's `today`) is set when `done` turns true and cleared when it turns false. Ids are there now so that lessons and readiness can refer to a milestone without a later migration.
 - **Updates:** like `strategy`, leaving `milestones` out of an update keeps the stored ones, so the bulk status change and older clients don't wipe them.
 - **Plans:** `planContext` adds `milestones: open texts`, and `plan.prompt.ts` adds a `fenced("milestones", …)` block. Prompt changes are measured with `planEval.ts`.
 
 ### 7. Web
 
-- **Skills page:** a "Roles" section above the skill table. Each role is a row with a readiness meter (`--secondary` for progress, `--positive` for met) and the text "2 of 4 must-haves · 1 of 2 nice-to-haves".
+- **Skills page:** a "Roles" section above the skill table with the groups "Your roles" (current) and "Aiming for" (target), each hidden when empty. Grouping and labels come from `ROLE_RELATIONS` and its copy, never from a two-way `if`, so a later `past` is a list and copy change. A target role with every must-have met shows "Ready". Each role is a row with a coverage meter (`--secondary` for progress, `--positive` for met) and the text "2 of 4 must-haves · 1 of 2 nice-to-haves".
 - **`RoleDialog`:**
   - name, seniority and focus fields;
   - a sources panel (pasted-text tabs, up to 5, and a brief picker of analysed briefs);
