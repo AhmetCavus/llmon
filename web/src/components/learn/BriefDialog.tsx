@@ -3,12 +3,12 @@ import { BRIEF_LIMITS, toApiError, type Brief } from "@llmon/shared";
 import { useLearning } from "../../lib/learning";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
-import { navigate } from "../../lib/router";
+import { navigate, projectPath } from "../../lib/router";
 import { Dialog } from "../Dialog";
 
 /** The brief's review page; `job` follows an analysis that was just started. */
 export const briefPath = (id: string, job?: string | null) =>
-  `/skills/briefs/${id}${job ? `?${new URLSearchParams({ job })}` : ""}`;
+  projectPath(id, job ? { job } : undefined);
 
 /**
  * Add a project brief (title, optional link, description) or edit one. Adding opens the

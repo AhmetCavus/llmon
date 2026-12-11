@@ -25,7 +25,10 @@ export const ASSISTANT_LOCALES = ["en", "de"] as const;
 /** What is on screen, derived from the address. */
 export const ASSISTANT_PAGES = [
   "dashboard",
-  "skills",
+  "profile",
+  "roles",
+  "projects",
+  "experience",
   "brief",
   "education",
   "progress",
@@ -33,11 +36,17 @@ export const ASSISTANT_PAGES = [
 ] as const;
 export type AssistantPage = (typeof ASSISTANT_PAGES)[number];
 
+/**
+ * Before the Profile view, its Skills page was the page and target `skills`. Builds from then
+ * may still send it while a new version rolls out. Drop this alias in the next release.
+ */
+const fromSkillsView = (value: unknown) => (value === "skills" ? "profile" : value);
+
 export const assistantViewSchema = z.object({
-  page: z.enum(ASSISTANT_PAGES),
+  page: z.preprocess(fromSkillsView, z.enum(ASSISTANT_PAGES)),
   briefId: identifier.nullable().default(null),
 });
-export type AssistantView = z.input<typeof assistantViewSchema>;
+export type AssistantView = { page: AssistantPage; briefId?: string | null };
 
 /** Services a page can offer; the page that is open decides which ones exist. */
 export const ASSISTANT_SERVICES = [
@@ -52,7 +61,10 @@ export type AssistantService = (typeof ASSISTANT_SERVICES)[number];
 /** Pages the assistant may open. */
 export const NAVIGATION_TARGETS = [
   "dashboard",
-  "skills",
+  "profile",
+  "roles",
+  "projects",
+  "experience",
   "education",
   "progress",
   "account",
@@ -119,7 +131,10 @@ export type AssistantInput = z.input<typeof assistantRequestSchema>;
 
 export const assistantActionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("none") }),
-  z.object({ kind: z.literal("navigate"), target: z.enum(NAVIGATION_TARGETS) }),
+  z.object({
+    kind: z.literal("navigate"),
+    target: z.preprocess(fromSkillsView, z.enum(NAVIGATION_TARGETS)),
+  }),
   z.object({
     kind: z.literal("add_skill"),
     name: z.string().min(1).max(SKILL_LIMITS.name),
@@ -212,8 +227,21 @@ const INTENT_RULES: [RegExp, LocalIntent][] = [
     { kind: "navigate", target: "dashboard" },
   ],
   [
+    new RegExp(`^${OPEN}(das |the |mein |my )?(profil|profile)$`),
+    { kind: "navigate", target: "profile" },
+  ],
+  [
     new RegExp(`^${OPEN}(die |meine |my )?(fähigkeiten|skills)$`),
-    { kind: "navigate", target: "skills" },
+    { kind: "navigate", target: "profile" },
+  ],
+  [new RegExp(`^${OPEN}(die |meine |my )?(rollen|roles)$`), { kind: "navigate", target: "roles" }],
+  [
+    new RegExp(`^${OPEN}(die |meine |my )?(projekte|projects)$`),
+    { kind: "navigate", target: "projects" },
+  ],
+  [
+    new RegExp(`^${OPEN}(die |meine |my )?(erfahrung|experience)$`),
+    { kind: "navigate", target: "experience" },
   ],
   [
     new RegExp(

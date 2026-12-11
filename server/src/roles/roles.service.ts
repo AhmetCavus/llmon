@@ -174,11 +174,14 @@ async function save(
   for (const [index, requirement] of kept.entries()) {
     const skillId = requirements[index]!.skillId;
     const skill = skillId ? byId.get(skillId) : undefined;
-    if (!requirement.raiseTarget || !skill || reaches(skill.target, requirement.target)) {
+    const needsNoRaise =
+      !requirement.raiseTarget || !skill || reaches(skill.target, requirement.target);
+    if (needsNoRaise) {
       continue;
     }
-    const wanted = raises.get(skill.id);
-    if (!wanted || !reaches(wanted, requirement.target)) {
+    const highestSoFar = raises.get(skill.id);
+    const isHigherRaise = !highestSoFar || !reaches(highestSoFar, requirement.target);
+    if (isHigherRaise) {
       raises.set(skill.id, requirement.target);
     }
   }

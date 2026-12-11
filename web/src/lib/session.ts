@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createAuth, YappioClient } from "yappio-client";
 import { LlmonApi, type AccountInfo, type Copy } from "@llmon/shared";
 import { HOME } from "./router";
@@ -57,6 +57,7 @@ export function useSession(copy: Copy, needsSession: (path: string) => boolean) 
   const [starting, setStarting] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const startOnce = useRef<Promise<boolean> | null>(null);
 
   useEffect(() => {
     const unsubscribe = auth.subscribe((event) => {
@@ -64,7 +65,10 @@ export function useSession(copy: Copy, needsSession: (path: string) => boolean) 
         setProfile(null);
       }
     });
-    void start().then((leaving) => {
+    // One start per page load: React's StrictMode runs this effect twice in development, and
+    // a second start would end "starting" while the first one still reads the account.
+    startOnce.current ??= start();
+    void startOnce.current.then((leaving) => {
       if (!leaving) {
         setStarting(false);
       }

@@ -7,7 +7,9 @@ import type {
   SkillRole,
   SkillStatus,
 } from "@llmon/shared";
+import { Fragment } from "react";
 import { usePreferences } from "../../lib/preferences";
+import { linkHandler, profilePath, projectPath } from "../../lib/router";
 
 const STATUS_TONE: Record<SkillStatus, string> = {
   learning: "active",
@@ -44,22 +46,71 @@ export function sourceLabel(
   briefs: readonly Pick<BriefSummary, "id" | "title">[],
   roles: readonly Pick<SkillRole, "id" | "name">[] = [],
 ): string {
-  const labels = [...skill.sources].reverse().map((source) => {
+  return sourceEntries(copy, skill, briefs, roles)
+    .map((entry) => entry.label)
+    .join(" · ");
+}
+
+type SourceEntry = { label: string; href: string | null };
+
+/** A skill's sources with where each leads, newest first and without repeated labels. */
+function sourceEntries(
+  copy: Copy,
+  skill: Pick<Skill, "sources">,
+  briefs: readonly Pick<BriefSummary, "id" | "title">[],
+  roles: readonly Pick<SkillRole, "id" | "name">[],
+): SourceEntry[] {
+  const text = copy.skillProfile.sources;
+  const entries = [...skill.sources].reverse().map((source): SourceEntry => {
     if (source.kind === "role") {
       const role = roles.find((entry) => entry.id === source.roleId);
-      return role
-        ? copy.skillProfile.sources.role(role.name)
-        : copy.skillProfile.sources.roleRemoved;
+      const href = source.roleId ? profilePath("roles", { role: source.roleId }) : null;
+      return { label: role ? text.role(role.name) : text.roleRemoved, href };
     }
     if (source.kind === "brief") {
       const brief = briefs.find((entry) => entry.id === source.briefId);
       return brief
-        ? copy.skillProfile.sources.brief(brief.title)
-        : copy.skillProfile.sources.briefRemoved;
+        ? { label: text.brief(brief.title), href: projectPath(brief.id) }
+        : { label: text.briefRemoved, href: null };
     }
-    return copy.skillProfile.sources[source.kind];
+    const href = source.kind === "cv" ? profilePath("experience") : null;
+    return { label: text[source.kind], href };
   });
-  return [...new Set(labels)].join(" · ") || copy.skillProfile.sources.manual;
+  const seen = new Set<string>();
+  const unique = entries.filter((entry) => !seen.has(entry.label) && seen.add(entry.label));
+  return unique.length > 0 ? unique : [{ label: text.manual, href: null }];
+}
+
+/**
+ * A skill's sources as links: a project opens its review, a role opens on the Roles page
+ * and a CV import opens the Experience page.
+ */
+export function SourceLinks({
+  skill,
+  briefs,
+  roles,
+}: {
+  skill: Pick<Skill, "sources">;
+  briefs: readonly Pick<BriefSummary, "id" | "title">[];
+  roles: readonly Pick<SkillRole, "id" | "name">[];
+}) {
+  const { copy } = usePreferences();
+  return (
+    <>
+      {sourceEntries(copy, skill, briefs, roles).map((entry, index) => (
+        <Fragment key={entry.label}>
+          {index > 0 && " · "}
+          {entry.href ? (
+            <a className="source-link" href={entry.href} onClick={linkHandler(entry.href)}>
+              {entry.label}
+            </a>
+          ) : (
+            entry.label
+          )}
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 export function period(copy: Copy, entry: Pick<Experience, "start" | "end" | "ongoing">): string {

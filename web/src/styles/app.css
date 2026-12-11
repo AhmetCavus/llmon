@@ -1908,3 +1908,53 @@ th .skill-pick input {
     grid-row: 2;
   }
 }
+
+/* Profile: the tabs of its four pages, and skill sources as links. */
+.profile-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: -0.6rem 0 1.2rem;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.profile-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: none;
+  padding: 0.6rem 0.75rem 0.65rem;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  border-radius: 8px 8px 0 0;
+  color: var(--sub);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.profile-tabs a:hover {
+  color: var(--ink);
+  background: var(--raised);
+}
+.profile-tabs a.is-current {
+  color: var(--secondary);
+  border-bottom-color: var(--secondary);
+}
+.profile-tab-count {
+  color: var(--sub);
+  font-size: 0.78rem;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+.profile-tabs .edu-tag {
+  font-size: 0.7rem;
+}
+.source-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--secondary) 45%, transparent);
+  text-underline-offset: 2px;
+}
+.source-link:hover {
+  color: var(--secondary);
+}

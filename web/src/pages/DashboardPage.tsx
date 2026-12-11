@@ -9,7 +9,7 @@ import { sourceLabel, StatusTag } from "../components/learn/parts";
 import { useLearning } from "../lib/learning";
 import { usePreferences } from "../lib/preferences";
 import { dayShort, durationText, STATE_TONE, stateOf, whenText } from "../lib/plan";
-import { linkHandler } from "../lib/router";
+import { linkHandler, profilePath } from "../lib/router";
 
 /**
  * The Dashboard: time planned this week, the next open session ("Up next") next to the next
@@ -26,7 +26,8 @@ export function DashboardPage() {
   const counts = skillStatusCounts(skills);
   const next = filterSkills(skills, "needs_review", locale)[0];
   const empty = loaded && skills.length === 0 && experience.length === 0 && briefs.length === 0;
-  const nextHref = next ? `/skills?${new URLSearchParams({ skill: next.id })}` : "/skills";
+  const skillsHref = profilePath("skills");
+  const nextHref = next ? profilePath("skills", { skill: next.id }) : skillsHref;
   const upNext = nextSession(sessions, today, now);
   const sessionHref = (id: string) => `/education?${new URLSearchParams({ session: id })}`;
   const goalTag = (skillId: string) => {
@@ -65,7 +66,7 @@ export function DashboardPage() {
               <span>{text.skillsToReview}</span>
               <strong>{counts.needs_review}</strong>
             </a>
-            <a className="stat" href="/skills" onClick={linkHandler("/skills")}>
+            <a className="stat" href={skillsHref} onClick={linkHandler(skillsHref)}>
               <span>{text.learning}</span>
               <strong>{counts.learning}</strong>
             </a>
@@ -143,7 +144,7 @@ export function DashboardPage() {
                 <div className="next dash-next">
                   <span className="tiny">{text.nextReview}</span>
                   <div className="part">
-                    <a className="btn" href="/skills" onClick={linkHandler("/skills")}>
+                    <a className="btn" href={skillsHref} onClick={linkHandler(skillsHref)}>
                       <Icon name="skills" size={15} /> {text.allSkills}
                     </a>
                   </div>

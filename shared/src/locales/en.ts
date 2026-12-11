@@ -127,7 +127,7 @@ export const en = {
   nav: {
     label: "Workspace",
     dashboard: "Dashboard",
-    skills: "Skills",
+    profile: "Profile",
     education: "Education Plan",
     progress: "Progress",
     account: "Account",
@@ -144,23 +144,34 @@ export const en = {
       emptyTitle: "Start with a project or your profile",
       emptyText:
         "Add a project brief or import your profile. llmon then suggests the skills to review and plan.",
-      emptyAction: "Add project brief",
+      emptyAction: "Add project",
     },
-    skills: {
-      title: "Skills",
-      lead: "Your experience, your learning goals and the evidence behind them.",
-      emptyTitle: "No skills yet",
+    profile: {
+      title: "Profile",
+      lead: "Your skills, the roles you hold or aim for, your projects and your experience.",
+      emptyTitle: "Start your profile",
       emptyText:
-        "Import your profile or add a project brief. Suggested skills appear here for you to confirm, learn or skip.",
-      emptyAction: "Import skills",
+        "Import your CV or add a project. Suggested skills appear here for you to confirm, learn or skip.",
+      emptyAction: "Import your CV",
+      tabsLabel: "Profile pages",
+      tabs: { skills: "Skills", roles: "Roles", projects: "Projects", experience: "Experience" },
+      toReview: (count: number) => `${count} to review`,
+      leads: {
+        skills: "Review your skills and choose what you want to learn next.",
+        roles: "The roles you hold or aim for, and how well your skills cover them.",
+        projects: "Project briefs, compared with your experience requirement by requirement.",
+        experience: "Where you worked and what you did: the evidence behind your skills.",
+      },
+      skillsEmpty: "No skills yet. Add one, import your CV or review a project.",
+      importCv: "Import CV",
     },
     education: {
       title: "Education Plan",
       lead: "Prioritised sessions that fit your weekly learning time.",
       emptyTitle: "No plan yet",
       emptyText:
-        "Choose a learning goal on the Skills page and set your weekly time. Your sessions will appear here.",
-      emptyAction: "Go to Skills",
+        "Choose a learning goal in your Profile and set your weekly time. Your sessions will appear here.",
+      emptyAction: "Go to your skills",
     },
     progress: {
       title: "Progress",
@@ -213,7 +224,7 @@ export const en = {
     readingPart: (part: number, parts: number) => `Reading part ${part} of ${parts}…`,
     found: (count: number) =>
       count === 1 ? "1 entry found so far" : `${count} entries found so far`,
-    extracting: "Splitting the brief into requirements…",
+    extracting: "Splitting the project into requirements…",
     judging: "Comparing the requirements with your experience…",
     planning: "Writing session suggestions…",
     roleGathering: "Collecting the role's requirements…",
@@ -236,7 +247,7 @@ export const en = {
     lead: "Review your experience and choose what you want to learn next.",
     importSkills: "Import skills",
     addSkill: "Add skill",
-    addBrief: "Add project brief",
+    addBrief: "Add project",
     filters: {
       all: "All skills",
       learning: "Learning",
@@ -450,9 +461,9 @@ export const en = {
   },
 
   briefs: {
-    add: "Add project brief",
-    addTitle: "Add a project brief",
-    editTitle: "Edit project brief",
+    add: "Add project",
+    addTitle: "Add a project",
+    editTitle: "Edit project",
     addLead:
       "Paste the project description. llmon splits it into requirements and compares them with your experience.",
     title: "Title",
@@ -461,20 +472,20 @@ export const en = {
     urlHint: "Kept as a reference. llmon does not open it.",
     description: "Description",
     descriptionPlaceholder: "Paste the requirements and the project description",
-    save: "Add brief",
-    saveChanges: "Save brief",
-    saved: "Brief saved.",
+    save: "Add project",
+    saveChanges: "Save project",
+    saved: "Project saved.",
     removeConfirm: (title: string) =>
-      `Delete the brief "${title}"? Your skills and their sources stay.`,
-    removed: "Brief deleted.",
-    listTitle: "Project briefs",
-    empty: "No project briefs yet.",
+      `Delete the project "${title}"? Your skills and their sources stay.`,
+    removed: "Project deleted.",
+    listTitle: "Projects",
+    empty: "No projects yet. Paste a project brief to compare it with your experience.",
     progress: (decided: number, total: number) => `${decided} of ${total} reviewed`,
     noRequirements: "No requirements yet",
     open: "Open review",
     tooShort: "Add a longer description.",
     invalidUrl: "Enter a web address starting with http or https.",
-    limit: "You have reached the limit of project briefs.",
+    limit: "You have reached the limit of projects.",
   },
 
   roles: {
@@ -564,21 +575,21 @@ export const en = {
   },
 
   review: {
-    back: "Back to Skills",
-    briefHeading: "Project brief",
+    back: "Back to Projects",
+    briefHeading: "Project description",
     openLink: "Open the project link",
-    editBrief: "Edit brief",
-    deleteBrief: "Delete brief",
+    editBrief: "Edit project",
+    deleteBrief: "Delete project",
     requirementsHeading: "Requirements",
     progress: (decided: number, total: number) => `${decided} of ${total} reviewed`,
-    analyse: "Analyse brief",
+    analyse: "Analyse project",
     reassess: "Reassess",
     outdated:
       "Your profile or the requirements changed after this comparison, so the results may be outdated.",
     notMatched: "These requirements have not been compared with your experience yet.",
     manualMode:
       "Automatic reading is not available. Add the requirements by hand and decide for each one.",
-    noRequirements: "No requirements yet. Analyse the brief or add them by hand.",
+    noRequirements: "No requirements yet. Analyse the project or add them by hand.",
     mandatory: "Required",
     optional: "Nice to have",
     categories: {
@@ -637,7 +648,7 @@ export const en = {
     removeRequirement: "Remove requirement",
     saveRequirements: "Save requirements",
     requirementsSaved: "Requirements saved.",
-    notFound: "This brief does not exist or was deleted.",
+    notFound: "This project does not exist or was deleted.",
   },
 
   dashboardCards: {
@@ -647,7 +658,7 @@ export const en = {
     nextReview: "Next suggestion",
     reviewAction: "Review",
     noReview: "Nothing waits for your review.",
-    briefsTitle: "Project briefs",
+    briefsTitle: "Projects",
     allSkills: "All skills",
     plannedThisWeek: "Planned this week",
     upNext: "Up next",
@@ -681,8 +692,8 @@ export const en = {
     resourceRemoved: "Resource removed.",
     noGoalsTitle: "No learning goals yet",
     noGoalsText:
-      "Set a skill to Learning on the Skills page, or choose “Learn it” in a brief review. Then build a plan for it here.",
-    noGoalsAction: "Go to Skills",
+      "Set a skill to Learning in your Profile, or choose “Learn it” in a project's review. Then build a plan for it here.",
+    noGoalsAction: "Go to your skills",
     noSessionsTitle: "No sessions this week",
     noSessionsText:
       "Build a plan for one of your learning goals. llmon places the sessions in free time this week.",
@@ -1098,7 +1109,10 @@ export const en = {
     },
     greetings: {
       dashboard: "Ask me what to study next, or tell me where to go.",
-      skills: "I add skills or set their learning status for you.",
+      profile: "I add skills or set their learning status for you.",
+      roles: "I tell you how well your skills cover your roles.",
+      projects: "I sum up your projects and what is left to review.",
+      experience: "I answer questions about your experience entries.",
       brief: "I explain how this brief compares with your experience.",
       education: "I open the plan builder for a goal or mark a session complete.",
       progress: "I sum up what you have done in the week or month shown.",
@@ -1106,7 +1120,10 @@ export const en = {
     },
     suggestions: {
       dashboard: ["What should I study next?", "How does llmon work?"],
-      skills: ["Which skills need my review?", "Make Kotlin a learning goal"],
+      profile: ["Which skills need my review?", "Make Kotlin a learning goal"],
+      roles: ["Which must-haves are still open?"],
+      projects: ["Which project should I review next?"],
+      experience: ["Which skills does my experience show?"],
       brief: ["What am I missing for this brief?"],
       education: ["What fits into my week?", "Build a plan"],
       progress: ["How much time have I logged?"],
@@ -1114,7 +1131,10 @@ export const en = {
     },
     targets: {
       dashboard: "the dashboard",
-      skills: "your skills",
+      profile: "your skills",
+      roles: "your roles",
+      projects: "your projects",
+      experience: "your experience",
       education: "the Education Plan",
       progress: "your progress",
       account: "your account",
@@ -1155,7 +1175,7 @@ export const en = {
       {
         title: "Navigate",
         list: [
-          { combo: "1 – 4", label: "Dashboard, Skills, Education Plan, Progress" },
+          { combo: "1 – 4", label: "Dashboard, Profile, Education Plan, Progress" },
           { combo: "D", label: "Light / dark" },
           { combo: "?", label: "Keyboard shortcuts" },
           { combo: "Esc", label: "Close dialog" },

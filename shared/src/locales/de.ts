@@ -129,7 +129,7 @@ export const de: Copy = {
   nav: {
     label: "Arbeitsbereich",
     dashboard: "Übersicht",
-    skills: "Fähigkeiten",
+    profile: "Profil",
     education: "Lernplan",
     progress: "Fortschritt",
     account: "Konto",
@@ -146,23 +146,43 @@ export const de: Copy = {
       emptyTitle: "Beginne mit einem Projekt oder deinem Profil",
       emptyText:
         "Füge eine Projektbeschreibung hinzu oder importiere dein Profil. llmon schlägt dann die Fähigkeiten vor, die du prüfen und planen kannst.",
-      emptyAction: "Projektbeschreibung hinzufügen",
+      emptyAction: "Projekt hinzufügen",
     },
-    skills: {
-      title: "Fähigkeiten",
-      lead: "Deine Erfahrung, deine Lernziele und die Nachweise dazu.",
-      emptyTitle: "Noch keine Fähigkeiten",
+    profile: {
+      title: "Profil",
+      lead: "Deine Fähigkeiten, die Rollen, die du hast oder anstrebst, deine Projekte und deine Erfahrung.",
+      emptyTitle: "Beginne dein Profil",
       emptyText:
-        "Importiere dein Profil oder füge eine Projektbeschreibung hinzu. Vorgeschlagene Fähigkeiten erscheinen hier, damit du sie bestätigst, lernst oder überspringst.",
-      emptyAction: "Fähigkeiten importieren",
+        "Importiere deinen Lebenslauf oder füge ein Projekt hinzu. Vorgeschlagene Fähigkeiten erscheinen hier, damit du sie bestätigst, lernst oder überspringst.",
+      emptyAction: "Lebenslauf importieren",
+      tabsLabel: "Profilseiten",
+      tabs: {
+        skills: "Fähigkeiten",
+        roles: "Rollen",
+        projects: "Projekte",
+        experience: "Erfahrung",
+      },
+      toReview: (count: number) => `${count} zu prüfen`,
+      leads: {
+        skills: "Prüfe deine Fähigkeiten und wähle, was du als Nächstes lernen willst.",
+        roles:
+          "Die Rollen, die du hast oder anstrebst, und wie gut deine Fähigkeiten sie abdecken.",
+        projects:
+          "Projektbeschreibungen, Anforderung für Anforderung mit deiner Erfahrung verglichen.",
+        experience:
+          "Wo du gearbeitet und was du getan hast: die Nachweise hinter deinen Fähigkeiten.",
+      },
+      skillsEmpty:
+        "Noch keine Fähigkeiten. Füge eine hinzu, importiere deinen Lebenslauf oder prüfe ein Projekt.",
+      importCv: "Lebenslauf importieren",
     },
     education: {
       title: "Lernplan",
       lead: "Priorisierte Lerneinheiten, die in deine wöchentliche Lernzeit passen.",
       emptyTitle: "Noch kein Plan",
       emptyText:
-        "Wähle auf der Seite Fähigkeiten ein Lernziel und lege deine Wochenzeit fest. Deine Lerneinheiten erscheinen dann hier.",
-      emptyAction: "Zu den Fähigkeiten",
+        "Wähle in deinem Profil ein Lernziel und lege deine Wochenzeit fest. Deine Lerneinheiten erscheinen dann hier.",
+      emptyAction: "Zu deinen Fähigkeiten",
     },
     progress: {
       title: "Fortschritt",
@@ -245,7 +265,7 @@ export const de: Copy = {
     lead: "Prüfe deine Erfahrung und wähle, was du als Nächstes lernen willst.",
     importSkills: "Fähigkeiten importieren",
     addSkill: "Fähigkeit hinzufügen",
-    addBrief: "Projektbeschreibung hinzufügen",
+    addBrief: "Projekt hinzufügen",
     filters: {
       all: "Alle Fähigkeiten",
       learning: "Im Lernen",
@@ -558,9 +578,9 @@ export const de: Copy = {
   },
 
   briefs: {
-    add: "Projektbeschreibung hinzufügen",
-    addTitle: "Projektbeschreibung hinzufügen",
-    editTitle: "Projektbeschreibung bearbeiten",
+    add: "Projekt hinzufügen",
+    addTitle: "Projekt hinzufügen",
+    editTitle: "Projekt bearbeiten",
     addLead:
       "Füge die Projektbeschreibung ein. llmon zerlegt sie in Anforderungen und vergleicht sie mit deiner Erfahrung.",
     title: "Titel",
@@ -571,22 +591,23 @@ export const de: Copy = {
     descriptionPlaceholder: "Füge die Anforderungen und die Projektbeschreibung ein",
     save: "Projekt hinzufügen",
     saveChanges: "Projekt speichern",
-    saved: "Projektbeschreibung gespeichert.",
+    saved: "Projekt gespeichert.",
     removeConfirm: (title: string) =>
-      `Die Projektbeschreibung „${title}“ löschen? Deine Fähigkeiten und ihre Quellen bleiben erhalten.`,
-    removed: "Projektbeschreibung gelöscht.",
-    listTitle: "Projektbeschreibungen",
-    empty: "Noch keine Projektbeschreibungen.",
+      `Das Projekt „${title}“ löschen? Deine Fähigkeiten und ihre Quellen bleiben erhalten.`,
+    removed: "Projekt gelöscht.",
+    listTitle: "Projekte",
+    empty:
+      "Noch keine Projekte. Füge eine Projektbeschreibung ein, um sie mit deiner Erfahrung zu vergleichen.",
     progress: (decided: number, total: number) => `${decided} von ${total} geprüft`,
     noRequirements: "Noch keine Anforderungen",
     open: "Prüfung öffnen",
     tooShort: "Füge eine längere Beschreibung hinzu.",
     invalidUrl: "Gib eine Webadresse an, die mit http oder https beginnt.",
-    limit: "Du hast die Höchstzahl an Projektbeschreibungen erreicht.",
+    limit: "Du hast die Höchstzahl an Projekten erreicht.",
   },
 
   review: {
-    back: "Zurück zu den Fähigkeiten",
+    back: "Zurück zu den Projekten",
     briefHeading: "Projektbeschreibung",
     openLink: "Projektlink öffnen",
     editBrief: "Bearbeiten",
@@ -601,7 +622,7 @@ export const de: Copy = {
     manualMode:
       "Das automatische Lesen ist nicht verfügbar. Füge die Anforderungen von Hand hinzu und entscheide für jede.",
     noRequirements:
-      "Noch keine Anforderungen. Analysiere die Projektbeschreibung oder füge sie von Hand hinzu.",
+      "Noch keine Anforderungen. Analysiere das Projekt oder füge sie von Hand hinzu.",
     mandatory: "Erforderlich",
     optional: "Wünschenswert",
     categories: {
@@ -661,7 +682,7 @@ export const de: Copy = {
     removeRequirement: "Anforderung entfernen",
     saveRequirements: "Anforderungen speichern",
     requirementsSaved: "Anforderungen gespeichert.",
-    notFound: "Diese Projektbeschreibung gibt es nicht oder sie wurde gelöscht.",
+    notFound: "Dieses Projekt gibt es nicht oder es wurde gelöscht.",
   },
 
   dashboardCards: {
@@ -671,7 +692,7 @@ export const de: Copy = {
     nextReview: "Nächster Vorschlag",
     reviewAction: "Prüfen",
     noReview: "Nichts wartet auf deine Prüfung.",
-    briefsTitle: "Projektbeschreibungen",
+    briefsTitle: "Projekte",
     allSkills: "Alle Fähigkeiten",
     plannedThisWeek: "Diese Woche geplant",
     upNext: "Als Nächstes",
@@ -705,8 +726,8 @@ export const de: Copy = {
     resourceRemoved: "Ressource entfernt.",
     noGoalsTitle: "Noch keine Lernziele",
     noGoalsText:
-      "Setze eine Fähigkeit auf der Seite Fähigkeiten auf „Lernen“ oder wähle „Lernen“ in der Prüfung einer Projektbeschreibung. Dann erstellst du hier einen Plan dafür.",
-    noGoalsAction: "Zu den Fähigkeiten",
+      "Setze eine Fähigkeit in deinem Profil auf „Lernen“ oder wähle „Lernen“ in der Prüfung eines Projekts. Dann erstellst du hier einen Plan dafür.",
+    noGoalsAction: "Zu deinen Fähigkeiten",
     noSessionsTitle: "Keine Einheiten in dieser Woche",
     noSessionsText:
       "Erstelle einen Plan für eines deiner Lernziele. llmon legt die Einheiten in freie Zeit dieser Woche.",
@@ -1130,7 +1151,10 @@ export const de: Copy = {
     },
     greetings: {
       dashboard: "Frag mich, was du als Nächstes lernen solltest, oder wohin es gehen soll.",
-      skills: "Ich füge Fähigkeiten hinzu oder setze ihren Lernstatus.",
+      profile: "Ich füge Fähigkeiten hinzu oder setze ihren Lernstatus.",
+      roles: "Ich sage dir, wie gut deine Fähigkeiten deine Rollen abdecken.",
+      projects: "Ich fasse deine Projekte zusammen und was noch zu prüfen ist.",
+      experience: "Ich beantworte Fragen zu deinen Erfahrungseinträgen.",
       brief: "Ich erkläre, wie diese Projektbeschreibung zu deiner Erfahrung passt.",
       education: "Ich öffne den Planer für ein Lernziel oder hake eine Einheit ab.",
       progress:
@@ -1139,7 +1163,10 @@ export const de: Copy = {
     },
     suggestions: {
       dashboard: ["Was sollte ich als Nächstes lernen?", "Wie funktioniert llmon?"],
-      skills: ["Welche Fähigkeiten muss ich prüfen?", "Mach Kotlin zum Lernziel"],
+      profile: ["Welche Fähigkeiten muss ich prüfen?", "Mach Kotlin zum Lernziel"],
+      roles: ["Welche Muss-Anforderungen sind noch offen?"],
+      projects: ["Welches Projekt sollte ich als Nächstes prüfen?"],
+      experience: ["Welche Fähigkeiten zeigt meine Erfahrung?"],
       brief: ["Was fehlt mir für diese Beschreibung?"],
       education: ["Was passt in meine Woche?", "Plan erstellen"],
       progress: ["Wie viel Lernzeit habe ich erfasst?"],
@@ -1147,7 +1174,10 @@ export const de: Copy = {
     },
     targets: {
       dashboard: "die Übersicht",
-      skills: "deine Fähigkeiten",
+      profile: "deine Fähigkeiten",
+      roles: "deine Rollen",
+      projects: "deine Projekte",
+      experience: "deine Erfahrung",
       education: "den Lernplan",
       progress: "deinen Fortschritt",
       account: "dein Konto",
@@ -1188,7 +1218,7 @@ export const de: Copy = {
       {
         title: "Navigieren",
         list: [
-          { combo: "1 – 4", label: "Übersicht, Fähigkeiten, Lernplan, Fortschritt" },
+          { combo: "1 – 4", label: "Übersicht, Profil, Lernplan, Fortschritt" },
           { combo: "D", label: "Hell / dunkel" },
           { combo: "?", label: "Tastenkürzel" },
           { combo: "Esc", label: "Dialog schließen" },
