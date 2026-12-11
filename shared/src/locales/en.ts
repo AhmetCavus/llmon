@@ -698,7 +698,7 @@ export const en = {
     noSessionsText:
       "Build a plan for one of your learning goals. llmon places the sessions in free time this week.",
     done: "Done",
-    view: "View",
+    edit: "Edit",
     priorities: { high: "High", normal: "Normal", low: "Low" },
     priorityTag: (priority: string) => `${priority} priority`,
     states: { complete: "Complete", today: "Today", scheduled: "Scheduled", past: "Not done" },
@@ -764,6 +764,16 @@ export const en = {
       reviseAction: "Revise plan",
       revising: "Revising the plan…",
       revisionUnavailable: "No model is available, so the plan cannot be revised.",
+      edit: "Edit",
+      remove: "Remove",
+      undo: "Undo",
+      removed: (title: string) => `“${title}” removed.`,
+      noneLeft: "No session is left. Undo a removal, or adjust the plan.",
+      reviseRestores: (count: number) =>
+        count === 1
+          ? "A revision brings back the session you removed. Revise anyway?"
+          : `A revision brings back the ${count} sessions you removed. Revise anyway?`,
+      editInvalid: "Finish or cancel the session you are editing first.",
     },
     session: {
       title: "Learning session",
@@ -797,6 +807,25 @@ export const en = {
       evidenceCleared: "Evidence cleared.",
       evidenceInvalidLink: "Enter a link that starts with https://.",
       evidenceTooLong: (max: number) => `Keep the note to ${max} characters.`,
+      editDetails: "Edit details",
+      addSteps: "Add steps",
+    },
+    wording: {
+      step: (index: number) => `Step ${index}`,
+      stepMinutes: (index: number) => `Minutes for step ${index}`,
+      addStep: "Add step",
+      removeStep: (index: number) => `Remove step ${index}`,
+      moveUp: (index: number) => `Move step ${index} up`,
+      moveDown: (index: number) => `Move step ${index} down`,
+      stepsHint: "No steps, or 3 to 5.",
+      stepTotal: (sum: number, total: number) => `The steps add up to ${sum} of ${total} min.`,
+      fitted: (minutes: string) => `They will be saved as ${minutes} min to fill the session.`,
+      done: "Done",
+      required: "Give the session a name.",
+      stepRequired: "Describe the step.",
+      tooLong: (max: number) => `Use at most ${max} characters.`,
+      stepCount: "A session has no steps or 3 to 5.",
+      tooShortForSteps: "The session is too short for these steps. Remove some or make it longer.",
     },
     errors: {
       session_overlap: (title: string) =>

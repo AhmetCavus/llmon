@@ -18,6 +18,7 @@ const GLYPHS = {
   send: '<path d="M5 12h13M13 6l6 6-6 6"/>',
   speaker: '<path d="M4 9v6h4l5 4V5L8 9H4Zm12.5-1a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/>',
   speakerOff: '<path d="M4 9v6h4l5 4V5L8 9H4Zm13 1 4 4m0-4-4 4"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4"/>',
   trash: '<path d="M5 7h14M10 7V5h4v2m-7 0 1 12h8l1-12"/>',
   chat: '<path d="M5 5h14v10H9l-4 4V5Z"/>',
   down: '<path d="m6 9 6 6 6-6"/>',

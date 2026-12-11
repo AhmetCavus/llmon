@@ -1,4 +1,5 @@
 import type { Session, Skill } from "@llmon/shared";
+import { Icon } from "../Icon";
 import { usePreferences } from "../../lib/preferences";
 import { GoalTag } from "../learn/GoalTag";
 import { dayShort, durationText } from "../../lib/plan";
@@ -59,11 +60,12 @@ export function SessionRows({
             ) : (
               <button
                 type="button"
-                className="chip edu-small"
+                className="icon-btn edu-row-action"
                 onClick={() => onOpen(session.id)}
-                aria-label={`${copy.plan.view}: ${session.title}`}
+                aria-label={`${copy.plan.edit}: ${session.title}`}
+                title={`${copy.plan.edit}: ${session.title}`}
               >
-                {copy.plan.view}
+                <Icon name="edit" size={16} />
               </button>
             )}
           </div>

@@ -11,6 +11,7 @@ import { useNotice } from "../../lib/notice";
 import { dayLabel } from "../../lib/plan";
 import { usePreferences } from "../../lib/preferences";
 import { confirmAction, Dialog } from "../Dialog";
+import { Icon } from "../Icon";
 import {
   checkEvidence,
   EvidenceFields,
@@ -19,13 +20,21 @@ import {
   type EvidenceProblems,
 } from "./EvidenceForm";
 import { SessionDetail } from "./SessionDetail";
+import {
+  checkWording,
+  sameWording,
+  SessionWordingFields,
+  type WordingProblems,
+  type WordingValue,
+} from "./SessionWordingFields";
 
 /**
  * One learning session, as the kit's session modal: day within this week, start time,
  * duration, priority and "Session complete". Without a session it adds one by hand for a
  * learning goal. A conflicting time is refused with the other session's name. A planned
  * session also shows its steps, result, done-when check and the kept resources it uses. A
- * completed session shows its evidence (note and link), the same as in Progress.
+ * completed session shows its evidence (note and link), the same as in Progress. A session of
+ * the current week can also be reworded ("Edit details"), planned or added by hand.
  */
 export function SessionDialog({
   session,
@@ -55,6 +64,18 @@ export function SessionDialog({
   const savedEvidence = session ? evidenceOf(session) : { note: "", link: "" };
   const [evidence, setEvidence] = useState(savedEvidence);
   const [problems, setProblems] = useState<EvidenceProblems>({});
+  const savedWording: WordingValue | null = session
+    ? {
+        title: session.title,
+        outcome: session.outcome,
+        steps: session.steps,
+        deliverable: session.deliverable,
+        doneWhen: session.doneWhen,
+      }
+    : null;
+  const [wording, setWording] = useState<WordingValue | null>(null);
+  const [wordingProblems, setWordingProblems] = useState<WordingProblems>({});
+  const canReword = Boolean(session && week.includes(session.date));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
@@ -72,6 +93,17 @@ export function SessionDialog({
       return;
     }
     setProblems({});
+    // The wording is checked too, and sent only when the learner changed it.
+    const checkedWording = wording ? checkWording(copy, wording, Number(form.minutes)) : null;
+    if (checkedWording && "problems" in checkedWording) {
+      setWordingProblems(checkedWording.problems);
+      return;
+    }
+    setWordingProblems({});
+    const changedWording =
+      checkedWording && savedWording && !sameWording(checkedWording.wording, savedWording)
+        ? { wording: checkedWording.wording }
+        : {};
     setBusy(true);
     setError("");
     const time = {
@@ -83,7 +115,7 @@ export function SessionDialog({
     };
     try {
       if (session) {
-        await auth.api.updateSession(session.id, { ...time, done: form.done });
+        await auth.api.updateSession(session.id, { ...time, done: form.done, ...changedWording });
         if (checked && "evidence" in checked) {
           await auth.api.sessionEvidence(session.id, checked.evidence);
         }
@@ -123,7 +155,21 @@ export function SessionDialog({
   return (
     <Dialog title={session ? text.title : text.addTitle} onClose={onClose}>
       <form className="form" onSubmit={save}>
-        {session ? (
+        {session && wording ? (
+          <div>
+            <span className="tiny">{goal?.name}</span>
+            <SessionWordingFields
+              id={`session-wording-${session.id}`}
+              value={wording}
+              minutes={Number(form.minutes)}
+              problems={wordingProblems}
+              onChange={(value) => {
+                setWording(value);
+                setWordingProblems({});
+              }}
+            />
+          </div>
+        ) : session ? (
           <div>
             <span className="tiny">{goal?.name}</span>
             <h3>{session.title}</h3>
@@ -134,6 +180,16 @@ export function SessionDialog({
               doneWhen={session.doneWhen}
               resources={resources.filter((entry) => session.resourceIds.includes(entry.id))}
             />
+            {canReword && savedWording && (
+              <button
+                type="button"
+                className="btn edu-small"
+                onClick={() => setWording(savedWording)}
+              >
+                <Icon name="edit" size={16} />
+                {session.steps.length > 0 ? text.editDetails : text.addSteps}
+              </button>
+            )}
           </div>
         ) : (
           <>

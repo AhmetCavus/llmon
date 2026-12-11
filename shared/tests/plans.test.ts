@@ -26,6 +26,7 @@ import {
   sessionEvidenceSchema,
   sessionState,
   sessionUpdateSchema,
+  sessionWordingSchema,
   splitBudget,
   templateWeekGoal,
   templateWording,
@@ -676,5 +677,55 @@ test("session evidence takes a note and an https link, or nothing", () => {
   );
   assert.ok(
     sessionEvidenceSchema.safeParse({ note: "x".repeat(PLAN_LIMITS.evidenceNote) }).success,
+  );
+});
+
+test("a hand-edited session keeps the plan's limits but not the model's checks", () => {
+  const steps = (count: number, text = "Do a part of it") =>
+    Array.from({ length: count }, () => ({ text, minutes: 20 }));
+  const wording = {
+    title: "Practise",
+    outcome: "",
+    steps: steps(3),
+    deliverable: "",
+    doneWhen: "",
+  };
+  const codes = (value: unknown) =>
+    sessionWordingSchema.safeParse(value).error?.issues.map((issue) => issue.message) ?? [];
+  assert.deepEqual(codes(wording), [], "a short, vague title is the learner's choice");
+  assert.deepEqual(codes({ ...wording, steps: [] }), [], "no steps is allowed");
+  assert.deepEqual(codes({ ...wording, title: "  " }), ["required"]);
+  assert.deepEqual(codes({ ...wording, steps: steps(1) }), ["too_few"]);
+  assert.deepEqual(codes({ ...wording, steps: steps(2) }), ["too_few"]);
+  assert.deepEqual(codes({ ...wording, steps: steps(6) }), ["too_many"]);
+  assert.deepEqual(codes({ ...wording, steps: steps(3, "x".repeat(PLAN_LIMITS.stepText + 1)) }), [
+    "too_long",
+    "too_long",
+    "too_long",
+  ]);
+  assert.deepEqual(codes({ ...wording, doneWhen: "x".repeat(PLAN_LIMITS.doneWhen + 1) }), [
+    "too_long",
+  ]);
+
+  const update = {
+    today: "2026-11-27",
+    date: "2026-11-27",
+    start: "20:00",
+    minutes: 60,
+    priority: "low",
+    done: false,
+  };
+  const withoutWording = sessionUpdateSchema.parse(update);
+  assert.equal(withoutWording.wording, undefined, "an update without wording keeps the wording");
+  assert.ok(sessionUpdateSchema.safeParse({ ...update, wording }).success);
+  assert.ok(
+    !sessionUpdateSchema.safeParse({ ...update, wording: { ...wording, steps: steps(2) } }).success,
+  );
+
+  const edited = [30, 30, 30].map((minutes) => ({ text: "Step", minutes }));
+  assert.deepEqual(
+    fitSteps(edited, 60).map((step) => step.minutes),
+    [20, 20, 20],
+    "hand-edited minutes keep their proportions",
   );
 });

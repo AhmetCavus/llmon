@@ -390,7 +390,15 @@ export const sessionCreateSchema = z
   .refine((value) => endsInDay(value.start, value.minutes), pastMidnight);
 export type SessionCreate = z.input<typeof sessionCreateSchema>;
 
-/** What the session dialog changes. */
+/**
+ * The wording of a session as the learner edits it, in the plan preview or the session
+ * dialog: the plan's limits, but none of the model's quality checks. Steps are none or 3–5;
+ * their minutes are fitted to the session's duration when saved (`fitSteps`).
+ */
+export const sessionWordingSchema = z.object({ title, outcome, ...sessionDetail });
+export type SessionWording = z.output<typeof sessionWordingSchema>;
+
+/** What the session dialog changes. Without `wording`, the session keeps its wording. */
 export const sessionUpdateSchema = z
   .object({
     ...localDay,
@@ -399,6 +407,7 @@ export const sessionUpdateSchema = z
     minutes,
     priority: z.enum(SESSION_PRIORITIES),
     done: z.boolean(),
+    wording: sessionWordingSchema.optional(),
   })
   .refine((value) => endsInDay(value.start, value.minutes), pastMidnight);
 export type SessionUpdate = z.input<typeof sessionUpdateSchema>;

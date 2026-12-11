@@ -732,7 +732,7 @@ export const de: Copy = {
     noSessionsText:
       "Erstelle einen Plan für eines deiner Lernziele. llmon legt die Einheiten in freie Zeit dieser Woche.",
     done: "Erledigt",
-    view: "Ansehen",
+    edit: "Bearbeiten",
     priorities: { high: "Hoch", normal: "Normal", low: "Niedrig" },
     priorityTag: (priority: string) => `Priorität ${priority.toLowerCase()}`,
     states: { complete: "Erledigt", today: "Heute", scheduled: "Geplant", past: "Nicht erledigt" },
@@ -802,6 +802,17 @@ export const de: Copy = {
       reviseAction: "Plan überarbeiten",
       revising: "Plan wird überarbeitet…",
       revisionUnavailable: "Kein Modell verfügbar, daher kann der Plan nicht überarbeitet werden.",
+      edit: "Bearbeiten",
+      remove: "Entfernen",
+      undo: "Rückgängig",
+      removed: (title: string) => `„${title}“ entfernt.`,
+      noneLeft:
+        "Es ist keine Lerneinheit übrig. Mach ein Entfernen rückgängig oder passe den Plan an.",
+      reviseRestores: (count: number) =>
+        count === 1
+          ? "Eine Überarbeitung bringt die entfernte Lerneinheit zurück. Trotzdem überarbeiten?"
+          : `Eine Überarbeitung bringt die ${count} entfernten Lerneinheiten zurück. Trotzdem überarbeiten?`,
+      editInvalid: "Schließe zuerst die Lerneinheit ab, die du bearbeitest, oder brich ab.",
     },
     session: {
       title: "Lerneinheit",
@@ -835,6 +846,27 @@ export const de: Copy = {
       evidenceCleared: "Nachweis entfernt.",
       evidenceInvalidLink: "Gib einen Link ein, der mit https:// beginnt.",
       evidenceTooLong: (max: number) => `Die Notiz darf höchstens ${max} Zeichen lang sein.`,
+      editDetails: "Details bearbeiten",
+      addSteps: "Schritte hinzufügen",
+    },
+    wording: {
+      step: (index: number) => `Schritt ${index}`,
+      stepMinutes: (index: number) => `Minuten für Schritt ${index}`,
+      addStep: "Schritt hinzufügen",
+      removeStep: (index: number) => `Schritt ${index} entfernen`,
+      moveUp: (index: number) => `Schritt ${index} nach oben`,
+      moveDown: (index: number) => `Schritt ${index} nach unten`,
+      stepsHint: "Keine Schritte oder 3 bis 5.",
+      stepTotal: (sum: number, total: number) => `Die Schritte ergeben ${sum} von ${total} Min.`,
+      fitted: (minutes: string) =>
+        `Sie werden als ${minutes} Min. gespeichert, damit sie die Lerneinheit füllen.`,
+      done: "Fertig",
+      required: "Gib der Lerneinheit einen Namen.",
+      stepRequired: "Beschreibe den Schritt.",
+      tooLong: (max: number) => `Höchstens ${max} Zeichen.`,
+      stepCount: "Eine Lerneinheit hat keine Schritte oder 3 bis 5.",
+      tooShortForSteps:
+        "Die Lerneinheit ist zu kurz für diese Schritte. Entferne einige oder verlängere sie.",
     },
     errors: {
       session_overlap: (title: string) =>
