@@ -20,6 +20,7 @@ const GLYPHS = {
   trash: '<path d="M5 7h14M10 7V5h4v2m-7 0 1 12h8l1-12"/>',
   chat: '<path d="M5 5h14v10H9l-4 4V5Z"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
+  up: '<path d="m6 15 6-6 6 6"/>',
   plus: '<path d="M12 4v16M4 12h16"/>',
   close: '<path d="m6 6 12 12m0-12L6 18"/>',
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',

@@ -1,5 +1,6 @@
 import {
   fallbackSkillColor,
+  milestoneSchema,
   SKILL_COLORS,
   skillKey,
   skillSchema,
@@ -12,8 +13,15 @@ import { ownedRecord } from "../platform/owned.js";
 type Stored = SkillRecord & { _id: unknown };
 export type SkillFields = Omit<
   SkillRecord,
-  "ownerId" | "key" | "createdAt" | "updatedAt" | "strategy" | "color"
-> & { strategy?: SkillRecord["strategy"]; color?: string };
+  "ownerId" | "key" | "createdAt" | "updatedAt" | "strategy" | "color" | "milestones"
+> & { strategy?: SkillRecord["strategy"]; color?: string; milestones?: SkillRecord["milestones"] };
+
+/** Stored milestones that no longer match the contract are dropped, not reported as errors. */
+const milestonesOf = (value: unknown): Skill["milestones"] =>
+  (Array.isArray(value) ? value : []).flatMap((entry) => {
+    const parsed = milestoneSchema.safeParse(entry);
+    return parsed.success ? [parsed.data] : [];
+  });
 
 function toSkill(record: Stored): Skill {
   return skillSchema.parse({
@@ -31,6 +39,7 @@ function toSkill(record: Stored): Skill {
     color: (SKILL_COLORS as readonly string[]).includes(record.color)
       ? record.color
       : fallbackSkillColor(String(record._id)),
+    milestones: milestonesOf(record.milestones),
     sources: Array.isArray(record.sources) ? record.sources : [],
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
@@ -126,6 +135,27 @@ export async function removeMany(ownerId: string, ids: readonly string[]): Promi
   await SkillModel.model.deleteMany({ ownerId, _id: { $in: ids } });
 }
 
+/**
+ * After a role requirement was edited so that its id changed, the skills added for it name
+ * the new id as their source.
+ */
+export async function renameRoleSource(
+  ownerId: string,
+  roleId: string,
+  from: string,
+  to: string,
+): Promise<void> {
+  await SkillModel.model.updateMany(
+    { ownerId, sources: { $elemMatch: { kind: "role", roleId, requirementId: from } } },
+    { $set: { "sources.$[source].requirementId": to } },
+    {
+      arrayFilters: [
+        { "source.kind": "role", "source.roleId": roleId, "source.requirementId": from },
+      ],
+    },
+  );
+}
+
 /** Removes a deleted experience entry from the evidence of every skill that cited it. */
 export async function removeExperience(ownerId: string, experienceId: string): Promise<void> {
   await SkillModel.model.updateMany(
@@ -141,7 +171,10 @@ export function mergeEvidence(
   sources: readonly SkillSource[],
 ): Pick<Skill, "experienceIds" | "sources"> {
   const sameSource = (a: SkillSource, b: SkillSource) =>
-    a.kind === b.kind && a.briefId === b.briefId && a.requirementId === b.requirementId;
+    a.kind === b.kind &&
+    a.briefId === b.briefId &&
+    a.roleId === b.roleId &&
+    a.requirementId === b.requirementId;
   return {
     experienceIds: [...new Set([...skill.experienceIds, ...experienceIds])].slice(0, 40),
     sources: [

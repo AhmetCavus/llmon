@@ -7,6 +7,7 @@ import {
   type StructuredRequest,
 } from "../src/platform/inference/provider.ts";
 import { generatePlan } from "../src/plans/plan.generate.ts";
+import { planMessages } from "../src/plans/plan.prompt.ts";
 
 /** A provider that answers from a queue and records every request. */
 function fakeProvider(answers: string[]) {
@@ -160,4 +161,28 @@ test("a revision from feedback keeps the durations, passes the gate and falls ba
     [90, 60],
   );
   assert.equal(result.plan.weekGoal, "Ship the Android camera");
+});
+
+test("open milestones reach the plan request in their order", () => {
+  const user = (context?: object) =>
+    planMessages({ ...input, context: context as never })[1]!.content;
+  const withMilestones = user({
+    experience: [],
+    established: [],
+    completed: [],
+    milestones: ["Deploy a service with a Helm chart", "Write a readiness probe"],
+  });
+  assert.match(
+    withMilestones,
+    /<open_milestones>\n- Deploy a service with a Helm chart\n- Write a readiness probe\n<\/open_milestones>/,
+  );
+  const system = (context?: object) =>
+    planMessages({ ...input, context: context as never })[0]!.content;
+  assert.match(
+    system({ experience: [], established: [], completed: [], milestones: ["Write a probe"] }),
+    /open milestones for this goal/,
+  );
+  // Without milestones, the request is the one from before milestones existed.
+  assert.doesNotMatch(user(), /open_milestones/);
+  assert.doesNotMatch(system(), /milestones/);
 });

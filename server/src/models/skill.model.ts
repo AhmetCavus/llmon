@@ -24,7 +24,9 @@ export type SkillRecord = {
   } | null;
   /** One of SKILL_COLORS; empty for skills stored before colours existed. */
   color: string;
-  sources: { kind: string; briefId?: string; requirementId?: string }[];
+  /** Steps toward the target the learner can tick; empty for skills stored before them. */
+  milestones: { id: string; text: string; done: boolean; doneAt: string | null }[];
+  sources: { kind: string; briefId?: string; requirementId?: string; roleId?: string }[];
   createdAt: Date;
   updatedAt: Date;
 };
@@ -42,6 +44,7 @@ export default createCollection<SkillRecord>("LlmonSkill").withSchema({
   experienceIds: { ...Provider.Mixed, default: [] },
   strategy: { ...Provider.Mixed, default: null },
   color: { ...Provider.String, default: "" },
+  milestones: { ...Provider.Mixed, default: [] },
   sources: { ...Provider.Mixed, default: [] },
   createdAt: { ...Provider.Date, required: true },
   updatedAt: { ...Provider.Date, required: true },

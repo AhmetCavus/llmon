@@ -54,8 +54,10 @@ const { resourceRoutes } = await import("./resources/resources.routes.js");
 const { planRoutes } = await import("./plans/plans.routes.js");
 const { assistantRoutes } = await import("./assistant/assistant.routes.js");
 const { progressRoutes } = await import("./progress/progress.routes.js");
+const { roleRoutes } = await import("./roles/roles.routes.js");
 const skillIndexes = (await import("./skills/skills.repository.js")).ensureIndexes;
 const sessionIndexes = (await import("./sessions/sessions.repository.js")).ensureIndexes;
+const roleIndexes = (await import("./roles/roles.repository.js")).ensureIndexes;
 
 const app = new Yappio({
   // Sign-in, accounts and second factors live in yappio-auth; the API checks its tokens.
@@ -84,17 +86,19 @@ app.use((server) => {
       .filter(Boolean),
   );
   const api = express.Router();
-  // The session is checked before any body is read. A CV import and a brief carry long text,
-  // so their bodies may be larger than the default.
+  // The session is checked before any body is read. A CV import, a brief and the texts of a
+  // role draft carry long text, so their bodies may be larger than the default.
   api.use(requireAccount());
   api.use("/experience/import", express.json({ limit: "512kb" }));
   api.use("/briefs", express.json({ limit: "128kb" }));
+  api.use("/roles/drafts", express.json({ limit: "512kb" }));
   api.use(express.json({ limit: "64kb" }));
   api.use("/account", accountRoutes);
   api.use("/model", modelRoutes);
   api.use("/experience", experienceRoutes);
   api.use("/skills", skillRoutes);
   api.use("/briefs", briefRoutes);
+  api.use("/roles", roleRoutes);
   api.use("/sessions", sessionRoutes);
   api.use("/resources", resourceRoutes);
   api.use("/plans", planRoutes);
@@ -110,4 +114,5 @@ app.use((server) => {
 await app.start();
 await skillIndexes();
 await sessionIndexes();
+await roleIndexes();
 console.log("llmon is running with Yappio.");

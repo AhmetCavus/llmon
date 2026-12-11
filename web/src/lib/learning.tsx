@@ -19,14 +19,15 @@ import {
   type Resource,
   type Session as PlanSession,
   type Skill,
+  type SkillRole,
 } from "@llmon/shared";
 import { usePreferences } from "./preferences";
 import type { Session } from "./session";
 
-type Part = "skills" | "experience" | "briefs" | "model" | "sessions" | "resources";
+type Part = "skills" | "experience" | "briefs" | "roles" | "model" | "sessions" | "resources";
 
 /**
- * The learner's experience, skills, briefs, this week's sessions and kept resources, loaded
+ * The learner's experience, skills, roles, briefs, this week's sessions and kept resources, loaded
  * once for the workspace and refreshed after every change, so the Dashboard, the Skills page,
  * the Education Plan and the brief review agree.
  */
@@ -36,6 +37,8 @@ type Learning = {
   skills: Skill[];
   experience: Experience[];
   briefs: BriefSummary[];
+  /** The roles the learner holds or aims for; coverage is worked out from `skills`. */
+  roles: SkillRole[];
   model: ModelStatus | null;
   /** This week's sessions, in time order. */
   sessions: PlanSession[];
@@ -59,6 +62,8 @@ export function failureText(copy: Copy, error: unknown): string {
     too_many_attempts: copy.model.errors.too_many_attempts,
     experience_limit: copy.experience.limit,
     brief_limit: copy.briefs.limit,
+    role_limit: copy.roles.limit,
+    brief_not_analysed: copy.roles.dialog.briefNotAnalysed,
     model_unavailable: copy.model.errors.model_unavailable,
     too_large: copy.common.tooLarge,
     week_full: copy.plan.errors.week_full,
@@ -83,6 +88,7 @@ export function LearningProvider({ session, children }: { session: Session; chil
   const [skills, setSkills] = useState<Skill[]>([]);
   const [experience, setExperience] = useState<Experience[]>([]);
   const [briefs, setBriefs] = useState<BriefSummary[]>([]);
+  const [roles, setRoles] = useState<SkillRole[]>([]);
   const [model, setModel] = useState<ModelStatus | null>(null);
   const [sessions, setSessions] = useState<PlanSession[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
@@ -117,6 +123,7 @@ export function LearningProvider({ session, children }: { session: Session; chil
           want("skills") && api.skills().then(setSkills),
           want("experience") && api.experience().then(setExperience),
           want("briefs") && api.briefs().then(setBriefs),
+          want("roles") && api.roles().then(setRoles),
           want("model") &&
             api
               .modelStatus()
@@ -148,6 +155,7 @@ export function LearningProvider({ session, children }: { session: Session; chil
       skills,
       experience,
       briefs,
+      roles,
       model,
       sessions,
       resources,
@@ -163,6 +171,7 @@ export function LearningProvider({ session, children }: { session: Session; chil
       skills,
       experience,
       briefs,
+      roles,
       model,
       sessions,
       resources,

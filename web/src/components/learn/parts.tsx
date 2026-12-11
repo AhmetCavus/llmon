@@ -1,4 +1,12 @@
-import type { BriefSummary, Copy, Experience, MatchState, Skill, SkillStatus } from "@llmon/shared";
+import type {
+  BriefSummary,
+  Copy,
+  Experience,
+  MatchState,
+  Skill,
+  SkillRole,
+  SkillStatus,
+} from "@llmon/shared";
 import { usePreferences } from "../../lib/preferences";
 
 const STATUS_TONE: Record<SkillStatus, string> = {
@@ -34,8 +42,15 @@ export function sourceLabel(
   copy: Copy,
   skill: Pick<Skill, "sources">,
   briefs: readonly Pick<BriefSummary, "id" | "title">[],
+  roles: readonly Pick<SkillRole, "id" | "name">[] = [],
 ): string {
   const labels = [...skill.sources].reverse().map((source) => {
+    if (source.kind === "role") {
+      const role = roles.find((entry) => entry.id === source.roleId);
+      return role
+        ? copy.skillProfile.sources.role(role.name)
+        : copy.skillProfile.sources.roleRemoved;
+    }
     if (source.kind === "brief") {
       const brief = briefs.find((entry) => entry.id === source.briefId);
       return brief

@@ -62,6 +62,7 @@ export function SkillSelectionBar({
       "briefs",
       "sessions",
       "resources",
+      "roles",
     ]);
   };
 

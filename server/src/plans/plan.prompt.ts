@@ -121,6 +121,8 @@ export type PlanPromptInput = {
     experience: readonly string[];
     established: readonly string[];
     completed: readonly { title: string; outcome: string; deliverable: string }[];
+    /** The goal's milestones the learner has not ticked yet, in their order. */
+    milestones?: readonly string[];
   };
   /** The learner's answers in the plan builder. */
   answers?: { aim: string; style: LearningStyle; setup: string };
@@ -179,7 +181,15 @@ function strategyText(strategy: PlanPromptInput["strategy"]): string {
 const listOr = (lines: readonly string[], empty: string) =>
   lines.length > 0 ? lines.map((line) => `- ${line}`).join("\n") : empty;
 
+/**
+ * Added only for a goal with open milestones, so plans for goals without them get the same
+ * request as before milestones existed (planEval showed the extra text costing revisions).
+ */
+export const MILESTONE_RULE =
+  "The learner listed open milestones for this goal in <open_milestones>: work towards the first of them, in their order.";
+
 export function planMessages(input: PlanPromptInput): InferenceMessage[] {
+  const milestones = input.context?.milestones ?? [];
   const goal = [
     `Skill: ${input.goal.name}`,
     `Current level: ${input.goal.level}`,
@@ -204,7 +214,7 @@ export function planMessages(input: PlanPromptInput): InferenceMessage[] {
   return [
     {
       role: "system",
-      content: `${PLAN_INSTRUCTIONS}\n\nWrite titles, steps, deliverables, checks, outcomes and reasons in ${LANGUAGES[input.locale]}.`,
+      content: `${PLAN_INSTRUCTIONS}${milestones.length > 0 ? `\n\n${MILESTONE_RULE}` : ""}\n\nWrite titles, steps, deliverables, checks, outcomes and reasons in ${LANGUAGES[input.locale]}.`,
     },
     {
       role: "user",
@@ -225,6 +235,7 @@ export function planMessages(input: PlanPromptInput): InferenceMessage[] {
             "(none yet; this is the first plan for this goal)",
           ),
         ),
+        ...(milestones.length > 0 ? [fenced("open_milestones", listOr(milestones, ""))] : []),
         fenced(
           "learner",
           [

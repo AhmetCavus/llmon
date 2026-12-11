@@ -7,6 +7,7 @@ export * from "./model.js";
 export * from "./skills.js";
 export * from "./experience.js";
 export * from "./briefs.js";
+export * from "./roles.js";
 export * from "./matching.js";
 export * from "./cvImport.js";
 export * from "./plans.js";
