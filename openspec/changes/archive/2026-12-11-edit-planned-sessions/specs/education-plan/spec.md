@@ -40,26 +40,9 @@ The limits are: a title of 1 to 120 characters, an outcome of at most 300, steps
 - **WHEN** the learner enters a step longer than 140 characters
 - **THEN** the field says the text is too long and the session cannot be saved until it is fixed
 
-## MODIFIED Requirements
+### Requirement: Rewording a session
 
-### Requirement: Session dialog
-
-The learner SHALL be able to open a session to change its day within the current week, start time, duration (5 to 480 minutes) and priority, mark it complete or open again, or delete it. For a session in the current week, the learner SHALL also be able to change its title, outcome, steps (add, remove, reorder, change their text and minutes), deliverable and done-when check, whether the session was planned or added by hand, within the limits of a planned session. The learner SHALL also be able to add a session for a Learning skill by hand. A changed session SHALL keep the no-overlap rule and explain a conflict. A changed session SHALL keep its source (planned by the model, from the template or added by hand). For a completed session, the dialog SHALL also show its evidence note and link and let the learner change them. The week's list SHALL offer each session's dialog through an icon button named "Edit" that never overlaps the session's day and time, in any language or width.
-
-#### Scenario: Complete a session
-
-- **WHEN** the learner marks a session complete and saves
-- **THEN** it shows as Done on the plan and no longer counts as remaining
-
-#### Scenario: Overlapping change
-
-- **WHEN** the learner moves a session onto a time taken by another session
-- **THEN** llmon refuses the change and names the conflicting session
-
-#### Scenario: Evidence in the dialog
-
-- **WHEN** the learner opens a completed session that has the evidence note "Demo runs on Android"
-- **THEN** the dialog shows the note and can change it, and the same evidence shows in Progress
+For a session in the current week, the session dialog SHALL let the learner change its title, outcome, steps (add, remove, reorder, change their text and minutes), deliverable and done-when check, whether the session was planned or added by hand, within the limits of a planned session. A reworded session SHALL keep its source (planned by the model, from the template or added by hand).
 
 #### Scenario: Reword a planned session
 
@@ -71,19 +54,25 @@ The learner SHALL be able to open a session to change its day within the current
 - **WHEN** the learner adds three steps to a session they added by hand and saves
 - **THEN** the dialog shows those steps the next time it opens
 
-#### Scenario: The edit button keeps clear of the time
-
-- **WHEN** the learner views the week in German at phone width
-- **THEN** each open session shows its day, start and duration in full, next to an icon button named "Bearbeiten"
-
 #### Scenario: Too few steps
 
 - **WHEN** the learner leaves a session with one or two steps
 - **THEN** llmon refuses the change and says that a session has no steps or 3 to 5
 
+### Requirement: Opening a session from the week
+
+The week's list SHALL open each session's dialog through an icon button named "Edit" that never overlaps the session's day and time, in any language or width.
+
+#### Scenario: The edit button keeps clear of the time
+
+- **WHEN** the learner views the week in German at phone width
+- **THEN** each open session shows its day, start and duration in full, next to an icon button named "Bearbeiten"
+
+## MODIFIED Requirements
+
 ### Requirement: Actionable planned sessions
 
-Every session a plan proposes SHALL have 3 to 5 concrete steps, each with minutes that add up to the session's duration, a deliverable stating what the learner has at the end, and a "done when" check the learner can verify themselves. Sessions added to the week SHALL keep these unless the learner changes them. Sessions added by hand MAY have none. Whenever steps are saved, after a hand edit or a change of duration, their minutes SHALL add up to the session's duration: llmon SHALL rescale them in proportion, in multiples of 5 minutes and at least 5 minutes each.
+Every session a plan proposes SHALL have 3 to 5 concrete steps, a deliverable stating what the learner has at the end, and a "done when" check the learner can verify themselves. Sessions added to the week SHALL keep these unless the learner changes them; sessions added by hand MAY have none. Whenever steps are saved, their minutes SHALL add up to the session's duration: llmon SHALL rescale them in proportion, in multiples of 5 minutes and at least 5 minutes each.
 
 #### Scenario: Steps fill the session
 
@@ -107,7 +96,7 @@ Every session a plan proposes SHALL have 3 to 5 concrete steps, each with minute
 
 ### Requirement: Revising a preview with feedback
 
-The learner SHALL be able to ask for a revised preview by saying, in up to 500 characters, what does not fit. The model SHALL receive the current preview's wording as shown, including the learner's hand edits, the feedback and the same learner context as for a new plan. The revised preview SHALL keep the budget, the session count, the durations and the placement rules, and SHALL pass the same quality checks. When the learner has removed sessions from the preview, llmon SHALL say before revising that the revision brings them back, and SHALL revise only after the learner agrees.
+The learner SHALL be able to ask for a revised preview by saying, in up to 500 characters, what does not fit. The model SHALL receive the preview's wording as shown, hand edits included, the feedback and the same learner context as for a new plan. The revision SHALL keep the budget, session count, durations and placement rules, and SHALL pass the same quality checks. If the learner removed sessions, llmon SHALL first say the revision brings them back and revise only once the learner agrees.
 
 #### Scenario: Feedback applied
 
