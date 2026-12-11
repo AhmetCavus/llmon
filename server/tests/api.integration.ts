@@ -2223,6 +2223,30 @@ test("roles: saved from the review, linked or new skills, relation and renames",
     [kubernetes.id, terraform.id],
   );
 
+  // Two accepted raises for one skill give it the higher target, in either order.
+  for (const [name, targets] of [
+    ["Go", ["practising", "advanced"]],
+    ["Rust", ["advanced", "practising"]],
+  ] as const) {
+    const skill = (
+      await call("POST", api("/skills"), token, { name, level: "new", target: "exploring" })
+    ).json.data;
+    const saved = await call("POST", api("/roles"), token, {
+      name: `${name} developer`,
+      requirements: targets.map((target, index) => ({
+        skill: index === 0 ? name : `${name} services`,
+        choice: "link",
+        skillId: skill.id,
+        target,
+        raiseTarget: true,
+      })),
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.json));
+    assert.deepEqual(saved.json.data.raisedSkillIds, [skill.id]);
+    const after = (await call("GET", api("/skills"), token)).json.data as any[];
+    assert.equal(after.find((entry) => entry.id === skill.id).target, "advanced", name);
+  }
+
   // Switch the relation and rename a requirement: one requirement remains, with its link,
   // and the skill added for it follows the new id.
   const [k8s, tf, pg] = role.requirements;

@@ -8,6 +8,7 @@ import {
   SKILL_LIMITS,
   skillKey,
   type RoleRequirement,
+  type RoleTarget,
   type RoleSaved,
   type Skill,
   type SkillRole,
@@ -167,21 +168,24 @@ async function save(
     };
   });
 
-  // Raising a skill's target is the learner's choice, and only ever upward.
-  const raised: string[] = [];
+  // Raising a skill's target is the learner's choice, and only ever upward. Several accepted
+  // raises for one skill give it the highest of their targets.
+  const raises = new Map<string, RoleTarget>();
   for (const [index, requirement] of kept.entries()) {
     const skillId = requirements[index]!.skillId;
     const skill = skillId ? byId.get(skillId) : undefined;
-    if (
-      requirement.raiseTarget &&
-      skill &&
-      !raised.includes(skill.id) &&
-      !reaches(skill.target, requirement.target)
-    ) {
-      await skills.update(account.id, skill.id, { target: requirement.target });
-      raised.push(skill.id);
+    if (!requirement.raiseTarget || !skill || reaches(skill.target, requirement.target)) {
+      continue;
+    }
+    const wanted = raises.get(skill.id);
+    if (!wanted || !reaches(wanted, requirement.target)) {
+      raises.set(skill.id, requirement.target);
     }
   }
+  for (const [skillId, target] of raises) {
+    await skills.update(account.id, skillId, { target });
+  }
+  const raised = [...raises.keys()];
 
   const roleFields = {
     name: fields.name,
