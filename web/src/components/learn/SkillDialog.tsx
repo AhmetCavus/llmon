@@ -14,6 +14,7 @@ import {
   type SkillInput,
 } from "@llmon/shared";
 import { useLearning } from "../../lib/learning";
+import { useSkillDocs } from "../../lib/skillDocs";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
 import { confirmAction, Dialog } from "../Dialog";
@@ -26,15 +27,17 @@ import {
 } from "./MilestonesField";
 import { experienceTitle, names, period } from "./parts";
 import { SkillDetailsPanel, type DetailPart } from "./SkillDetailsPanel";
+import { SkillDocsField } from "./SkillDocsField";
 
 /**
  * Add, edit or review a skill, as the design kit's skill modal. A skill that needs review
  * opens with a notice asking the learner to confirm their level or defer it. The optional
  * strategic goal is what the goal's weekly plans work toward; milestones are the steps toward
- * the target. "Suggest details" fills parts of the form only when the learner accepts them.
+ * the target. Documentation is stored after the skill, entry by entry: when one fails, the
+ * dialog stays open on the stored skill. "Suggest details" fills parts of the form only when the learner accepts them.
  */
 export function SkillDialog({
-  skill,
+  skill: opened,
   onClose,
   onOpen,
 }: {
@@ -47,6 +50,10 @@ export function SkillDialog({
   const { notify } = useNotice();
   const { session, experience, today, refresh, failure } = useLearning();
   const text = copy.skillProfile.dialog;
+  /** Set once a new skill is stored while the dialog stays open, so saving again updates it. */
+  const [created, setCreated] = useState<Skill | null>(null);
+  const skill = opened ?? created;
+  const docs = useSkillDocs(opened?.id ?? null);
   const review = skill?.status === "needs_review";
   const [form, setForm] = useState({
     name: skill?.name ?? "",
@@ -73,9 +80,13 @@ export function SkillDialog({
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    setBusy(true);
     setError("");
     setDuplicate(null);
+    if (!docs.check()) {
+      setError(copy.skillProfile.docs.checkEntries);
+      return;
+    }
+    setBusy(true);
     const {
       strategyKind,
       certification,
@@ -103,12 +114,20 @@ export function SkillDialog({
         : null,
     };
     try {
-      if (skill) {
-        await session.api.updateSkill(skill.id, input);
-      } else {
-        await session.api.createSkill(input);
+      const saved = skill
+        ? await session.api.updateSkill(skill.id, input)
+        : await session.api.createSkill(input);
+      if (!opened) {
+        setCreated(saved);
       }
+      const notStored = await docs.save(saved.id);
       await refresh("skills", "briefs");
+      if (notStored.length > 0) {
+        // The stored milestones have ids now; saving again must keep them.
+        set("milestones", milestoneRows(saved.milestones));
+        setError(copy.skillProfile.docs.notStored(notStored));
+        return;
+      }
       notify(text.saved);
       onClose();
     } catch (failed) {
@@ -205,6 +224,7 @@ export function SkillDialog({
             level: form.level,
             target: form.target,
           }}
+          outline={docs.outline}
           current={currentDetails}
           onAccept={accept}
         />
@@ -262,6 +282,7 @@ export function SkillDialog({
           rows={form.milestones}
           onChange={(rows: MilestoneRow[]) => set("milestones", rows)}
         />
+        <SkillDocsField docs={docs} />
         <fieldset className="color-picker">
           <legend>{text.color}</legend>
           <div className="color-swatches">

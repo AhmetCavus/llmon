@@ -51,6 +51,7 @@ import {
   type SkillDetailsRequest,
   type SkillInput,
 } from "../skills.js";
+import { skillDocSchema, type SkillDocSave } from "../skillDocs.js";
 
 export const API_PREFIX = "/api/llmon";
 
@@ -148,6 +149,23 @@ export class LlmonApi {
 
   setSkillStatus(input: SkillBulkStatus) {
     return this.call("post", "/skills/bulk/status", skillBulkResultSchema, input);
+  }
+
+  /** A skill's documentation, in the order it was added. */
+  skillDocs(skillId: string) {
+    return this.call("get", `/skills/${skillId}/docs`, z.array(skillDocSchema));
+  }
+
+  createSkillDoc(skillId: string, input: SkillDocSave) {
+    return this.call("post", `/skills/${skillId}/docs`, skillDocSchema, input);
+  }
+
+  updateSkillDoc(skillId: string, id: string, input: SkillDocSave) {
+    return this.call("put", `/skills/${skillId}/docs/${id}`, skillDocSchema, input);
+  }
+
+  deleteSkillDoc(skillId: string, id: string) {
+    return this.call("delete", `/skills/${skillId}/docs/${id}`, removedSchema);
   }
 
   /** Starts a model job that suggests an outcome, aliases, milestones and a certification. */

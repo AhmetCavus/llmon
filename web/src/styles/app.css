@@ -1872,6 +1872,48 @@ th .skill-pick input {
   display: inline-flex;
   gap: 0.15rem;
 }
+.skill-doc {
+  display: grid;
+  gap: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.55rem 0.7rem;
+}
+.skill-doc-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.skill-doc-head strong {
+  overflow-wrap: anywhere;
+}
+.skill-doc-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.2rem 0;
+  background: none;
+  text-align: left;
+}
+.skill-doc-toggle svg {
+  flex: none;
+  color: var(--secondary);
+}
+.skill-doc-head .hint {
+  white-space: nowrap;
+}
+.skill-doc-head .is-over {
+  color: var(--negative);
+}
+.skill-doc-fields {
+  display: grid;
+  gap: 0.6rem;
+}
+.form .skill-doc-fields textarea {
+  font-weight: 400;
+}
 .details-panel {
   display: grid;
   gap: 0.55rem;

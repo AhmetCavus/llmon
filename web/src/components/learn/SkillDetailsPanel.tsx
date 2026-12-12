@@ -14,10 +14,13 @@ export type DetailPart = keyof SkillDetails;
  */
 export function SkillDetailsPanel({
   skill,
+  outline,
   current,
   onAccept,
 }: {
   skill: { name: string; aliases: string[]; level: SkillLevel; target: SkillLevel };
+  /** Labels and headings of the documentation in the dialog, saved or not. */
+  outline: () => string;
   /** What the dialog holds now, per part, as text. */
   current: Record<DetailPart, string>;
   onAccept: (part: DetailPart, details: SkillDetails) => void;
@@ -50,7 +53,7 @@ export function SkillDetailsPanel({
     }
     setDetails(null);
     try {
-      task.follow(await session.api.skillDetails(skill));
+      task.follow(await session.api.skillDetails({ ...skill, outline: outline() }));
     } catch (failed) {
       setError(failure(failed));
     }

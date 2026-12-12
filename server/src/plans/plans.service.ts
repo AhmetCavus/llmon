@@ -3,6 +3,7 @@ import {
   filterSkills,
   fitSteps,
   LOCALES,
+  passageText,
   pickCertification,
   pickWeekGoal,
   PLAN_LIMITS,
@@ -41,6 +42,7 @@ import {
   weekSessions,
 } from "../sessions/sessions.service.js";
 import * as sessions from "../sessions/sessions.repository.js";
+import { findPassages } from "../skills/docs.retrieval.js";
 import * as skills from "../skills/skills.repository.js";
 import { generatePlan } from "./plan.generate.js";
 import type { PlanPromptInput } from "./plan.prompt.js";
@@ -74,6 +76,9 @@ function toPlanJob(view: JobView<PlanPreview>): PlanJob {
     error: (view.error as PlanJob["error"]) ?? null,
   };
 }
+
+/** How much of the goal's documentation one plan gets. */
+const DOC_PASSAGES = { passages: 4, characters: 3_000 };
 
 type Behind = PlanPromptInput["requirements"][number] & { experienceIds: string[] };
 
@@ -120,12 +125,14 @@ const clipText = (text: string, max: number) =>
 /**
  * What the model may know about the learner for this goal, all of it the learner's own: the
  * related experience (linked to the skill or cited by the review), Established skills, the
- * goal's completed sessions, newest first, and its open milestones in their order.
+ * goal's completed sessions, newest first, its open milestones in their order, and the passages
+ * of its documentation that fit what this plan is about (`wish`: the aim or feedback).
  */
 async function planContext(
   ownerId: string,
   skill: Skill,
   requirements: readonly Behind[],
+  wish: readonly string[],
 ): Promise<NonNullable<PlanPromptInput["context"]>> {
   const related = new Set([
     ...skill.experienceIds,
@@ -136,6 +143,20 @@ async function planContext(
     (entry) => entry.name,
   );
   const completed = await sessions.listDoneForSkill(ownerId, skill.id, 10);
+  const milestones = skill.milestones
+    .filter((milestone) => !milestone.done)
+    .map((milestone) => milestone.text);
+  const passages = await findPassages(ownerId, [skill], {
+    question: wish.join("\n"),
+    background: [
+      skill.name,
+      skill.outcome,
+      ...milestones,
+      ...requirements.map((entry) => entry.text),
+    ].join("\n"),
+    within: skill.id,
+    limits: DOC_PASSAGES,
+  });
   return {
     experience: entries
       .slice(0, 6)
@@ -154,9 +175,8 @@ async function planContext(
       outcome: entry.outcome,
       deliverable: entry.deliverable,
     })),
-    milestones: skill.milestones
-      .filter((milestone) => !milestone.done)
-      .map((milestone) => milestone.text),
+    milestones,
+    documentation: passages.map(passageText),
   };
 }
 
@@ -262,7 +282,10 @@ export async function preview(account: Account, input: unknown): Promise<PlanSta
   }
   plansPerAccount.attempt(account.id);
   const view = modelJobs.start<PlanPreview>(account.id, KIND, async (signal, progress) => {
-    const context = await planContext(account.id, skill, requirements);
+    const context = await planContext(account.id, skill, requirements, [
+      fields.aim,
+      revision?.feedback ?? "",
+    ]);
     const fallback = revision ? previousWording(revision, template, durations) : template;
     const { plan: wording } = await generatePlan(
       {

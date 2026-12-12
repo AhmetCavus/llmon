@@ -1,6 +1,8 @@
 import {
   filterSkills,
   isPlausibleToday,
+  namesSkill,
+  passageText,
   progressSummary,
   timeBySkill,
   scheduledMinutes,
@@ -19,9 +21,10 @@ import * as experience from "../experience/experience.repository.js";
 import type { Account } from "../platform/access.js";
 import { periodSessions } from "../progress/progress.service.js";
 import * as roles from "../roles/roles.repository.js";
-import { experienceLines, roleLines } from "./assistant.lines.js";
+import { docIndexLines, experienceLines, roleLines } from "./assistant.lines.js";
 import * as resources from "../resources/resources.repository.js";
 import { weekSessions } from "../sessions/sessions.service.js";
+import { docLabels, findPassages } from "../skills/docs.retrieval.js";
 import * as skills from "../skills/skills.repository.js";
 
 /** What the model sees of the learner's data. Only what the open page needs, kept short. */
@@ -182,6 +185,44 @@ function resourceLines(list: Resource[], skillList: Skill[]): string {
     .join("\n");
 }
 
+/** How much documentation one question gets. */
+const DOC_PASSAGES = { passages: 6, characters: 6_000 };
+
+/**
+ * Documentation for a question, on every page: the passages that fit it and the message before
+ * it, and which entries the skills in question have. A skill is in question when one of the
+ * two messages names it or the open plan preview is for it; on the Skills page the index
+ * covers all skills.
+ */
+async function documentationSections(
+  account: Account,
+  request: AssistantRequest,
+  list: Skill[],
+): Promise<AssistantContext["sections"]> {
+  const labels = await docLabels(account.id);
+  if (labels.size === 0) {
+    return [];
+  }
+  const previous = request.history.filter((turn) => turn.role === "user").at(-1)?.content ?? "";
+  const goal = request.context.plan?.goal;
+  const inQuestion = list.filter(
+    (skill) => skill.name === goal || namesSkill(`${request.message}\n${previous}`, skill),
+  );
+  const passages = await findPassages(account.id, list, {
+    question: request.message,
+    background: previous,
+    boost: inQuestion.map((skill) => skill.id),
+    limits: DOC_PASSAGES,
+  });
+  const index = docIndexLines(request.view.page === "profile" ? list : inQuestion, labels);
+  return [
+    ...(passages.length > 0
+      ? [{ tag: "documentation", text: passages.map(passageText).join("\n\n") }]
+      : []),
+    ...(index ? [{ tag: "documentation_index", text: index }] : []),
+  ];
+}
+
 /** Reads what the open page is about; everything is scoped to the signed-in learner. */
 export async function buildContext(
   account: Account,
@@ -239,6 +280,8 @@ export async function buildContext(
       sections.push({ tag: "plan", text: planLines(context.plan) });
     }
   }
+
+  sections.push(...(await documentationSections(account, request, list)));
 
   return { sections, page: PAGE_LINES[view.page], skills: list, sessions };
 }

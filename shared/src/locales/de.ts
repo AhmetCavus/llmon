@@ -305,7 +305,7 @@ export const de: Copy = {
       remove: "Entfernen",
       clear: "Auswahl aufheben",
       removeConfirm: (count: number) =>
-        `${count === 1 ? "1 Fähigkeit" : `${count} Fähigkeiten`} aus deinem Profil entfernen? Ihre Lerneinheiten mit erfasster Lernzeit und Nachweisen sowie ihre Ressourcen werden ebenfalls entfernt; deine Erfahrungseinträge bleiben, und deine Rollen behalten die Anforderung ohne die Fähigkeit.`,
+        `${count === 1 ? "1 Fähigkeit" : `${count} Fähigkeiten`} aus deinem Profil entfernen? Ihre Lerneinheiten mit erfasster Lernzeit und Nachweisen sowie ihre Ressourcen und ihre Dokumentation werden ebenfalls entfernt; deine Erfahrungseinträge bleiben, und deine Rollen behalten die Anforderung ohne die Fähigkeit.`,
       removed: (count: number) =>
         count === 1 ? "1 Fähigkeit entfernt." : `${count} Fähigkeiten entfernt.`,
       updated: (count: number, status: string) =>
@@ -367,7 +367,7 @@ export const de: Copy = {
       saved: "Fähigkeit gespeichert.",
       remove: "Fähigkeit entfernen",
       removeConfirm: (name: string) =>
-        `„${name}“ aus deinem Profil entfernen? Ihre Lerneinheiten mit erfasster Lernzeit und Nachweisen sowie ihre Ressourcen werden ebenfalls entfernt; deine Erfahrungseinträge bleiben erhalten, und deine Rollen behalten die Anforderung ohne die Fähigkeit.`,
+        `„${name}“ aus deinem Profil entfernen? Ihre Lerneinheiten mit erfasster Lernzeit und Nachweisen sowie ihre Ressourcen und ihre Dokumentation werden ebenfalls entfernt; deine Erfahrungseinträge bleiben erhalten, und deine Rollen behalten die Anforderung ohne die Fähigkeit.`,
       removed: "Fähigkeit entfernt.",
       duplicate: (name: string) => `„${name}“ ist schon in deinem Profil.`,
       openExisting: "Vorhandene Fähigkeit öffnen",
@@ -412,6 +412,32 @@ export const de: Copy = {
         certification: "Zertifizierungsziel",
       },
       unavailable: "llmons Modell ist nicht verfügbar – trag die Details selbst ein.",
+    },
+    docs: {
+      title: "Dokumentation",
+      hint: "Nachschlagetext zu dieser Fähigkeit, etwa eine Anleitung, ein Spickzettel oder API-Notizen. llmons Modell liest die passenden Abschnitte, wenn du den Assistenten fragst oder einen Plan erstellst, und die Überschriften, wenn es Details vorschlägt.",
+      add: "Dokumentation hinzufügen",
+      newEntry: "Neuer Eintrag",
+      label: "Bezeichnung",
+      labelPlaceholder: "z. B. Gradle einrichten",
+      text: "Inhalt",
+      textPlaceholder:
+        "Füge Text oder Markdown ein. Mit Überschriften findet llmon den richtigen Abschnitt leichter.",
+      length: (count: string, limit: string) => `${count} von ${limit} Zeichen`,
+      remove: (label: string) => `„${label}“ entfernen`,
+      removedEntry: "ein entfernter Eintrag",
+      loading: "Dokumentation wird geladen …",
+      loadFailed: "Die Dokumentation konnte nicht geladen werden.",
+      retry: "Erneut versuchen",
+      needsLabel: "Gib diesem Eintrag eine Bezeichnung.",
+      needsText: "Gib den Inhalt dieses Eintrags ein oder entferne ihn.",
+      tooLong:
+        "Dieser Eintrag ist länger als 20.000 Zeichen. Kürze ihn oder teile ihn auf mehrere auf.",
+      checkEntries: "Prüfe die markierten Dokumentationseinträge und speichere dann erneut.",
+      notStored: (labels: string[]) =>
+        `Die Fähigkeit ist gespeichert, diese Dokumentation aber nicht: ${labels.join(", ")}. Der Text ist noch hier; speichere erneut, um es noch einmal zu versuchen.`,
+      skillLimit: "Eine Fähigkeit kann höchstens 20 Dokumentationseinträge haben.",
+      limit: "Du hast die 100 Dokumentationseinträge erreicht, die llmon für dich aufbewahrt.",
     },
     colors: {
       lime: "Limette",
@@ -1081,7 +1107,7 @@ export const de: Copy = {
       poweredBy: "Betrieben mit",
     },
     back: "Zurück zu llmon",
-    updated: "Stand: 28. November 2026",
+    updated: "Stand: 12. Dezember 2026",
     imprint: {
       title: "Impressum",
       lead: "Wer llmon betreibt und wie du uns erreichst.",
@@ -1113,7 +1139,7 @@ export const de: Copy = {
           body: [
             "Dein yappai-Konto, mit dem du dich bei llmon und den anderen Apps von yappai anmeldest: Vorname, E-Mail-Adresse und ein gehashtes Passwort. Der Anmeldedienst von yappai (auth.yappai.de) bewahrt es auf demselben Server auf; llmon selbst speichert nur die Kennung deines Kontos zu deinen Inhalten.",
             "Wenn du in deinem yappai-Konto die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel deiner Authenticator-App verschlüsselt und deine Ersatzcodes nur als Fingerabdrücke. Wenn du ein Zurücksetzen anforderst: einen Fingerabdruck des Links, bis er benutzt wurde oder nach 30 Minuten abläuft. Beides bewahrt der Anmeldedienst auf.",
-            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierung, Beschreibung, Zieldatum), Farben, Meilensteinen (Text, ob und wann erledigt), Nachweisnotizen und Quellen, die Rollen, die du hast oder anstrebst, mit ihren Anforderungen (Fähigkeit, Kategorie, Zielniveau, ob Pflicht, Herkunft und mit welcher deiner Fähigkeiten sie verknüpft sind), die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst), die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung), sowie die Notizen, die du im Fokus oder in den Materialien schreibst (Bezeichnung, Text, Schlagwörter, die Einheit, in der sie entstanden sind, und die Fähigkeiten und Rollen, denen du sie zuordnest). Notizen werden nie an das Sprachmodell gesendet.",
+            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierung, Beschreibung, Zieldatum), Farben, Meilensteinen (Text, ob und wann erledigt), Nachweisnotizen und Quellen, die Dokumentation, die du zu einer Fähigkeit aufbewahrst (Bezeichnung und Text), die Rollen, die du hast oder anstrebst, mit ihren Anforderungen (Fähigkeit, Kategorie, Zielniveau, ob Pflicht, Herkunft und mit welcher deiner Fähigkeiten sie verknüpft sind), die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst), die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung), sowie die Notizen, die du im Fokus oder in den Materialien schreibst (Bezeichnung, Text, Schlagwörter, die Einheit, in der sie entstanden sind, und die Fähigkeiten und Rollen, denen du sie zuordnest). Notizen werden nie an das Sprachmodell gesendet.",
             "Eine Lebenslauf-Datei, die du wählst, wird in deinem Browser gelesen und nie hochgeladen; nur ihr Text geht zum Lesen an llmon. llmon behält diesen Text nicht: Gespeichert werden nur die Einträge und Fähigkeiten, die du behalten willst. Links in einer Projektbeschreibung und in vorgeschlagenen Ressourcen werden als Text gespeichert und von llmon nie geöffnet oder geprüft.",
             "Wir nutzen diese Daten nur, um dir llmon bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Es gibt keine Werbung, keine Analyse und kein Profiling.",
           ],
@@ -1142,10 +1168,10 @@ export const de: Copy = {
           title: "Lesen durch ein Sprachmodell",
           body: [
             "Wenn du einen Lebenslauf importierst oder eine Projektbeschreibung analysierst, schickt llmon diesen Text an das Sprachmodell, das der Betreiber eingerichtet hat. Es schlägt Erfahrungseinträge, Fähigkeiten, Anforderungen und deren Bezug zu deiner Erfahrung vor. llmons eigene Regeln prüfen jeden Vorschlag, und nichts wird gespeichert, bevor du es annimmst.",
-            "Wenn du llmon die Anforderungen einer Rolle vorschlagen lässt, schickt es den Namen, die Erfahrungsstufe und den Schwerpunkt der Rolle, die eingefügten Stellenanzeigen oder Beschreibungen und die Anforderungen der gewählten Projektbeschreibungen an dasselbe Modell, zusammen mit den Namen deiner Fähigkeiten, damit es sie zuordnen kann. Wenn du Details zu einer Fähigkeit anfragst, schickt es ihren Namen, weitere Namen und Niveaus. Eingefügte Texte werden nicht gespeichert, nur die Rolle, die du speicherst. llmon sucht dafür nicht im Web und öffnet keine Links.",
-            "Wenn du einen Lernplan erstellst, schickt llmon an das Modell: das Lernziel (Name der Fähigkeit, aktuelles und Zielniveau, angestrebtes Ergebnis sowie sein strategisches Ziel mit den Wochen bis zum Zieldatum), die Anforderungen und Titel der Projektbeschreibungen dahinter mit Vergleichsergebnis und Notiz, deine zum Ziel passenden Erfahrungseinträge, die Namen deiner gefestigten Fähigkeiten, die erledigten Einheiten zu diesem Ziel und deine Angaben im Planer (dein Wochenziel, wie du lernst und deine Ausstattung). Es schlägt Titel, Schritte, Ergebnisse, Prüfungen, Ressourcen und Zertifikate vor. Erfüllen Einheiten llmons Regeln nicht, bittet llmon das Modell einmal um Verbesserung. Bittest du um Änderungen an einem Plan, im Planer oder über den Assistenten, schickt llmon auch den angezeigten Plan und deine Rückmeldung dazu. Deine Angaben im Planer und deine Rückmeldung werden nicht auf dem Server gespeichert. Dauer und Uhrzeiten folgen llmons eigenen Regeln. Vorgeschlagene Links stammen vom Modell und werden von llmon nicht geprüft; gespeichert werden nur die Einheiten und Ressourcen, die du hinzufügst.",
+            "Wenn du llmon die Anforderungen einer Rolle vorschlagen lässt, schickt es den Namen, die Erfahrungsstufe und den Schwerpunkt der Rolle, die eingefügten Stellenanzeigen oder Beschreibungen und die Anforderungen der gewählten Projektbeschreibungen an dasselbe Modell, zusammen mit den Namen deiner Fähigkeiten, damit es sie zuordnen kann. Wenn du Details zu einer Fähigkeit anfragst, schickt es ihren Namen, weitere Namen und Niveaus sowie die Bezeichnungen und Überschriften ihrer Dokumentation. Eingefügte Texte werden nicht gespeichert, nur die Rolle, die du speicherst. llmon sucht dafür nicht im Web und öffnet keine Links.",
+            "Wenn du einen Lernplan erstellst, schickt llmon an das Modell: das Lernziel (Name der Fähigkeit, aktuelles und Zielniveau, angestrebtes Ergebnis sowie sein strategisches Ziel mit den Wochen bis zum Zieldatum), die Anforderungen und Titel der Projektbeschreibungen dahinter mit Vergleichsergebnis und Notiz, deine zum Ziel passenden Erfahrungseinträge, die Namen deiner gefestigten Fähigkeiten, die erledigten Einheiten zu diesem Ziel, die zum Plan passenden Abschnitte der Dokumentation des Ziels und deine Angaben im Planer (dein Wochenziel, wie du lernst und deine Ausstattung). Es schlägt Titel, Schritte, Ergebnisse, Prüfungen, Ressourcen und Zertifikate vor. Erfüllen Einheiten llmons Regeln nicht, bittet llmon das Modell einmal um Verbesserung. Bittest du um Änderungen an einem Plan, im Planer oder über den Assistenten, schickt llmon auch den angezeigten Plan und deine Rückmeldung dazu. Deine Angaben im Planer und deine Rückmeldung werden nicht auf dem Server gespeichert. Dauer und Uhrzeiten folgen llmons eigenen Regeln. Vorgeschlagene Links stammen vom Modell und werden von llmon nicht geprüft; gespeichert werden nur die Einheiten und Ressourcen, die du hinzufügst.",
             "Standardmäßig läuft das Modell auf dem eigenen Server des Betreibers, der Text verlässt ihn also nicht. Eine Installation, die stattdessen einen externen Anbieter nutzt (etwa OpenAI oder Anthropic), muss diesen Anbieter auf dieser Seite nennen; der Text wird dann von diesem Anbieter verarbeitet.",
-            "Wenn du den llmon-Assistenten fragst, schickt llmon deine Nachricht, die letzten Gesprächsschritte und das, worum es auf der offenen Seite geht, an das Modell: deine Fähigkeiten mit Niveau und Status und je nach Seite die Einheiten dieser Woche, die Lernzeit des in Fortschritt gezeigten Zeitraums, deine Projektbeschreibungen mit Anforderungen und Entscheidungen, deine Erfahrungseinträge oder deine behaltenen Ressourcen. Das Modell antwortet und kann eine Aktion vorschlagen, etwa eine Fähigkeit hinzufügen oder eine Seite öffnen; die Seite führt sie mit ihren üblichen Prüfungen aus. Das Gespräch wird nicht auf dem Server gespeichert. Wenn du sprichst statt zu schreiben, macht dein Browser die Spracherkennung; Chrome und Edge schicken die Aufnahme dafür an Google oder Microsoft.",
+            "Wenn du den llmon-Assistenten fragst, schickt llmon deine Nachricht, die letzten Gesprächsschritte und das, worum es auf der offenen Seite geht, an das Modell: deine Fähigkeiten mit Niveau und Status und je nach Seite die Einheiten dieser Woche, die Lernzeit des in Fortschritt gezeigten Zeitraums, deine Projektbeschreibungen mit Anforderungen und Entscheidungen, deine Erfahrungseinträge oder deine behaltenen Ressourcen. Auf jeder Seite schickt es außerdem die Abschnitte der Dokumentation deiner Fähigkeiten, die zu deiner Nachricht passen, und die Bezeichnungen der Einträge der Fähigkeiten, die du nennst, oder auf der Seite Fähigkeiten die aller Fähigkeiten. Links in der Dokumentation werden nie geöffnet. Das Modell antwortet und kann eine Aktion vorschlagen, etwa eine Fähigkeit hinzufügen oder eine Seite öffnen; die Seite führt sie mit ihren üblichen Prüfungen aus. Das Gespräch wird nicht auf dem Server gespeichert. Wenn du sprichst statt zu schreiben, macht dein Browser die Spracherkennung; Chrome und Edge schicken die Aufnahme dafür an Google oder Microsoft.",
             "Ein Lesevorgang läuft als Hintergrundaufgabe. Sein Ergebnis bleibt höchstens 30 Minuten im Arbeitsspeicher des Servers und wird verworfen, wenn du es nicht speicherst. Die Texte an das Modell und seine Antworten werden nicht protokolliert.",
           ],
         },
