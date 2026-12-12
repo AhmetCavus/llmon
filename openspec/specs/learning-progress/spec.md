@@ -107,7 +107,7 @@ The learner SHALL be able to add, change or clear it for a completed session of 
 
 ### Requirement: Past periods are read-only
 
-Sessions of a past period SHALL be readable, but only their evidence SHALL be changeable. Moving, resizing, adding, completing or deleting a session SHALL stay limited to the current week. A request for a period that starts after the learner's current period SHALL be refused.
+Sessions of a past period SHALL be readable, but only their evidence SHALL be changeable. Adding and completing a session SHALL stay limited to the current week; moving, resizing, rewording or deleting one SHALL stay limited to the current and next week. A request for a period that starts after the learner's current period SHALL be refused.
 
 #### Scenario: Past session
 
