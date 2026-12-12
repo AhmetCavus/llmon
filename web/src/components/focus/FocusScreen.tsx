@@ -294,6 +294,7 @@ function FocusLayer({ session }: { session: Session }) {
               }}
               onSave={() => void saveDraft(true)}
               onDelete={() => void remove()}
+              onPagesSaved={reload}
             />
           </div>
           <footer className="actionsrow focus-footer">

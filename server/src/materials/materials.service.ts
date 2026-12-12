@@ -12,6 +12,7 @@ import * as roles from "../roles/roles.repository.js";
 import * as sessions from "../sessions/sessions.repository.js";
 import * as skills from "../skills/skills.repository.js";
 import * as repository from "./materials.repository.js";
+import * as pages from "./pages.repository.js";
 
 /**
  * The learner's materials. Every session, skill and role a material names must be the
@@ -27,21 +28,26 @@ export async function list(account: Account, sessionId: unknown): Promise<Materi
     sessionId === undefined
       ? await repository.list(account.id)
       : await repository.list(account.id, identifier.parse(sessionId));
-  return withSessions(account, materials);
+  return withDetails(account, materials);
 }
 
-/** Adds the title and date of the session each material was made in. */
-async function withSessions(account: Account, materials: Material[]): Promise<Material[]> {
+/** Adds each material's pages and the title and date of the session it was made in. */
+async function withDetails(account: Account, materials: Material[]): Promise<Material[]> {
   const ids = [...new Set(materials.flatMap((material) => material.sessionId ?? []))];
   const found = await sessions.summaries(account.id, ids);
+  const pagesOf = await pages.listFor(
+    account.id,
+    materials.map((material) => material.id),
+  );
   return materials.map((material) => ({
     ...material,
+    pages: pagesOf.get(material.id) ?? [],
     session: material.sessionId ? (found.get(material.sessionId) ?? null) : null,
   }));
 }
 
-const withSession = async (account: Account, material: Material) =>
-  (await withSessions(account, [material]))[0]!;
+const withDetail = async (account: Account, material: Material) =>
+  (await withDetails(account, [material]))[0]!;
 
 export async function create(account: Account, input: unknown): Promise<Material> {
   const fields = materialSaveSchema.parse(input);
@@ -63,7 +69,7 @@ export async function create(account: Account, input: unknown): Promise<Material
     skillIds: unique(fields.skillIds),
     roleIds: unique(fields.roleIds),
   });
-  return withSession(account, created);
+  return withDetail(account, created);
 }
 
 /** Changes a material; the session it was made in stays. */
@@ -85,13 +91,14 @@ export async function update(account: Account, id: string, input: unknown): Prom
   if (!updated) {
     throw notFound();
   }
-  return withSession(account, updated);
+  return withDetail(account, updated);
 }
 
 export async function remove(account: Account, id: string): Promise<{ id: string }> {
   if (!(await repository.remove(account.id, id))) {
     throw notFound();
   }
+  await pages.removeFor(account.id, id);
   return { id };
 }
 

@@ -958,6 +958,37 @@ export const en = {
 
   materials: {
     add: "Add note",
+    upload: "Upload handwritten note",
+    pages: {
+      title: "Pages",
+      hint: "Photos (JPEG, PNG, WebP) or PDF files. llmon keeps a picture of each page, without the place a photo was taken. Pages are never sent to a model.",
+      add: "Add photos or PDF",
+      reading: "Preparing pages…",
+      count: (count: number, max: number) => `${count} of ${max}`,
+      noteWith: (count: number) => (count === 1 ? "Note · 1 page" : `Note · ${count} pages`),
+      page: (number: number) => `Page ${number}`,
+      pageOf: (number: number, total: number) => `Page ${number} of ${total}`,
+      open: (number: number) => `Open page ${number}`,
+      remove: (number: number) => `Remove page ${number}`,
+      removeConfirm: (number: number) => `Remove page ${number}? Its picture is deleted.`,
+      previous: "Previous",
+      next: "Next",
+      missing: "Not loaded",
+      defaultLabel: (date: string) => `Handwritten note, ${date}`,
+      notStored: (reason: string) =>
+        `The note is saved, but not all of its pages. ${reason} Save again to retry.`,
+      limit: "A note can have at most 20 pages.",
+      storageLimit: "You have used the 250 MB llmon keeps for your pages. Delete some first.",
+      problems: {
+        unsupported: (file: string) =>
+          `“${file}” cannot be read here. Use a JPEG, PNG, WebP or PDF file.`,
+        unreadable: (file: string) =>
+          `“${file}” could not be read. It may be damaged or protected by a password.`,
+        fileTooLarge: (file: string) => `“${file}” is larger than 100 MB.`,
+        tooMany: (file: string) =>
+          `“${file}” does not fit: a note takes at most 20 pages. None of its pages were added.`,
+      },
+    },
     filters: "Filter materials",
     skill: "Skill",
     role: "Role",
@@ -1102,7 +1133,7 @@ export const en = {
           body: [
             "Your yappai account, which signs you in to llmon and yappai's other apps: first name, email address and a hashed password. yappai's sign-in service (auth.yappai.de) keeps it on the same server; llmon itself stores only your account's ID with your content.",
             "If you switch on two-factor sign-in in your yappai account: the key of your authenticator app in encrypted form, and your backup codes as fingerprints only. If you ask for a password reset: a fingerprint of the reset link until it is used or expires after 30 minutes. The sign-in service keeps both.",
-            "Your learning content: the experience entries (organisation, role, period, description, skills) you add or keep from a CV import, your skills with their levels, goals, strategic goals (kind, certification, description, target date), colours, milestones (text, whether done and when), evidence notes and sources, the documentation you keep with a skill (label and text), the roles you hold or aim for with their requirements (skill, category, target level, must-have or not, where it came from and which of your skills it is linked to), the project briefs you add with their requirements, comparison results and your decisions, the learning sessions in your Education Plan (title, what it demonstrates, day, time, duration, priority, whether it is complete, and the evidence note and link you add to a completed session), the learning resources and certificates you keep from a plan's suggestions (title, provider, link and reason), and the notes you write in Focus or in Materials (label, text, tags, the session they were made in and the skills and roles you assign them to). Notes are never sent to the language model.",
+            "Your learning content: the experience entries (organisation, role, period, description, skills) you add or keep from a CV import, your skills with their levels, goals, strategic goals (kind, certification, description, target date), colours, milestones (text, whether done and when), evidence notes and sources, the documentation you keep with a skill (label and text), the roles you hold or aim for with their requirements (skill, category, target level, must-have or not, where it came from and which of your skills it is linked to), the project briefs you add with their requirements, comparison results and your decisions, the learning sessions in your Education Plan (title, what it demonstrates, day, time, duration, priority, whether it is complete, and the evidence note and link you add to a completed session), the learning resources and certificates you keep from a plan's suggestions (title, provider, link and reason), and the notes you write in Focus or in Materials (label, text, tags, the pictures of the pages you add, the session they were made in and the skills and roles you assign them to). Your browser makes these pictures from your photos and PDF files; the files themselves, and a photo's details such as the place, are not uploaded. Notes and their pages are never sent to the language model.",
             "A CV file you choose is read in your browser and never uploaded; only its text is sent to llmon for reading. llmon does not keep that text: only the entries and skills you choose to save are stored. Links in a project brief and in suggested resources are kept as text and never opened or checked by llmon.",
             "We use this data only to provide llmon to you (Art. 6(1)(b) GDPR). There is no advertising, no analytics and no profiling.",
           ],

@@ -41,8 +41,12 @@ export function Dialog({
       ref={dialog}
       className={`modal ${wide ? "modal-wide" : ""} ${full ? "modal-full" : ""} ${assistant ? "modal-assistant" : ""}`}
       onCancel={(event) => {
-        event.preventDefault();
-        onClose();
+        // React also reports Esc in a dialog opened inside this one; that closes only itself.
+        const isOwn = event.target === event.currentTarget;
+        if (isOwn) {
+          event.preventDefault();
+          onClose();
+        }
       }}
       aria-label={title}
     >

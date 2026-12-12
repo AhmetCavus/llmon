@@ -10,12 +10,12 @@ import { dateText } from "../lib/plan";
 import { usePreferences } from "../lib/preferences";
 import { materialsFiltersOf, materialsPath, navigate, useRoute } from "../lib/router";
 
-type Open = { kind: "add" } | { kind: "edit"; material: Material } | null;
+type Open = { kind: "add" } | { kind: "upload" } | { kind: "edit"; material: Material } | null;
 
 /**
  * Materials: every note the learner keeps, newest first, filtered by skill, role and tag. The
  * filters combine and live in the address (`?skill=&role=&tag=`). Opening a material edits
- * it; notes can be added here without a session.
+ * it; notes, typed or handwritten pages, can be added here without a session.
  */
 export function MaterialsPage() {
   const { copy, locale } = usePreferences();
@@ -56,6 +56,12 @@ export function MaterialsPage() {
     </button>
   );
 
+  const uploadButton = (
+    <button type="button" className="btn" onClick={() => setOpen({ kind: "upload" })}>
+      <Icon name="upload" size={15} /> {text.upload}
+    </button>
+  );
+
   const filterGroup = (
     label: string,
     entries: { id: string; name: string; dot?: ReactNode }[],
@@ -87,7 +93,12 @@ export function MaterialsPage() {
           <h1>{view.title}</h1>
           <p>{view.lead}</p>
         </div>
-        {materials.length > 0 && <div className="actionsrow">{addButton(true)}</div>}
+        {materials.length > 0 && (
+          <div className="actionsrow">
+            {uploadButton}
+            {addButton(true)}
+          </div>
+        )}
       </div>
       {error && (
         <p className="surface danger" role="alert">
@@ -101,7 +112,10 @@ export function MaterialsPage() {
           <BrandMark size={56} />
           <h2 id="materials-empty">{view.emptyTitle}</h2>
           <p>{view.emptyText}</p>
-          {addButton(true)}
+          <div className="actionsrow">
+            {addButton(true)}
+            {uploadButton}
+          </div>
         </section>
       ) : (
         <>
@@ -154,7 +168,11 @@ export function MaterialsPage() {
                       className="material-item"
                       onClick={() => setOpen({ kind: "edit", material })}
                     >
-                      <span className="tiny">{text.kinds[material.kind]}</span>
+                      <span className="tiny">
+                        {material.pages.length > 0
+                          ? text.pages.noteWith(material.pages.length)
+                          : text.kinds[material.kind]}
+                      </span>
                       <strong>{material.label}</strong>
                       {material.text && <span className="material-excerpt">{material.text}</span>}
                       {material.session && (
@@ -198,6 +216,7 @@ export function MaterialsPage() {
         <MaterialDialog
           key={open.kind === "edit" ? open.material.id : "new"}
           material={open.kind === "edit" ? open.material : null}
+          upload={open.kind === "upload"}
           knownTags={tags}
           onSaved={reload}
           onClose={() => setOpen(null)}

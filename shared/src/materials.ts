@@ -18,6 +18,12 @@ export const MATERIAL_LIMITS = {
   tags: 10,
   tag: 30,
   materials: 2_000,
+  /** Pages of one note, the size of one page as stored, and all pages of a learner. */
+  pages: 20,
+  pageBytes: 2_000_000,
+  storedBytes: 250_000_000,
+  /** The longest side of a page in pixels. */
+  pageEdge: 2_200,
   /** Materials assigned in one step, such as when a focus is finished. */
   assign: 200,
 } as const;
@@ -35,6 +41,25 @@ export const materialTagSchema = z.object({
 });
 export type MaterialTag = z.infer<typeof materialTagSchema>;
 
+const pageSide = z.number().int().min(1).max(MATERIAL_LIMITS.pageEdge);
+
+/** A page of a note: a photo or a page of a PDF. Its picture is read on its own. */
+export const materialPageSchema = z.object({ id: identifier, width: pageSide, height: pageSide });
+export type MaterialPage = z.infer<typeof materialPageSchema>;
+
+/** A page as the browser sends it: a JPEG, as base64. */
+export const materialPageSaveSchema = z.object({
+  data: z
+    .string()
+    .max(Math.ceil(MATERIAL_LIMITS.pageBytes / 3) * 4, "too_long")
+    .regex(/^[A-Za-z0-9+/]+={0,2}$/, "invalid_data"),
+  width: pageSide,
+  height: pageSide,
+});
+export type MaterialPageSave = z.input<typeof materialPageSaveSchema>;
+
+export const materialPageImageSchema = z.object({ id: identifier, data: z.string() });
+
 export const materialSchema = z.object({
   id: identifier,
   kind: z.enum(MATERIAL_KINDS),
@@ -46,6 +71,8 @@ export const materialSchema = z.object({
   session: z.object({ title: z.string(), date: z.string() }).nullable().default(null),
   skillIds: z.array(identifier),
   roleIds: z.array(identifier),
+  /** In the order they were added. */
+  pages: z.array(materialPageSchema).default([]),
   createdAt: isoTimestamp,
   updatedAt: isoTimestamp,
 });

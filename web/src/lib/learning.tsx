@@ -80,6 +80,8 @@ export function failureText(copy: Copy, error: unknown): string {
     resource_limit: copy.plan.errors.resource_limit,
     not_complete: copy.plan.errors.not_complete,
     material_limit: copy.materials.limit,
+    page_limit: copy.materials.pages.limit,
+    page_storage_limit: copy.materials.pages.storageLimit,
     skill_doc_limit: copy.skillProfile.docs.skillLimit,
     doc_limit: copy.skillProfile.docs.limit,
   };

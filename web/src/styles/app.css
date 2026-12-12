@@ -2491,6 +2491,76 @@ th .skill-pick input {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.note-pages {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.9rem 0;
+}
+.page-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 0.6rem;
+}
+.page-grid li {
+  position: relative;
+}
+.page-thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  padding: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.page-thumb:hover {
+  border-color: var(--secondary-edge);
+}
+.page-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.icon-btn.page-remove {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.page-view {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+}
+.page-view img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+.page-steps {
+  position: sticky;
+  bottom: 0.5rem;
+  justify-content: center;
+}
+/* Filled, because they float over a page that may be light or dark. */
+.page-steps .btn,
+.page-steps .btn:disabled {
+  background: var(--panel);
+  color: var(--ink);
+  opacity: 1;
+}
+.page-steps .btn:disabled {
+  color: var(--sub);
+}
 .material-links {
   display: flex;
   flex-wrap: wrap;

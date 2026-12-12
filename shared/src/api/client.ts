@@ -16,9 +16,12 @@ import { assistantJobSchema, type AssistantInput } from "../assistant.js";
 import { cvImportAppliedSchema, cvImportJobSchema, type CvImportApply } from "../cvImport.js";
 import { experienceSchema, type ExperienceInput } from "../experience.js";
 import {
+  materialPageImageSchema,
+  materialPageSchema,
   materialSchema,
   materialsAssignedSchema,
   type MaterialAssign,
+  type MaterialPageSave,
   type MaterialSave,
 } from "../materials.js";
 import { modelStatusSchema } from "../model.js";
@@ -352,6 +355,20 @@ export class LlmonApi {
 
   deleteMaterial(id: string) {
     return this.call("delete", `/materials/${id}`, removedSchema);
+  }
+
+  /** Adds a page at the end of a note. */
+  addMaterialPage(id: string, input: MaterialPageSave) {
+    return this.call("post", `/materials/${id}/pages`, materialPageSchema, input);
+  }
+
+  /** A page's picture: a JPEG, as base64. */
+  materialPage(id: string, pageId: string) {
+    return this.call("get", `/materials/${id}/pages/${pageId}`, materialPageImageSchema);
+  }
+
+  deleteMaterialPage(id: string, pageId: string) {
+    return this.call("delete", `/materials/${id}/pages/${pageId}`, removedSchema);
   }
 
   /** Adds skills and roles to several materials at once. */

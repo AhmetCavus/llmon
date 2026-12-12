@@ -60,6 +60,7 @@ const skillIndexes = (await import("./skills/skills.repository.js")).ensureIndex
 const skillDocIndexes = (await import("./skills/docs.repository.js")).ensureIndexes;
 const sessionIndexes = (await import("./sessions/sessions.repository.js")).ensureIndexes;
 const roleIndexes = (await import("./roles/roles.repository.js")).ensureIndexes;
+const materialPageIndexes = (await import("./materials/pages.repository.js")).ensureIndexes;
 const materialIndexes = (await import("./materials/materials.repository.js")).ensureIndexes;
 
 const app = new Yappio({
@@ -95,6 +96,8 @@ app.use((server) => {
   api.use("/experience/import", express.json({ limit: "512kb" }));
   api.use("/briefs", express.json({ limit: "128kb" }));
   api.use("/skills/:id/docs", express.json({ limit: "128kb" }));
+  // One page of a note: a JPEG of up to 2 MB as base64.
+  api.use("/materials/:id/pages", express.json({ limit: "3mb" }));
   api.use("/roles/drafts", express.json({ limit: "512kb" }));
   api.use(express.json({ limit: "64kb" }));
   api.use("/account", accountRoutes);
@@ -122,4 +125,5 @@ await skillDocIndexes();
 await sessionIndexes();
 await roleIndexes();
 await materialIndexes();
+await materialPageIndexes();
 console.log("llmon is running with Yappio.");

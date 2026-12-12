@@ -12,6 +12,7 @@ import {
   learnerTags,
   MATERIAL_LIMITS,
   materialAssignSchema,
+  materialPageSaveSchema,
   materialSaveSchema,
   mergeTags,
   suggestTags,
@@ -128,4 +129,16 @@ test("focus and materials addresses", () => {
     tag: "exam prep",
   });
   assert.deepEqual(materialsFiltersOf(""), {});
+});
+
+test("a page is base64 of at most 2 MB within the side limit", () => {
+  const parse = (change: object) =>
+    materialPageSaveSchema.safeParse({ data: "/9j/", width: 800, height: 600, ...change }).success;
+  assert.ok(parse({}));
+  assert.ok(parse({ data: "A".repeat(Math.ceil(MATERIAL_LIMITS.pageBytes / 3) * 4) }));
+  assert.ok(!parse({ data: "" }));
+  assert.ok(!parse({ data: "data:image/jpeg;base64,/9j/" }));
+  assert.ok(!parse({ data: "A".repeat(Math.ceil(MATERIAL_LIMITS.pageBytes / 3) * 4 + 4) }));
+  assert.ok(!parse({ width: 0 }));
+  assert.ok(!parse({ height: MATERIAL_LIMITS.pageEdge + 1 }));
 });

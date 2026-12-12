@@ -1,7 +1,10 @@
-import type { Material, MaterialTag } from "@llmon/shared";
+import { MATERIAL_LIMITS, type Material, type MaterialTag } from "@llmon/shared";
 import { useState } from "react";
 import { useLearning } from "../../lib/learning";
+import { useNotePages } from "../../lib/notePages";
 import { useNotice } from "../../lib/notice";
+import { isPdf } from "../../lib/pageFiles";
+import { dateText } from "../../lib/plan";
 import { usePreferences } from "../../lib/preferences";
 import { confirmAction, Dialog } from "../Dialog";
 import {
@@ -12,33 +15,56 @@ import {
   type MaterialDraft,
   type MaterialProblems,
 } from "./MaterialFields";
+import { PagesField } from "./PagesField";
 
 const EMPTY: MaterialDraft = { label: "", text: "", tags: [], skillIds: [], roleIds: [] };
 
 /**
- * Adds a note without a session, or edits a material: its label, text, tags, skills and roles.
- * Deleting asks first.
+ * Adds a note without a session, or edits a material: its label, text, pages, tags, skills and
+ * roles. The note is stored before its pages; when a page fails, the dialog stays open on the
+ * stored note. The pages come first with `upload` and when the
+ * note has some. Deleting asks first.
  */
 export function MaterialDialog({
-  material,
+  material: opened,
+  upload = false,
   knownTags,
   onSaved,
   onClose,
 }: {
   material: Material | null;
+  upload?: boolean;
   knownTags: readonly MaterialTag[];
   onSaved: () => Promise<void>;
   onClose: () => void;
 }) {
-  const { copy } = usePreferences();
+  const { copy, locale } = usePreferences();
   const { notify } = useNotice();
-  const { session, failure } = useLearning();
+  const { session, today, failure } = useLearning();
   const text = copy.materials.dialog;
+  /** Set once the note is stored while the dialog stays open, so saving again updates it. */
+  const [stored, setStored] = useState<Material | null>(null);
+  const material = stored ?? opened;
+  const pages = useNotePages(opened);
   const [draft, setDraft] = useState<MaterialDraft>(() => (material ? draftOf(material) : EMPTY));
   const [problems, setProblems] = useState<MaterialProblems>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const isUnchanged = material !== null && sameDraft(draft, draftOf(material));
+  const isUnchanged = material !== null && sameDraft(draft, draftOf(material)) && !pages.changed;
+
+  /** A note without a label is named after its first file: a PDF's name, else the date. */
+  async function addFiles(files: File[]) {
+    const added = await pages.add(files);
+    const first = files[0];
+    if (added === 0 || !first) {
+      return;
+    }
+    const label = isPdf(first)
+      ? first.name.replace(/\.pdf$/i, "").slice(0, MATERIAL_LIMITS.label)
+      : copy.materials.pages.defaultLabel(dateText(locale, today));
+    setDraft((current) => (current.label.trim() ? current : { ...current, label }));
+    setProblems((current) => ({ ...current, label: undefined }));
+  }
 
   async function save() {
     const found = checkMaterial(copy, draft);
@@ -49,13 +75,17 @@ export function MaterialDialog({
     setBusy(true);
     setError(null);
     try {
-      if (material) {
-        await session.api.updateMaterial(material.id, draft);
-      } else {
-        await session.api.createMaterial(draft);
-      }
+      const saved = material
+        ? await session.api.updateMaterial(material.id, draft)
+        : await session.api.createMaterial(draft);
+      setStored(saved);
+      const hasAllPages = await pages.save(saved.id);
       await onSaved();
-      notify(material ? text.saved : text.created);
+      if (!hasAllPages) {
+        setBusy(false);
+        return;
+      }
+      notify(opened ? text.saved : text.created);
       onClose();
     } catch (failed) {
       setError(failure(failed));
@@ -79,14 +109,30 @@ export function MaterialDialog({
     }
   }
 
+  const pagesFirst = upload || Boolean(opened?.pages.length);
+  const pagesField = (
+    <PagesField
+      noteId={material?.id ?? null}
+      pages={pages}
+      busy={busy}
+      onFiles={(files) => void addFiles(files)}
+      onRemove={pages.remove}
+    />
+  );
+
   return (
-    <Dialog title={material ? text.edit : text.add} wide onClose={onClose}>
+    <Dialog
+      title={opened ? text.edit : upload ? copy.materials.upload : text.add}
+      wide
+      onClose={onClose}
+    >
       <form
         onSubmit={(event) => {
           event.preventDefault();
           void save();
         }}
       >
+        {pagesFirst && pagesField}
         <MaterialFields
           id="material"
           value={draft}
@@ -98,13 +144,18 @@ export function MaterialDialog({
             setProblems((current) => ({ ...current, [changed]: undefined }));
           }}
         />
+        {!pagesFirst && pagesField}
         {error && (
           <p className="danger" role="alert">
             {error}
           </p>
         )}
         <footer className="actionsrow">
-          <button className="btn primary" type="submit" disabled={busy || isUnchanged}>
+          <button
+            className="btn primary"
+            type="submit"
+            disabled={busy || pages.reading || isUnchanged}
+          >
             {text.save}
           </button>
           <button className="btn" type="button" onClick={onClose} disabled={busy}>
