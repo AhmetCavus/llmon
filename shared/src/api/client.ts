@@ -32,6 +32,7 @@ import {
   type PlanPreviewInput,
   type SessionCreate,
   type SessionEvidence,
+  type SessionPostpone,
   type SessionUpdate,
 } from "../plans.js";
 import { progressSchema, type ProgressUnit } from "../progress.js";
@@ -288,7 +289,7 @@ export class LlmonApi {
     return this.call("post", "/plans/apply", planAppliedSchema, input);
   }
 
-  /** The sessions of the week that starts on `monday`, for a learner whose date is `today`. */
+  /** The sessions of the current or next week, which starts on `monday`, for a learner whose date is `today`. */
   sessions(monday: string, today: string) {
     const query = new URLSearchParams({ week: monday, today });
     return this.call("get", `/sessions?${query}`, z.array(sessionSchema));
@@ -300,6 +301,11 @@ export class LlmonApi {
 
   updateSession(id: string, input: SessionUpdate) {
     return this.call("put", `/sessions/${id}`, sessionSchema, input);
+  }
+
+  /** Moves open sessions of this week to next week: all of them, or none when it is full. */
+  postponeSessions(input: SessionPostpone) {
+    return this.call("post", "/sessions/postpone", z.array(sessionSchema), input);
   }
 
   deleteSession(id: string) {

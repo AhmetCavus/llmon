@@ -6,7 +6,7 @@ import { dayShort, durationText } from "../../lib/plan";
 
 /**
  * The kit's session list: number, title with its goal, day and time, and Done or the row's
- * icon buttons (Focus, when offered, and Edit). Priorities shows each session's priority as a
+ * icon buttons (Focus and Postpone, when offered, and Edit). Priorities shows each session's priority as a
  * tag.
  */
 export function SessionRows({
@@ -14,6 +14,8 @@ export function SessionRows({
   skills,
   onOpen,
   onFocus,
+  onPostpone,
+  postponing = false,
   showPriority = false,
   empty,
 }: {
@@ -21,6 +23,9 @@ export function SessionRows({
   skills: readonly Skill[];
   onOpen: (id: string) => void;
   onFocus?: (id: string) => void;
+  onPostpone?: (session: Session) => void;
+  /** While sessions are being moved, no other move can start. */
+  postponing?: boolean;
   showPriority?: boolean;
   empty: string;
 }) {
@@ -71,6 +76,18 @@ export function SessionRows({
                     title={`${copy.focus.open}: ${session.title}`}
                   >
                     <Icon name="focus" size={16} />
+                  </button>
+                )}
+                {onPostpone && (
+                  <button
+                    type="button"
+                    className="icon-btn edu-row-action"
+                    disabled={postponing}
+                    onClick={() => onPostpone(session)}
+                    aria-label={`${copy.plan.postpone}: ${session.title}`}
+                    title={`${copy.plan.postpone}: ${session.title}`}
+                  >
+                    <Icon name="postpone" size={16} />
                   </button>
                 )}
                 <button

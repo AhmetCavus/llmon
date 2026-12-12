@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { goalClass, GoalDot } from "../components/learn/GoalTag";
-import { filterSkills, prioritySessions, scheduledMinutes, type Resource } from "@llmon/shared";
+import {
+  filterSkills,
+  prioritySessions,
+  scheduledMinutes,
+  type Resource,
+  type Session,
+} from "@llmon/shared";
 import { BrandMark } from "../components/BrandMark";
 import { confirmAction } from "../components/Dialog";
 import { Icon } from "../components/Icon";
@@ -10,7 +16,7 @@ import { SessionRows } from "../components/plan/SessionRows";
 import { useAssistantPage } from "../lib/assistant";
 import { useLearning } from "../lib/learning";
 import { useNotice } from "../lib/notice";
-import { dayNumber, dayShort, durationText, weekRange } from "../lib/plan";
+import { dayLabel, dayNumber, dayShort, durationText, weekRange } from "../lib/plan";
 import { usePreferences } from "../lib/preferences";
 import { focusPath, linkHandler, navigate, profilePath, useRoute } from "../lib/router";
 
@@ -21,22 +27,35 @@ type Open =
   { kind: "build"; skillId?: string } | { kind: "add" } | { kind: "session"; id: string } | null;
 
 /**
- * The Education Plan from the design kit: this week's sessions (Week), open sessions by
+ * The Education Plan from the design kit: this week's sessions and those postponed to next week (Week), open sessions by
  * priority (Priorities) and the resources kept from plans (Resources). "Build a plan" turns
  * a learning goal into sessions; `?session=<id>` opens a session, as the Dashboard links it.
  */
 export function EducationPage() {
   const { copy, locale } = usePreferences();
   const { notify } = useNotice();
-  const { session, loaded, skills, sessions, resources, week, today, refresh, failure } =
-    useLearning();
+  const {
+    session,
+    loaded,
+    skills,
+    sessions,
+    nextSessions,
+    resources,
+    week,
+    nextWeek,
+    today,
+    refresh,
+    failure,
+  } = useLearning();
   const route = useRoute();
   const text = copy.plan;
   const view = copy.views.education;
   const [tab, setTab] = useState<Tab>("week");
   const [open, setOpen] = useState<Open>(null);
   const goals = filterSkills(skills, "learning", locale);
-  const remaining = sessions.filter((entry) => !entry.done).length;
+  const openSessions = sessions.filter((entry) => !entry.done);
+  const remaining = openSessions.length;
+  const [postponing, setPostponing] = useState(false);
 
   const linked = route.query.get("session");
   useEffect(() => {
@@ -49,7 +68,9 @@ export function EducationPage() {
   const openSession = (id: string) => setOpen({ kind: "session", id });
   const openFocus = (id: string) => navigate(focusPath(id));
   const current =
-    open?.kind === "session" ? (sessions.find((entry) => entry.id === open.id) ?? null) : null;
+    open?.kind === "session"
+      ? ([...sessions, ...nextSessions].find((entry) => entry.id === open.id) ?? null)
+      : null;
 
   // The assistant opens the plan builder for a goal and completes sessions of this week.
   useAssistantPage({
@@ -73,6 +94,34 @@ export function EducationPage() {
       },
     },
   });
+
+  /** Moves open sessions to next week and says where a single one went. */
+  async function postpone(moving: readonly Session[]) {
+    setPostponing(true);
+    try {
+      const moved = await session.api.postponeSessions({
+        today,
+        ids: moving.map((entry) => entry.id),
+      });
+      await refresh("sessions");
+      const only = moved.length === 1 ? moved[0] : undefined;
+      notify(
+        only
+          ? text.postponed(only.title, `${dayLabel(locale, only.date)}, ${only.start}`)
+          : text.postponedMany(moved.length),
+      );
+    } catch (error) {
+      notify(failure(error));
+    } finally {
+      setPostponing(false);
+    }
+  }
+
+  function postponeOpen() {
+    if (confirmAction(text.postponeConfirm(remaining))) {
+      void postpone(openSessions);
+    }
+  }
 
   async function removeResource(resource: Resource) {
     if (!confirmAction(text.removeResourceConfirm(resource.title))) {
@@ -146,10 +195,40 @@ export function EducationPage() {
             skills={skills}
             onOpen={openSession}
             onFocus={openFocus}
+            onPostpone={(entry) => void postpone([entry])}
+            postponing={postponing}
             empty={text.noSessionsText}
           />
         )}
+        {remaining > 0 && (
+          <div className="actionsrow">
+            <button
+              type="button"
+              className="btn edu-small"
+              disabled={postponing}
+              onClick={postponeOpen}
+            >
+              <Icon name="postpone" size={16} /> {text.postponeOpen}
+            </button>
+          </div>
+        )}
       </section>
+      {nextSessions.length > 0 && (
+        <section className="surface" aria-labelledby="plan-next-week">
+          <div className="part">
+            <h2 id="plan-next-week">{text.nextWeekTitle(weekRange(locale, nextWeek))}</h2>
+            <span className="meta">
+              {text.scheduled(durationText(copy, scheduledMinutes(nextSessions)))}
+            </span>
+          </div>
+          <SessionRows
+            sessions={nextSessions}
+            skills={skills}
+            onOpen={openSession}
+            empty={text.noSessionsText}
+          />
+        </section>
+      )}
     </>
   );
 
@@ -164,6 +243,8 @@ export function EducationPage() {
         skills={skills}
         onOpen={openSession}
         onFocus={openFocus}
+        onPostpone={(entry) => void postpone([entry])}
+        postponing={postponing}
         showPriority
         empty={text.noOpen}
       />

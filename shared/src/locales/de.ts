@@ -749,6 +749,18 @@ export const de: Copy = {
     remaining: (count: number) => `${count} offen`,
     weekLabel: "Lerneinheiten dieser Woche",
     sessionsTitle: "Lerneinheiten",
+    nextWeekTitle: (range: string) => `Nächste Woche · ${range}`,
+    postpone: "Auf nächste Woche verschieben",
+    postponeOpen: "Offene Einheiten verschieben",
+    postponeConfirm: (count: number) =>
+      count === 1
+        ? "Die offene Einheit dieser Woche auf nächste Woche verschieben?"
+        : `Alle ${count} offenen Einheiten dieser Woche auf nächste Woche verschieben?`,
+    postponed: (title: string, when: string) => `„${title}“ verschoben auf ${when}.`,
+    postponedMany: (count: number) =>
+      count === 1
+        ? "1 Einheit auf nächste Woche verschoben."
+        : `${count} Einheiten auf nächste Woche verschoben.`,
     prioritiesTitle: "Lernprioritäten",
     prioritiesNote: "Priorität, dann Uhrzeit",
     noOpen: "Keine offenen Einheiten in dieser Woche.",
@@ -911,6 +923,9 @@ export const de: Copy = {
       week_full: "Diese Woche enthält so viele Einheiten, wie llmon erlaubt. Lösche zuerst eine.",
       not_a_goal: "Diese Fähigkeit ist kein Lernziel mehr. Wähle ein anderes Lernziel.",
       outside_week: "Wähle einen Tag der aktuellen Woche.",
+      not_postponable: "Eine erledigte Einheit kann nicht verschoben werden.",
+      next_week_full: "Nächste Woche ist dafür kein Platz. Es wurde nichts verschoben.",
+      not_this_week: "Eine Einheit kann nur in ihrer eigenen Woche erledigt werden.",
       session_limit: "Du hast die Zahl an Einheiten erreicht, die llmon für dich speichern kann.",
       resource_limit: "Du hast die Zahl an Ressourcen erreicht, die llmon für dich speichern kann.",
       past_midnight: "Eine Einheit muss bis Mitternacht enden.",

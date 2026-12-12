@@ -1079,9 +1079,9 @@ test("sessions: CRUD, overlaps, the current week, foreign ids and the week limit
     call("GET", api(`/sessions?${new URLSearchParams({ week: monday, today })}`), who);
   assert.deepEqual((await list()).json.data, []);
   assert.equal(
-    (await call("GET", api(`/sessions?week=${addDays(monday, 7)}&today=${today}`), token)).status,
+    (await call("GET", api(`/sessions?week=${addDays(monday, 14)}&today=${today}`), token)).status,
     400,
-    "another week is not listed",
+    "only this and next week are not listed",
   );
   assert.equal(
     (await call("GET", api(`/sessions?week=${monday}&today=${addDays(today, 3)}`), token)).status,
@@ -1178,6 +1178,91 @@ test("sessions: CRUD, overlaps, the current week, foreign ids and the week limit
   }
   const full = await add({ skillId: busySkill, date: week[6], start: "20:00", minutes: 30 }, busy);
   assert.equal(full.json.error, "week_full");
+});
+
+test("sessions: postponing to next week, all or none, and bringing one back", async () => {
+  const token = await account("postponer");
+  const other = await account("postponer-other");
+  const skillId = await learningSkill(token, "Kotlin Multiplatform");
+  const { today, week } = thisWeek();
+  const next = week.map((date) => addDays(date, 7));
+  const list = async (days: string[]) =>
+    (await call("GET", api(`/sessions?${new URLSearchParams({ week: days[0]!, today })}`), token))
+      .json.data as any[];
+  const add = async (date: string, start: string, minutes = 60) => {
+    const body = { today, skillId, title: `At ${start}`, date, start, minutes };
+    const result = await call("POST", api("/sessions"), token, body);
+    assert.equal(result.status, 200, JSON.stringify(result.json));
+    return result.json.data;
+  };
+  const postpone = (ids: string[], who = token) =>
+    call("POST", api("/sessions/postpone"), who, { today, ids });
+  const update = (session: any, body: object) => {
+    const { date, start, minutes, priority, done } = session;
+    const fields = { today, date, start, minutes, priority, done, ...body };
+    return call("PUT", api(`/sessions/${session.id}`), token, fields);
+  };
+
+  const first = await add(week[3]!, "18:00");
+  const steps = [10, 20, 30].map((minutes) => ({ text: "Do it", minutes }));
+  const wording = { title: "Demo", outcome: "", steps, deliverable: "A demo", doneWhen: "It runs" };
+  assert.equal((await update(first, { wording })).status, 200);
+  assert.equal((await postpone([first.id], other)).status, 404, "foreign session");
+  assert.equal((await postpone([])).status, 400);
+  const moved = await postpone([first.id]);
+  assert.equal(moved.status, 200, JSON.stringify(moved.json));
+  const [stored] = moved.json.data;
+  assert.deepEqual(
+    [stored.id, stored.date, stored.start, stored.title, stored.steps],
+    [first.id, next[3], "18:00", "Demo", steps],
+  );
+  assert.deepEqual(await list(week), []);
+  assert.deepEqual(await list(next), moved.json.data);
+  assert.equal((await postpone([first.id])).status, 404, "already in next week");
+  assert.equal((await update(stored, { done: true })).json.error, "not_this_week");
+
+  // The time is taken next week now; a completed session in the choice moves nothing.
+  const second = await add(week[3]!, "18:00");
+  const third = await add(week[4]!, "10:00");
+  const finished = await add(week[5]!, "10:00");
+  assert.equal((await update(finished, { done: true })).status, 200);
+  const refused = await postpone([second.id, finished.id]);
+  assert.equal(refused.json.error, "not_postponable");
+  assert.equal((await list(week)).length, 3);
+  assert.equal((await postpone([second.id, third.id])).status, 200);
+  assert.deepEqual(
+    (await list(next)).map((session) => [session.id, session.date, session.start]),
+    [
+      [second.id, next[3], "09:00"],
+      [first.id, next[3], "18:00"],
+      [third.id, next[4], "10:00"],
+    ],
+  );
+  assert.deepEqual(
+    (await list(week)).map((session) => session.id),
+    [finished.id],
+  );
+
+  // Back to this week, where its time must be free, and to a chosen day of next week.
+  const taken = await update(stored, { date: week[5], start: "10:30" });
+  assert.equal(taken.json.error, "session_overlap");
+  assert.equal((await update(stored, { date: week[6] })).status, 200);
+  assert.equal((await update(stored, { date: next[6] })).status, 200);
+  assert.equal((await update(stored, { date: addDays(next[6]!, 1) })).json.error, "outside_week");
+
+  // Next week without free time: nothing moves.
+  for (const { id } of await list(next)) {
+    await call("DELETE", api(`/sessions/${id}`), token);
+  }
+  for (const date of next) {
+    for (const start of ["07:00", "15:00"]) {
+      const block = await add(week[0]!, "00:00", 480);
+      assert.equal((await update(block, { date, start })).status, 200);
+    }
+  }
+  const stuck = await add(week[2]!, "18:00");
+  assert.equal((await postpone([stuck.id])).json.error, "next_week_full");
+  assert.ok((await list(week)).some((session) => session.id === stuck.id));
 });
 
 test("evidence and progress: completed sessions of any week, read-only past periods", async () => {

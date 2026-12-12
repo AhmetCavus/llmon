@@ -48,7 +48,16 @@ export function SessionDialog({
 }) {
   const { copy, locale } = usePreferences();
   const { notify } = useNotice();
-  const { session: auth, skills, resources, week, today, refresh, failure } = useLearning();
+  const {
+    session: auth,
+    skills,
+    resources,
+    week,
+    nextWeek,
+    today,
+    refresh,
+    failure,
+  } = useLearning();
   const text = copy.plan.session;
   const goals = filterSkills(skills, "learning", locale);
   const [form, setForm] = useState({
@@ -75,13 +84,18 @@ export function SessionDialog({
     : null;
   const [wording, setWording] = useState<WordingValue | null>(null);
   const [wordingProblems, setWordingProblems] = useState<WordingProblems>({});
-  const canReword = Boolean(session && week.includes(session.date));
+  const isEditableWeek = (date: string) => week.includes(date) || nextWeek.includes(date);
+  const canReword = Boolean(session && isEditableWeek(session.date));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
   const goal = skills.find((skill) => skill.id === form.skillId);
-  const days = week.includes(form.date) ? week : [form.date, ...week];
+  // An open session can move to next week and back; there it cannot be completed yet.
+  const canPostpone = Boolean(session && !form.done);
+  const isNextWeek = nextWeek.includes(form.date);
+  const offered = canPostpone ? [...week, ...nextWeek] : week;
+  const days = offered.includes(form.date) ? offered : [form.date, ...offered];
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -284,7 +298,7 @@ export function SessionDialog({
             ))}
           </select>
         </label>
-        {session && (
+        {session && !isNextWeek && (
           <label className="checkrow">
             <input
               type="checkbox"

@@ -713,6 +713,16 @@ export const en = {
     remaining: (count: number) => `${count} remaining`,
     weekLabel: "Learning sessions this week",
     sessionsTitle: "Learning sessions",
+    nextWeekTitle: (range: string) => `Next week · ${range}`,
+    postpone: "Postpone to next week",
+    postponeOpen: "Postpone open sessions",
+    postponeConfirm: (count: number) =>
+      count === 1
+        ? "Move this week's open session to next week?"
+        : `Move all ${count} open sessions of this week to next week?`,
+    postponed: (title: string, when: string) => `“${title}” moved to ${when}.`,
+    postponedMany: (count: number) =>
+      count === 1 ? "1 session moved to next week." : `${count} sessions moved to next week.`,
     prioritiesTitle: "Learning priorities",
     prioritiesNote: "Priority, then session time",
     noOpen: "No open sessions this week.",
@@ -868,6 +878,9 @@ export const en = {
       week_full: "This week holds as many sessions as llmon allows. Delete one first.",
       not_a_goal: "This skill is no longer a learning goal. Choose another goal.",
       outside_week: "Choose a day in the current week.",
+      not_postponable: "A completed session cannot be postponed.",
+      next_week_full: "Next week has no room for this. Nothing was moved.",
+      not_this_week: "A session can only be completed in its own week.",
       session_limit: "You have reached the number of sessions llmon can keep for you.",
       resource_limit: "You have reached the number of resources llmon can keep for you.",
       past_midnight: "A session must end by midnight.",

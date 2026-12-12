@@ -2115,7 +2115,16 @@ th .skill-pick input {
 }
 @media (max-width: 640px) {
   .edu-session {
-    grid-template-columns: 22px minmax(0, 1fr) max-content max-content;
+    grid-template-columns: 22px minmax(0, 1fr) max-content;
+  }
+  /* The actions sit under the time, so the title keeps its width. */
+  .edu-session > .edu-index,
+  .edu-session > .edu-session-main {
+    grid-row: 1 / span 2;
+  }
+  .edu-session > .edu-time + * {
+    grid-column: 3;
+    justify-self: end;
   }
   .edu-row-action {
     min-width: 32px;

@@ -122,6 +122,22 @@ export async function update(
   return record ? toSession(record) : null;
 }
 
+/** Moves sessions that are still open to their new day and time. */
+export async function moveOpen(
+  ownerId: string,
+  slots: ReadonlyMap<string, { date: string; start: string }>,
+): Promise<void> {
+  const updatedAt = new Date();
+  await Promise.all(
+    [...slots].map(([id, { date, start }]) =>
+      SessionModel.model.updateOne(
+        { ...ownedRecord(ownerId, id), done: false },
+        { date, start, updatedAt },
+      ),
+    ),
+  );
+}
+
 /**
  * Sets the evidence of a session that is still complete, in any week; null when the session
  * is missing, another account's or no longer complete.
