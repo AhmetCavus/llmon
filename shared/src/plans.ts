@@ -270,6 +270,51 @@ export function placeSessions(
   return { full: false, slots: placed };
 }
 
+/** The week after the week of `today`, Monday to Sunday. */
+export function nextWeekOf(today: string): string[] {
+  return weekOf(addDays(today, 7));
+}
+
+/**
+ * Where sessions go when they are postponed by a week, by id. Each keeps its weekday and time
+ * when that is free; only then do the others get a free slot between 09:00 and 21:00, on the
+ * same weekday first, so a displaced session never takes another one's own time. Null when any
+ * one does not fit.
+ */
+export function postponeSlots(
+  moving: readonly (Slot & { id: string })[],
+  nextWeek: readonly Slot[],
+): Map<string, Slot> | null {
+  const slots = new Map<string, Slot>();
+  const busy: Slot[] = [...nextWeek];
+  const place = (id: string, slot: Slot) => {
+    slots.set(id, slot);
+    busy.push(slot);
+  };
+  const displaced: (Slot & { id: string })[] = [];
+  for (const { id, date, start, minutes } of sortSessions(moving)) {
+    const same = { date: addDays(date, 7), start, minutes };
+    if (overlaps(same, busy)) {
+      displaced.push({ id, ...same });
+    } else {
+      place(id, same);
+    }
+  }
+  for (const { id, date, minutes } of displaced) {
+    const monday = weekOf(date)[0]!;
+    const otherDays = weekOf(date).filter((day) => day !== date);
+    const blocked = otherDays.map((day) => ({ date: day, start: "00:00", minutes: 24 * 60 }));
+    const whole = { today: monday, now: "00:00" };
+    const sameDay = placeSessions([{ minutes }], [...busy, ...blocked], whole);
+    const placement = sameDay.full ? placeSessions([{ minutes }], busy, whole) : sameDay;
+    if (placement.full) {
+      return null;
+    }
+    place(id, placement.slots[0]!);
+  }
+  return slots;
+}
+
 // ---------------------------------------------------------------------------------------
 // Contracts
 
@@ -411,6 +456,13 @@ export const sessionUpdateSchema = z
   })
   .refine((value) => endsInDay(value.start, value.minutes), pastMidnight);
 export type SessionUpdate = z.input<typeof sessionUpdateSchema>;
+
+/** Open sessions of the current week to move to next week. */
+export const sessionPostponeSchema = z.object({
+  ...localDay,
+  ids: z.array(identifier).min(1).max(PLAN_LIMITS.sessionsPerWeek),
+});
+export type SessionPostpone = z.input<typeof sessionPostponeSchema>;
 
 /**
  * The evidence of a completed session, in any week. Both empty clears it. The link is only

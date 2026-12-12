@@ -167,6 +167,37 @@ const FIXTURES: Fixture[] = [
     },
   },
   {
+    name: "Terraform with documentation",
+    goal: { name: "Terraform", level: "exploring", target: "independent", outcome: "" },
+    minutes: 180,
+    locale: "en",
+    context: {
+      ...none,
+      documentation: [
+        '[Terraform · entry "Team conventions" · Remote state]\nState lives in an S3 bucket per environment. Locking uses a DynamoDB table named tf-locks. Never run apply from a laptop; open a pull request and let CI plan it.',
+        '[Terraform · entry "Team conventions" · Modules]\nA module has main.tf, variables.tf and outputs.tf. Every variable has a description and a type. Pin provider versions in versions.tf.',
+      ],
+    },
+  },
+  {
+    name: "Kotlin Coroutines in German with documentation",
+    goal: {
+      name: "Kotlin Coroutines",
+      level: "exploring",
+      target: "practising",
+      outcome: "Netzwerkaufrufe ohne blockierte Oberfläche ausführen",
+    },
+    minutes: 120,
+    locale: "de",
+    context: {
+      ...none,
+      documentation: [
+        '[Kotlin Coroutines · entry "Spickzettel" · Dispatcher]\nDispatchers.IO ist für Netzwerk und Dateien, Dispatchers.Default für Rechenarbeit, Dispatchers.Main für die Oberfläche. Mit withContext wechselt man den Dispatcher.',
+        '[Kotlin Coroutines · entry "Spickzettel" · Abbruch]\nEin abgebrochener Scope bricht alle Kinder ab. Lange Schleifen prüfen isActive oder rufen ensureActive auf.',
+      ],
+    },
+  },
+  {
     name: "SQL performance in German",
     goal: {
       name: "SQL-Performance",

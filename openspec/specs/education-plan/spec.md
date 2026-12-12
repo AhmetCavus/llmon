@@ -73,7 +73,7 @@ llmon SHALL place proposed sessions in free time of the current week (Monday to 
 
 The Education Plan view SHALL offer Week, Priorities and Resources:
 
-- **Week** SHALL show the current week's days with each session's start time and duration, the time scheduled this week, and the list of this week's sessions with the number still open.
+- **Week** SHALL show the current week's days with each session's start time and duration, the time scheduled this week, and the list of this week's sessions with the number still open. Next week's sessions SHALL be listed below, outside this week's figures.
 - **Priorities** SHALL list open sessions by priority (High, Normal, Low), then time.
 - **Resources** SHALL list accepted resources and certificates grouped by goal.
 
@@ -87,9 +87,14 @@ The Education Plan view SHALL offer Week, Priorities and Resources:
 - **WHEN** an open High session is scheduled after an open Normal session
 - **THEN** the High session is listed first
 
+#### Scenario: Next week's sessions
+
+- **WHEN** the learner has postponed a session to next week
+- **THEN** it is listed under next week with its day and time, and this week's scheduled time no longer includes it
+
 ### Requirement: Session dialog
 
-The learner SHALL be able to open a session to change its day within the current week, start time, duration (5 to 480 minutes) and priority, mark it complete or open again, or delete it. The learner SHALL also be able to add a session for a Learning skill by hand. A changed session SHALL keep the no-overlap rule and explain a conflict. For a completed session, the dialog SHALL also show its evidence note and link and let the learner change them.
+The learner SHALL be able to open a session to change its day within the current week or, while it is open, next week, start time, duration (5 to 480 minutes) and priority, mark it complete or open again, or delete it. The learner SHALL also be able to add a session for a Learning skill by hand. A changed session SHALL keep the no-overlap rule and explain a conflict. For a completed session, the dialog SHALL also show its evidence note and link and let the learner change them.
 
 #### Scenario: Complete a session
 
@@ -105,6 +110,16 @@ The learner SHALL be able to open a session to change its day within the current
 
 - **WHEN** the learner opens a completed session that has the evidence note "Demo runs on Android"
 - **THEN** the dialog shows the note and can change it, and the same evidence shows in Progress
+
+#### Scenario: Bring a session back
+
+- **WHEN** the learner opens a session of next week and chooses a free time this week
+- **THEN** it is listed in this week again
+
+#### Scenario: Not completable ahead of its week
+
+- **WHEN** a session lies in next week
+- **THEN** it cannot be marked complete
 
 ### Requirement: Resource and certificate suggestions
 
@@ -189,7 +204,8 @@ A plan request SHALL give the model the meaning of each skill level, and also:
 - the brief review's verdict and note for the requirements behind the goal;
 - the learner's Established skills;
 - the sessions already completed for this goal;
-- the goal's open milestones, in their order.
+- the goal's open milestones, in their order;
+- fitting passages of the goal's documentation.
 
 It SHALL include nothing of another learner.
 
@@ -207,6 +223,16 @@ It SHALL include nothing of another learner.
 
 - **WHEN** the goal "Kubernetes" has the done milestone "Run a local cluster" and the open milestone "Deploy a service with a Helm chart"
 - **THEN** the request lists only "Deploy a service with a Helm chart" as an open milestone
+
+#### Scenario: Sessions build on the documentation
+
+- **WHEN** the goal "Kotlin Multiplatform" has an entry on expect/actual and the learner's aim for the week is "Use expect/actual for the camera"
+- **THEN** the request carries the matching passages, within a limit of 4 passages and 3,000 characters
+
+#### Scenario: No documentation
+
+- **WHEN** the learner builds a plan for a goal without documentation
+- **THEN** the request is the same as before documentation existed
 
 ### Requirement: Learner answers in the plan builder
 
@@ -433,7 +459,7 @@ The limits are: a title of 1 to 120 characters, an outcome of at most 300, steps
 
 ### Requirement: Rewording a session
 
-For a session in the current week, the session dialog SHALL let the learner change its title, outcome, steps (add, remove, reorder, change their text and minutes), deliverable and done-when check, whether the session was planned or added by hand, within the limits of a planned session. A reworded session SHALL keep its source (planned by the model, from the template or added by hand).
+For a session in the current or next week, the session dialog SHALL let the learner change its title, outcome, steps (add, remove, reorder, change their text and minutes), deliverable and done-when check, whether the session was planned or added by hand, within the limits of a planned session. A reworded session SHALL keep its source (planned by the model, from the template or added by hand).
 
 #### Scenario: Reword a planned session
 
@@ -481,3 +507,31 @@ Deleting a session SHALL keep the materials made in its Focus; they lose only th
 
 - **WHEN** the learner deletes a session with two notes and confirms
 - **THEN** the session is gone and both notes remain in Materials without a session
+
+### Requirement: Postpone sessions to next week
+
+llmon SHALL let the learner postpone an open session of the current week to next week, and postpone all open sessions of the current week at once after a confirmation. A postponed session SHALL keep its weekday and start time when that time is free next week; otherwise llmon SHALL place it in free time of next week between 09:00 and 21:00, on the same weekday first. Everything else about it SHALL stay the same.
+
+#### Scenario: Same time next week
+
+- **WHEN** the learner postpones Thursday's 18:00 session and next Thursday 18:00 is free
+- **THEN** it moves to next Thursday 18:00 with its steps unchanged, and llmon names that day and time
+
+#### Scenario: Time taken next week
+
+- **WHEN** next Thursday 18:00 is taken
+- **THEN** the session moves to other free time next week without overlapping
+
+#### Scenario: Postpone the rest of the week
+
+- **WHEN** the week has one completed and three open sessions and the learner confirms postponing the open ones
+- **THEN** the three move to next week and the completed one stays
+
+### Requirement: Postponing moves all or none
+
+When next week has no room for all of the chosen sessions, llmon SHALL move none and say so.
+
+#### Scenario: No room
+
+- **WHEN** next week cannot take all chosen sessions
+- **THEN** every session stays where it is and llmon says next week is full

@@ -5,6 +5,7 @@ export * from "./api/client.js";
 export * from "./project.js";
 export * from "./model.js";
 export * from "./skills.js";
+export * from "./skillDocs.js";
 export * from "./experience.js";
 export * from "./briefs.js";
 export * from "./roles.js";

@@ -2,10 +2,13 @@ import {
   calendarDate,
   fitSteps,
   isPlausibleToday,
+  nextWeekOf,
   overlaps,
   PLAN_LIMITS,
+  postponeSlots,
   sessionCreateSchema,
   sessionEvidenceSchema,
+  sessionPostponeSchema,
   sessionUpdateSchema,
   weekOf,
   type Session,
@@ -21,8 +24,9 @@ import * as repository from "./sessions.repository.js";
 type SessionUpdateFields = z.output<typeof sessionUpdateSchema>;
 
 /**
- * Sessions of the learner's current week. The browser sends its local `today`; it is accepted
- * within one day of the server's date, and every new or moved session must lie in its week.
+ * Sessions of the learner's current week, and of next week once postponed. The browser sends its
+ * local `today`; it is accepted within one day of the server's date. A new session must lie in
+ * its week, a moved one in that week or the next.
  */
 
 const invalidInput = () => new LlmonError(400, "invalid_input");
@@ -87,11 +91,11 @@ export async function weekSessions(ownerId: string, week: readonly string[]): Pr
 
 const listQuerySchema = z.object({ week: calendarDate, today: calendarDate });
 
-/** The sessions of the learner's current week, in time order. */
+/** The sessions of the learner's current or next week, in time order. */
 export async function list(account: Account, query: unknown): Promise<Session[]> {
   const { week: monday, today } = listQuerySchema.parse(query);
-  const week = currentWeek(today);
-  if (week[0] !== monday) {
+  const week = [currentWeek(today), nextWeekOf(today)].find((days) => days[0] === monday);
+  if (!week) {
     throw invalidInput();
   }
   return weekSessions(account.id, week);
@@ -124,7 +128,35 @@ export async function create(account: Account, input: unknown): Promise<Session>
 }
 
 /**
- * Moves, resizes, reprioritises or completes a session; it stays in the current week. With
+ * Moves open sessions of the current week to next week, all or none: an id outside this week
+ * reads as not found, and nothing moves when next week has no room for every one.
+ */
+export async function postpone(account: Account, input: unknown): Promise<Session[]> {
+  const { today, ids } = sessionPostponeSchema.parse(input);
+  const thisWeek = await weekSessions(account.id, currentWeek(today));
+  const chosen = new Set(ids);
+  const moving = thisWeek.filter((session) => chosen.has(session.id));
+  if (moving.length !== chosen.size) {
+    throw notFound();
+  }
+  if (moving.some((session) => session.done)) {
+    throw new LlmonError(409, "not_postponable");
+  }
+  const nextWeek = nextWeekOf(today);
+  const existing = await weekSessions(account.id, nextWeek);
+  const isOverLimit = existing.length + moving.length > PLAN_LIMITS.sessionsPerWeek;
+  const slots = isOverLimit ? null : postponeSlots(moving, existing);
+  if (!slots) {
+    throw new LlmonError(409, "next_week_full");
+  }
+  await repository.moveOpen(account.id, slots);
+  const stored = await weekSessions(account.id, nextWeek);
+  return stored.filter((session) => chosen.has(session.id));
+}
+
+/**
+ * Moves, resizes, reprioritises or completes a session; it stays in the current or next week,
+ * and can be completed only in the current one. With
  * `wording`, the learner's own title, outcome, steps, result and check replace the session's,
  * without the model's quality checks; the source stays.
  */
@@ -134,9 +166,20 @@ export async function update(account: Account, id: string, input: unknown): Prom
   if (!session) {
     throw notFound();
   }
-  const week = currentWeek(fields.today);
+  const thisWeek = currentWeek(fields.today);
+  const nextWeek = nextWeekOf(fields.today);
+  const isNextWeek = nextWeek.includes(fields.date);
+  const week = isNextWeek ? nextWeek : thisWeek;
   assertInWeek(week, fields.date);
-  assertFree({ ...fields, id }, await weekSessions(account.id, week));
+  if (isNextWeek && fields.done) {
+    throw new LlmonError(409, "not_this_week");
+  }
+  const others = (await weekSessions(account.id, week)).filter((entry) => entry.id !== id);
+  const entersWeek = !week.includes(session.date);
+  if (entersWeek && others.length >= PLAN_LIMITS.sessionsPerWeek) {
+    throw new LlmonError(409, isNextWeek ? "next_week_full" : "week_full");
+  }
+  assertFree({ ...fields, id }, others);
   const doneAt = !fields.done
     ? null
     : session.done && session.doneAt

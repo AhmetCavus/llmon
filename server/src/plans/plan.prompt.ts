@@ -123,6 +123,8 @@ export type PlanPromptInput = {
     completed: readonly { title: string; outcome: string; deliverable: string }[];
     /** The goal's milestones the learner has not ticked yet, in their order. */
     milestones?: readonly string[];
+    /** Passages of the goal's documentation that fit this plan, each with its entry's label. */
+    documentation?: readonly string[];
   };
   /** The learner's answers in the plan builder. */
   answers?: { aim: string; style: LearningStyle; setup: string };
@@ -188,8 +190,13 @@ const listOr = (lines: readonly string[], empty: string) =>
 export const MILESTONE_RULE =
   "The learner listed open milestones for this goal in <open_milestones>: work towards the first of them, in their order.";
 
+/** Added only with fitting passages, for the same reason. */
+export const DOCUMENTATION_RULE =
+  "The learner keeps documentation for this goal; <documentation> holds the passages that fit this plan. Use them to choose concrete steps, and name the entry in a step that works with it.";
+
 export function planMessages(input: PlanPromptInput): InferenceMessage[] {
   const milestones = input.context?.milestones ?? [];
+  const documentation = input.context?.documentation ?? [];
   const goal = [
     `Skill: ${input.goal.name}`,
     `Current level: ${input.goal.level}`,
@@ -214,7 +221,7 @@ export function planMessages(input: PlanPromptInput): InferenceMessage[] {
   return [
     {
       role: "system",
-      content: `${PLAN_INSTRUCTIONS}${milestones.length > 0 ? `\n\n${MILESTONE_RULE}` : ""}\n\nWrite titles, steps, deliverables, checks, outcomes and reasons in ${LANGUAGES[input.locale]}.`,
+      content: `${PLAN_INSTRUCTIONS}${milestones.length > 0 ? `\n\n${MILESTONE_RULE}` : ""}${documentation.length > 0 ? `\n\n${DOCUMENTATION_RULE}` : ""}\n\nWrite titles, steps, deliverables, checks, outcomes and reasons in ${LANGUAGES[input.locale]}.`,
     },
     {
       role: "user",
@@ -236,6 +243,7 @@ export function planMessages(input: PlanPromptInput): InferenceMessage[] {
           ),
         ),
         ...(milestones.length > 0 ? [fenced("open_milestones", listOr(milestones, ""))] : []),
+        ...(documentation.length > 0 ? [fenced("documentation", documentation.join("\n\n"))] : []),
         fenced(
           "learner",
           [

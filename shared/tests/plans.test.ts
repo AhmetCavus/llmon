@@ -16,6 +16,7 @@ import {
   normalisePlanAnswer,
   overlaps,
   placeSessions,
+  postponeSlots,
   planApplySchema,
   planPreviewInputSchema,
   planPriority,
@@ -728,4 +729,36 @@ test("a hand-edited session keeps the plan's limits but not the model's checks",
     [20, 20, 20],
     "hand-edited minutes keep their proportions",
   );
+});
+
+test("postponed sessions keep their time, else get a free slot, or none moves", () => {
+  const slot = (id: string, date: string, start: string, minutes = 60) => ({
+    id,
+    date,
+    start,
+    minutes,
+  });
+  const at = (slots: Map<string, { date: string; start: string }> | null) =>
+    Object.fromEntries([...(slots ?? [])].map(([id, { date, start }]) => [id, `${date} ${start}`]));
+  // 2026-12-10 is a Thursday; a time outside 09:00-21:00 is kept when it is free.
+  assert.deepEqual(at(postponeSlots([slot("a", "2026-12-10", "22:15")], [])), {
+    a: "2026-12-17 22:15",
+  });
+  // "a" is displaced to the first free time that day, but never onto "b", which keeps its own.
+  assert.deepEqual(
+    at(
+      postponeSlots(
+        [slot("a", "2026-12-10", "08:00"), slot("b", "2026-12-10", "09:00")],
+        [slot("x", "2026-12-17", "08:30", 30)],
+      ),
+    ),
+    { a: "2026-12-17 10:00", b: "2026-12-17 09:00" },
+  );
+  // The weekday is taken: the first free time of the week.
+  const day = (date: string) => slot(date, date, "00:00", 24 * 60);
+  assert.deepEqual(at(postponeSlots([slot("a", "2026-12-10", "18:00")], [day("2026-12-17")])), {
+    a: "2026-12-14 09:00",
+  });
+  const full = [14, 15, 16, 17, 18, 19, 20].map((date) => day(`2026-12-${date}`));
+  assert.equal(postponeSlots([slot("a", "2026-12-10", "18:00")], full), null);
 });

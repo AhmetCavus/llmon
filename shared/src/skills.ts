@@ -36,6 +36,7 @@ export const SKILL_LIMITS = {
   strategyText: 300,
   milestones: 8,
   milestoneText: 120,
+  docsOutline: 3_000,
 } as const;
 
 /** The colours a learning goal can have; the web maps each name to light and dark values. */
@@ -289,6 +290,8 @@ export const skillDetailsRequestSchema = z.object({
     .default([]),
   level: z.enum(SKILL_LEVELS).default("unassessed"),
   target: z.enum(SKILL_LEVELS).default("independent"),
+  /** Labels and headings of the documentation in the dialog (`docsOutline`). */
+  outline: z.string().trim().max(SKILL_LIMITS.docsOutline, "too_long").default(""),
 });
 export type SkillDetailsRequest = z.input<typeof skillDetailsRequestSchema>;
 

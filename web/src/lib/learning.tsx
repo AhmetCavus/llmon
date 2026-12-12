@@ -11,6 +11,7 @@ import {
 import {
   localNow,
   toApiError,
+  nextWeekOf,
   weekOf,
   type BriefSummary,
   type Copy,
@@ -42,12 +43,15 @@ type Learning = {
   model: ModelStatus | null;
   /** This week's sessions, in time order. */
   sessions: PlanSession[];
+  /** Next week's sessions: those postponed to it. Never part of this week's figures. */
+  nextSessions: PlanSession[];
   resources: Resource[];
   /** The learner's local date and time, updated every minute. */
   today: string;
   now: string;
   /** Monday to Sunday of the current week. */
   week: string[];
+  nextWeek: string[];
   /** Reloads everything (or the named parts) from the API. */
   refresh: (...parts: Part[]) => Promise<void>;
   /** One sentence for a failed request; an expired session signs out instead. */
@@ -69,10 +73,15 @@ export function failureText(copy: Copy, error: unknown): string {
     week_full: copy.plan.errors.week_full,
     not_a_goal: copy.plan.errors.not_a_goal,
     outside_week: copy.plan.errors.outside_week,
+    not_postponable: copy.plan.errors.not_postponable,
+    next_week_full: copy.plan.errors.next_week_full,
+    not_this_week: copy.plan.errors.not_this_week,
     session_limit: copy.plan.errors.session_limit,
     resource_limit: copy.plan.errors.resource_limit,
     not_complete: copy.plan.errors.not_complete,
     material_limit: copy.materials.limit,
+    skill_doc_limit: copy.skillProfile.docs.skillLimit,
+    doc_limit: copy.skillProfile.docs.limit,
   };
   if (apiError.code === "session_overlap") {
     return copy.plan.errors.session_overlap(String(apiError.details.title ?? ""));
@@ -92,11 +101,13 @@ export function LearningProvider({ session, children }: { session: Session; chil
   const [roles, setRoles] = useState<SkillRole[]>([]);
   const [model, setModel] = useState<ModelStatus | null>(null);
   const [sessions, setSessions] = useState<PlanSession[]>([]);
+  const [nextSessions, setNextSessions] = useState<PlanSession[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
   const [clock, setClock] = useState(() => localNow());
   const [loaded, setLoaded] = useState(false);
   const { today, now } = clock;
   const week = useMemo(() => weekOf(today), [today]);
+  const nextWeek = useMemo(() => nextWeekOf(today), [today]);
 
   // The local date and time move on every minute; a new day loads that day's week.
   useEffect(() => {
@@ -131,6 +142,7 @@ export function LearningProvider({ session, children }: { session: Session; chil
               .then(setModel)
               .catch(() => setModel({ available: false, model: "" })),
           want("sessions") && api.sessions(week[0]!, today).then(setSessions),
+          want("sessions") && api.sessions(nextWeek[0]!, today).then(setNextSessions),
           want("resources") && api.resources().then(setResources),
         ]);
       } catch (error) {
@@ -139,7 +151,7 @@ export function LearningProvider({ session, children }: { session: Session; chil
         setLoaded(true);
       }
     },
-    [api, failure, today, week],
+    [api, failure, today, week, nextWeek],
   );
 
   // Everything once; afterwards only the sessions when the date changes.
@@ -159,10 +171,12 @@ export function LearningProvider({ session, children }: { session: Session; chil
       roles,
       model,
       sessions,
+      nextSessions,
       resources,
       today,
       now,
       week,
+      nextWeek,
       refresh,
       failure,
     }),
@@ -175,10 +189,12 @@ export function LearningProvider({ session, children }: { session: Session; chil
       roles,
       model,
       sessions,
+      nextSessions,
       resources,
       today,
       now,
       week,
+      nextWeek,
       refresh,
       failure,
     ],

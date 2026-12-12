@@ -23,6 +23,7 @@ import { touchProfile } from "../profile/profileState.repository.js";
 import * as resources from "../resources/resources.repository.js";
 import * as roles from "../roles/roles.repository.js";
 import * as sessions from "../sessions/sessions.repository.js";
+import * as docs from "./docs.repository.js";
 import * as repository from "./skills.repository.js";
 
 /** The learner's skills by name. */
@@ -142,7 +143,8 @@ export async function update(account: Account, id: string, input: unknown): Prom
 }
 
 /**
- * The records that hang off a removed skill: brief citations, sessions and resources; roles
+ * The records that hang off a removed skill: brief citations, sessions, resources and
+ * documentation; roles
  * keep the requirement, unlinked.
  */
 async function removeDependents(account: Account, id: string): Promise<void> {
@@ -152,10 +154,11 @@ async function removeDependents(account: Account, id: string): Promise<void> {
   await materials.unlinkSessions(account.id, removedSessions);
   await materials.unlinkSkill(account.id, id);
   await resources.removeForSkill(account.id, id);
+  await docs.removeForSkill(account.id, id);
 }
 
 /**
- * Removes a skill with its sessions and resources; the experience entries it cited stay.
+ * Removes a skill with its sessions, resources and documentation; the experience entries it cited stay.
  */
 export async function remove(account: Account, id: string): Promise<{ id: string }> {
   if (!(await repository.remove(account.id, id))) {
@@ -178,7 +181,7 @@ async function selected(account: Account, ids: readonly string[]): Promise<strin
   return [...ids];
 }
 
-/** Removes several skills, each with its sessions, resources and brief citations. */
+/** Removes several skills, each with its sessions, resources, documentation and brief citations. */
 export async function removeMany(account: Account, input: unknown): Promise<{ ids: string[] }> {
   const ids = await selected(account, skillBulkDeleteSchema.parse(input).ids);
   await repository.removeMany(account.id, ids);

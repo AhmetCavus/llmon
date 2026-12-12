@@ -53,3 +53,22 @@ export function experienceLines(list: Experience[]): string {
     )
     .join("\n");
 }
+
+const INDEX_LABELS = 40;
+
+/** Which documentation entries some skills have, by label; "" when they have none. */
+export function docIndexLines(
+  list: readonly Pick<Skill, "id" | "name">[],
+  labels: ReadonlyMap<string, readonly string[]>,
+): string {
+  let room = INDEX_LABELS;
+  const lines = list.flatMap((skill) => {
+    const own = labels.get(skill.id) ?? [];
+    const shown = own.slice(0, room);
+    room -= shown.length;
+    return shown.length > 0
+      ? [`- ${skill.name}: ${shown.join("; ")}${shown.length < own.length ? "; and more" : ""}`]
+      : [];
+  });
+  return lines.join("\n");
+}

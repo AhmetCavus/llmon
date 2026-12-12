@@ -32,6 +32,7 @@ import {
   type PlanPreviewInput,
   type SessionCreate,
   type SessionEvidence,
+  type SessionPostpone,
   type SessionUpdate,
 } from "../plans.js";
 import { progressSchema, type ProgressUnit } from "../progress.js";
@@ -51,6 +52,7 @@ import {
   type SkillDetailsRequest,
   type SkillInput,
 } from "../skills.js";
+import { skillDocSchema, type SkillDocSave } from "../skillDocs.js";
 
 export const API_PREFIX = "/api/llmon";
 
@@ -148,6 +150,23 @@ export class LlmonApi {
 
   setSkillStatus(input: SkillBulkStatus) {
     return this.call("post", "/skills/bulk/status", skillBulkResultSchema, input);
+  }
+
+  /** A skill's documentation, in the order it was added. */
+  skillDocs(skillId: string) {
+    return this.call("get", `/skills/${skillId}/docs`, z.array(skillDocSchema));
+  }
+
+  createSkillDoc(skillId: string, input: SkillDocSave) {
+    return this.call("post", `/skills/${skillId}/docs`, skillDocSchema, input);
+  }
+
+  updateSkillDoc(skillId: string, id: string, input: SkillDocSave) {
+    return this.call("put", `/skills/${skillId}/docs/${id}`, skillDocSchema, input);
+  }
+
+  deleteSkillDoc(skillId: string, id: string) {
+    return this.call("delete", `/skills/${skillId}/docs/${id}`, removedSchema);
   }
 
   /** Starts a model job that suggests an outcome, aliases, milestones and a certification. */
@@ -270,7 +289,7 @@ export class LlmonApi {
     return this.call("post", "/plans/apply", planAppliedSchema, input);
   }
 
-  /** The sessions of the week that starts on `monday`, for a learner whose date is `today`. */
+  /** The sessions of the current or next week, which starts on `monday`, for a learner whose date is `today`. */
   sessions(monday: string, today: string) {
     const query = new URLSearchParams({ week: monday, today });
     return this.call("get", `/sessions?${query}`, z.array(sessionSchema));
@@ -282,6 +301,11 @@ export class LlmonApi {
 
   updateSession(id: string, input: SessionUpdate) {
     return this.call("put", `/sessions/${id}`, sessionSchema, input);
+  }
+
+  /** Moves open sessions of this week to next week: all of them, or none when it is full. */
+  postponeSessions(input: SessionPostpone) {
+    return this.call("post", "/sessions/postpone", z.array(sessionSchema), input);
   }
 
   deleteSession(id: string) {

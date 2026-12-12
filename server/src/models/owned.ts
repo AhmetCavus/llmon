@@ -7,6 +7,7 @@ import ResourceModel from "./resource.model.js";
 import RoleModel from "./role.model.js";
 import SessionModel from "./session.model.js";
 import SkillModel from "./skill.model.js";
+import SkillDocModel from "./skillDoc.model.js";
 
 type OwnedCollection = { model: Model<{ ownerId: string }> };
 
@@ -24,6 +25,7 @@ export const OWNED_COLLECTIONS: readonly OwnedCollection[] = [
   ResourceModel as unknown as OwnedCollection,
   RoleModel as unknown as OwnedCollection,
   MaterialModel as unknown as OwnedCollection,
+  SkillDocModel as unknown as OwnedCollection,
 ];
 
 /** Removes everything a person has in llmon. Safe to run again. */
