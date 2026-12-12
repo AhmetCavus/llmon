@@ -31,7 +31,9 @@ export function useNotePages(note: Material | null) {
   const removed = useRef<string[]>([]);
   const [changed, setChanged] = useState(false);
   const [reading, setReading] = useState(false);
-  const [error, setError] = useState("");
+  // Kept apart, so storing the good files does not erase why another one was refused.
+  const [refused, setRefused] = useState("");
+  const [saveError, setSaveError] = useState("");
 
   const setRows = (value: PageRow[]) => {
     latest.current = value;
@@ -46,7 +48,7 @@ export function useNotePages(note: Material | null) {
   /** Adds the pages of the chosen files; files that cannot be added whole are named. */
   async function add(files: readonly File[]): Promise<number> {
     setReading(true);
-    setError("");
+    setRefused("");
     const problems: string[] = [];
     let added = 0;
     for (const file of files) {
@@ -66,7 +68,7 @@ export function useNotePages(note: Material | null) {
         problems.push(problem(failed, file));
       }
     }
-    setError(problems.join(" "));
+    setRefused(problems.join(" "));
     setReading(false);
     if (added > 0) {
       setChanged(true);
@@ -79,13 +81,14 @@ export function useNotePages(note: Material | null) {
     if (row.id) {
       removed.current = [...removed.current, row.id];
     }
-    setError("");
+    setRefused("");
+    setSaveError("");
     setChanged(true);
   }
 
   /** Stores the changes for a stored note; false when some could not be stored. */
   async function save(noteId: string): Promise<boolean> {
-    setError("");
+    setSaveError("");
     try {
       while (removed.current.length > 0) {
         const id = removed.current[0]!;
@@ -108,12 +111,16 @@ export function useNotePages(note: Material | null) {
       setChanged(false);
       return true;
     } catch (failed) {
-      setError(text.notStored(failure(failed)));
+      setSaveError(text.notStored(failure(failed)));
       return false;
     }
   }
 
-  return { rows, changed, reading, error, add, remove, save };
+  /** Whether a change is not stored yet, read at the time of the call. */
+  const hasPending = () => removed.current.length > 0 || latest.current.some((row) => !row.id);
+  const error = [saveError, refused].filter(Boolean).join(" ");
+
+  return { rows, changed, reading, error, saveError, hasPending, add, remove, save };
 }
 
 export type NotePages = ReturnType<typeof useNotePages>;

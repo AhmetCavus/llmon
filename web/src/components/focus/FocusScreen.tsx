@@ -1,5 +1,5 @@
 import type { Session } from "@llmon/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLearning } from "../../lib/learning";
 import { useMaterials } from "../../lib/materials";
 import { useNotice } from "../../lib/notice";
@@ -16,6 +16,7 @@ import {
   type MaterialProblems,
 } from "../materials/MaterialFields";
 import { FocusFinish, type FinishChoice } from "./FocusFinish";
+import type { SettlePages } from "./FocusNotePages";
 import { FocusNotes } from "./FocusNotes";
 import { FocusTimer } from "./FocusTimer";
 import { useFocusState, type FocusTimerState } from "./focusState";
@@ -69,6 +70,8 @@ function FocusLayer({ session }: { session: Session }) {
   const [busy, setBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
+  const settlePages: SettlePages = useRef<SettlePages["current"]>(null);
+  const closing = useRef(false);
   const text = copy.focus;
   const skill = skills.find((entry) => entry.id === session.skillId);
   const notes = materials.filter((material) => material.sessionId === session.id);
@@ -112,15 +115,22 @@ function FocusLayer({ session }: { session: Session }) {
     }
   }
 
+  /** Stores the open note with its pages before it is left; false when something is not stored. */
+  async function settle(): Promise<boolean> {
+    const isTextKept = await saveDraft();
+    const arePagesKept = (await settlePages.current?.()) ?? true;
+    return isTextKept && arePagesKept;
+  }
+
   async function select(id: string) {
-    if (id === selectedId || !(await saveDraft())) {
+    if (id === selectedId || !(await settle())) {
       return;
     }
     choose(notes.find((note) => note.id === id) ?? null);
   }
 
   async function add() {
-    if (!(await saveDraft())) {
+    if (!(await settle())) {
       return;
     }
     setBusy(true);
@@ -156,16 +166,21 @@ function FocusLayer({ session }: { session: Session }) {
     }
   }
 
-  // Closing saves the open note; only a note that cannot be saved asks first.
+  // Closing saves the open note and waits for its pages; only what cannot be saved asks first.
   async function close() {
-    const isKept = await saveDraft();
+    if (closing.current) {
+      return;
+    }
+    closing.current = true;
+    const isKept = await settle();
     if (isKept || confirmAction(text.notes.unsaved)) {
       navigate(EDUCATION);
     }
+    closing.current = false;
   }
 
   async function openFinish() {
-    if (await saveDraft()) {
+    if (await settle()) {
       setFinishError(null);
       setFinishing(true);
     }
@@ -295,6 +310,7 @@ function FocusLayer({ session }: { session: Session }) {
               onSave={() => void saveDraft(true)}
               onDelete={() => void remove()}
               onPagesSaved={reload}
+              settlePages={settlePages}
             />
           </div>
           <footer className="actionsrow focus-footer">

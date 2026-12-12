@@ -1,40 +1,65 @@
 import type { Material } from "@llmon/shared";
-import { useState } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { useNotePages, type PageRow } from "../../lib/notePages";
 import { usePreferences } from "../../lib/preferences";
 import { confirmAction } from "../Dialog";
 import { PagesField } from "../materials/PagesField";
 
-/** The pages of the open note in Focus. Every change is stored at once, as notes are. */
+/** Stores what the open note's pages still hold; false when something could not be stored. */
+export type SettlePages = MutableRefObject<(() => Promise<boolean>) | null>;
+
+/**
+ * The pages of the open note in Focus. Every change is stored at once, as notes are. A page
+ * that is not stored yet exists only here, so Focus calls `settle` before it leaves the note.
+ */
 export function FocusNotePages({
   note,
   onSaved,
+  settle,
 }: {
   note: Material;
   onSaved: () => Promise<void>;
+  settle: SettlePages;
 }) {
   const { copy } = usePreferences();
   const pages = useNotePages(note);
   const [busy, setBusy] = useState(false);
+  // Changes run one after the other, so no page is ever sent twice.
+  const work = useRef<Promise<boolean>>(Promise.resolve(true));
+  const enqueue = (task: () => Promise<boolean>) => {
+    work.current = work.current.then(task);
+    return work.current;
+  };
 
-  async function store() {
+  async function store(): Promise<boolean> {
+    if (!pages.hasPending()) {
+      return true;
+    }
     setBusy(true);
-    await pages.save(note.id);
+    const isStored = await pages.save(note.id);
     await onSaved();
     setBusy(false);
+    return isStored;
   }
 
-  async function add(files: File[]) {
-    if ((await pages.add(files)) > 0) {
-      await store();
-    }
-  }
+  useEffect(() => {
+    settle.current = () => enqueue(store);
+    return () => {
+      settle.current = null;
+    };
+  });
+
+  const add = (files: File[]) =>
+    enqueue(async () => {
+      await pages.add(files);
+      return store();
+    });
 
   function remove(row: PageRow) {
     const number = pages.rows.indexOf(row) + 1;
     if (confirmAction(copy.materials.pages.removeConfirm(number))) {
       pages.remove(row);
-      void store();
+      void enqueue(store);
     }
   }
 
@@ -47,8 +72,8 @@ export function FocusNotePages({
         onFiles={(files) => void add(files)}
         onRemove={remove}
       />
-      {!busy && pages.changed && pages.error && (
-        <button type="button" className="btn" onClick={() => void store()}>
+      {!busy && pages.saveError && (
+        <button type="button" className="btn" onClick={() => void enqueue(store)}>
           {copy.common.retry}
         </button>
       )}

@@ -1,7 +1,7 @@
 import type { Material, MaterialTag } from "@llmon/shared";
 import { usePreferences } from "../../lib/preferences";
 import { Icon } from "../Icon";
-import { FocusNotePages } from "./FocusNotePages";
+import { FocusNotePages, type SettlePages } from "./FocusNotePages";
 import {
   MaterialFields,
   type MaterialDraft,
@@ -27,6 +27,7 @@ export function FocusNotes({
   onSave,
   onDelete,
   onPagesSaved,
+  settlePages,
 }: {
   notes: readonly Material[];
   selectedId: string | null;
@@ -41,6 +42,7 @@ export function FocusNotes({
   onSave: () => void;
   onDelete: () => void;
   onPagesSaved: () => Promise<void>;
+  settlePages: SettlePages;
 }) {
   const { copy } = usePreferences();
   const text = copy.focus.notes;
@@ -80,7 +82,14 @@ export function FocusNotes({
             knownTags={knownTags}
             onChange={onChange}
           />
-          {selected && <FocusNotePages key={selected.id} note={selected} onSaved={onPagesSaved} />}
+          {selected && (
+            <FocusNotePages
+              key={selected.id}
+              note={selected}
+              onSaved={onPagesSaved}
+              settle={settlePages}
+            />
+          )}
           <div className="actionsrow focus-note-actions">
             <button
               type="button"
