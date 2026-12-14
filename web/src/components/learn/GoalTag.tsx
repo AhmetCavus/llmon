@@ -8,7 +8,10 @@ export function GoalDot({ color }: { color: SkillColor | undefined }) {
   return <span className={`goal-dot ${goalClass(color)}`} aria-hidden="true" />;
 }
 
-/** llmon's lime mark in the goal's colour: the lime stays as it is, other colours tint it. */
+/**
+ * llmon's lime mark in the goal's colour, for the landing page: the lime stays as it is, other
+ * colours tint it. In the workspace a skill is a wedge (`SkillIcon`).
+ */
 export function GoalMark({ color, size = 18 }: { color: SkillColor | undefined; size?: number }) {
   return (
     <span

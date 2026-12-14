@@ -1,11 +1,11 @@
 /**
- * Addresses of the Profile view. Its four pages sit side by side under `/profile/<page>`;
+ * Addresses of the Profile view. Its five pages sit side by side under `/profile/<page>`;
  * a project brief's review lives under its page. Addresses of the former Skills view and a
  * bare `/profile` lead to their place through `legacyPath`.
  */
 
 /** The Profile pages, in the order of their tabs. */
-export const PROFILE_PAGES = ["skills", "roles", "projects", "experience"] as const;
+export const PROFILE_PAGES = ["skills", "roles", "knowledge", "projects", "experience"] as const;
 export type ProfilePage = (typeof PROFILE_PAGES)[number];
 
 /** A project brief's review, `/profile/projects/<id>`. */

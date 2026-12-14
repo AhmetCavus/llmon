@@ -151,7 +151,7 @@ export const de: Copy = {
     },
     profile: {
       title: "Profil",
-      lead: "Deine Fähigkeiten, die Rollen, die du hast oder anstrebst, deine Projekte und deine Erfahrung.",
+      lead: "Deine Fähigkeiten, die Rollen, die du hast oder anstrebst, dein Wissen, deine Projekte und deine Erfahrung.",
       emptyTitle: "Beginne dein Profil",
       emptyText:
         "Importiere deinen Lebenslauf oder füge ein Projekt hinzu. Vorgeschlagene Fähigkeiten erscheinen hier, damit du sie bestätigst, lernst oder überspringst.",
@@ -160,6 +160,7 @@ export const de: Copy = {
       tabs: {
         skills: "Fähigkeiten",
         roles: "Rollen",
+        knowledge: "Wissen",
         projects: "Projekte",
         experience: "Erfahrung",
       },
@@ -168,6 +169,8 @@ export const de: Copy = {
         skills: "Prüfe deine Fähigkeiten und wähle, was du als Nächstes lernen willst.",
         roles:
           "Die Rollen, die du hast oder anstrebst, und wie gut deine Fähigkeiten sie abdecken.",
+        knowledge:
+          "Was du kennst und anwendest: Technologien, Muster und Praktiken hinter deinen Fähigkeiten.",
         projects:
           "Projektbeschreibungen, Anforderung für Anforderung mit deiner Erfahrung verglichen.",
         experience:
@@ -639,6 +642,126 @@ export const de: Copy = {
     tooShort: "Füge eine längere Beschreibung hinzu.",
     invalidUrl: "Gib eine Webadresse an, die mit http oder https beginnt.",
     limit: "Du hast die Höchstzahl an Projekten erreicht.",
+  },
+
+  knowledge: {
+    title: "Wissen",
+    add: "Wissen hinzufügen",
+    difference:
+      "Eine Fähigkeit ist etwas, das du tun und mit Niveau und Plan verbessern kannst, etwa Android-Entwicklung. Wissen ist etwas, das du kennst und dabei anwendest, etwa MVVM oder YAGNI.",
+    picture: "Rollen bestehen aus Fähigkeiten. Fähigkeiten stecken voller Wissen.",
+    emptyTitle: "Was kennst du und wendest du an?",
+    emptyText:
+      "Halte hier die Technologien, Architekturen, Muster, Praktiken und Richtlinien hinter deinen Fähigkeiten fest.",
+    limit:
+      "Du hast die Höchstzahl von 300 Wissenseinträgen erreicht. Lösche einige, um neue hinzuzufügen.",
+    count: (shown: number, total: number) =>
+      shown !== total
+        ? `${shown} von ${total} Einträgen`
+        : total === 1
+          ? "1 Eintrag"
+          : `${total} Einträge`,
+    noMatch: "Kein Wissen passt zu diesen Filtern.",
+    filters: "Wissen filtern",
+    filter: { kind: "Art", state: "Stand", skill: "Fähigkeit", role: "Rolle" },
+    clear: "Filter zurücksetzen",
+    stateOf: (name: string) => `Stand von ${name}`,
+    stateSaved: (name: string, state: string) => `„${name}“: ${state}.`,
+    kinds: {
+      technology: "Technologie",
+      architecture: "Architektur",
+      pattern: "Muster",
+      practice: "Praktik",
+      guideline: "Richtlinie",
+    },
+    groups: {
+      technology: "Technologien",
+      architecture: "Architekturen",
+      pattern: "Muster",
+      practice: "Praktiken",
+      guideline: "Richtlinien",
+    },
+    states: { to_learn: "Zu lernen", learning: "Lerne ich", applied: "Wende ich an" },
+    dialog: {
+      addTitle: "Wissen hinzufügen",
+      editTitle: "Wissen bearbeiten",
+      name: "Name",
+      namePlaceholder: "z. B. Ports & Adapters",
+      kind: "Art",
+      state: "Stand",
+      note: "Notiz (optional)",
+      notePlaceholder: "Was es für dich bedeutet oder wo du es anwendest",
+      isSkill: (name: string) =>
+        `„${name}“ ist eine deiner Fähigkeiten. Du kannst es trotzdem auch als Wissen festhalten.`,
+      save: "Wissen speichern",
+      saved: "Wissen gespeichert.",
+      remove: "Löschen",
+      removeConfirm: (name: string) =>
+        `„${name}“ löschen? Deine Fähigkeiten und Rollen bleiben erhalten.`,
+      removed: "Wissen gelöscht.",
+      duplicate: (name: string) => `„${name}“ hast du schon festgehalten.`,
+      openExisting: "Vorhandenen Eintrag öffnen",
+      toSkill: "Zur Fähigkeit machen",
+      toSkillConfirm: (name: string, links: string) =>
+        `„${name}“ zum Lernziel machen? Die Notiz wird zum Ziel, und der Eintrag verlässt dein Wissen.${links ? ` Diese Verknüpfungen entfallen: ${links}.` : ""}`,
+      madeSkill: "Es ist jetzt ein Lernziel.",
+      skillExists: (name: string) => `Du hast die Fähigkeit „${name}“ schon.`,
+      openSkill: "Fähigkeit öffnen",
+    },
+    field: {
+      title: "Wissen",
+      skillHint:
+        "Was du bei dieser Fähigkeit kennst und anwendest. Es hat kein Niveau und keinen Plan.",
+      roleHint: "Wissen, das diese Rolle selbst verlangt. Es zählt nicht zur Abdeckung der Rolle.",
+      none: "Noch keines.",
+      notLoaded:
+        "Dein Wissen konnte nicht geladen werden. Lade die Seite neu, um es hier zu ändern.",
+      name: "Name",
+      namePlaceholder: "z. B. MVVM",
+      kind: "Art",
+      add: "Hinzufügen",
+      yours: "Dein Wissen",
+      remove: (name: string) => `${name} entfernen`,
+      throughSkills: "Über die Fähigkeiten dieser Rolle",
+      throughHint: "Ändere diese Einträge in der Fähigkeit.",
+      via: (name: string, skills: string) => `${name}, über ${skills}`,
+      notStored: (reason: string) =>
+        `Alles andere ist gespeichert, das Wissen aber nicht. Speichere erneut, um es noch einmal zu versuchen. ${reason}`,
+      suggest: "Wissen vorschlagen",
+      suggestHint: "Ein Vorschlag kommt erst dazu, wenn du ihn übernimmst und speicherst.",
+      unavailable: "llmons Modell ist nicht verfügbar – füge Wissen von Hand hinzu.",
+      needsName: "Gib zuerst den Namen der Fähigkeit ein.",
+      suggesting: "Sucht Wissen, das zu dieser Fähigkeit gehört …",
+      suggestionsTitle: "Vorgeschlagenes Wissen",
+      noSuggestions: "Es wurde nichts Neues vorgeschlagen.",
+      existing: "Hast du schon festgehalten",
+      accept: "Übernehmen",
+      accepted: "Übernommen",
+      dismiss: "Vorschläge verwerfen",
+    },
+    move: {
+      action: "Ins Wissen verschieben",
+      title: (name: string) => `„${name}“ ins Wissen verschieben`,
+      lead: "Wähle das, wenn du es in anderen Fähigkeiten anwendest und es keine eigene Fähigkeit ist.",
+      kind: "Art",
+      skills: "Gehört zu diesen Fähigkeiten",
+      noSkills: "Noch keine anderen Fähigkeiten.",
+      dropped:
+        "Der Name und das gespeicherte Ziel bleiben erhalten. Niveaus, Meilensteine, strategisches Ziel, Nachweise, weitere Namen, Projektvergleiche, die diese Fähigkeit nennen, die Verknüpfungen deiner Notizen mit ihr und nicht gespeicherte Änderungen im Dialog entfallen.",
+      exists: (name: string) =>
+        `„${name}“ hast du schon als Wissen festgehalten. Der Eintrag bleibt, wie er ist, und bekommt die neuen Verknüpfungen.`,
+      roleOpens: (role: string) =>
+        `In der Rolle „${role}“ zählt diese Anforderung als offen, bis du sie dort entfernst.`,
+      confirm: "Ins Wissen verschieben",
+      moved: (name: string) => `„${name}“ ist jetzt Wissen.`,
+      inUse: (parts: string) =>
+        `Diese Fähigkeit lässt sich nicht verschieben, weil ${parts} verloren gingen. Es wurde nichts geändert.`,
+      holdings: {
+        sessions: "ihre Lerneinheiten mit der Lernzeit",
+        resources: "ihre behaltenen Ressourcen",
+        docs: "ihre Dokumentation",
+      },
+    },
   },
 
   review: {
@@ -1186,7 +1309,7 @@ export const de: Copy = {
           body: [
             "Dein yappai-Konto, mit dem du dich bei llmon und den anderen Apps von yappai anmeldest: Vorname, E-Mail-Adresse und ein gehashtes Passwort. Der Anmeldedienst von yappai (auth.yappai.de) bewahrt es auf demselben Server auf; llmon selbst speichert nur die Kennung deines Kontos zu deinen Inhalten.",
             "Wenn du in deinem yappai-Konto die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel deiner Authenticator-App verschlüsselt und deine Ersatzcodes nur als Fingerabdrücke. Wenn du ein Zurücksetzen anforderst: einen Fingerabdruck des Links, bis er benutzt wurde oder nach 30 Minuten abläuft. Beides bewahrt der Anmeldedienst auf.",
-            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierung, Beschreibung, Zieldatum), Farben, Meilensteinen (Text, ob und wann erledigt), Nachweisnotizen und Quellen, die Dokumentation, die du zu einer Fähigkeit aufbewahrst (Bezeichnung und Text), die Rollen, die du hast oder anstrebst, mit ihren Anforderungen (Fähigkeit, Kategorie, Zielniveau, ob Pflicht, Herkunft und mit welcher deiner Fähigkeiten sie verknüpft sind), die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst), die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung), sowie die Notizen, die du im Fokus oder in den Materialien schreibst (Bezeichnung, Text, Schlagwörter, die Bilder der Seiten, die du hinzufügst, die Einheit, in der sie entstanden sind, und die Fähigkeiten und Rollen, denen du sie zuordnest). Dein Browser erstellt diese Bilder aus deinen Fotos und PDF-Dateien; die Dateien selbst und Angaben wie der Aufnahmeort werden nicht hochgeladen. Notizen und ihre Seiten werden nie an das Sprachmodell gesendet.",
+            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierung, Beschreibung, Zieldatum), Farben, Meilensteinen (Text, ob und wann erledigt), Nachweisnotizen und Quellen, die Dokumentation, die du zu einer Fähigkeit aufbewahrst (Bezeichnung und Text), die Rollen, die du hast oder anstrebst, mit ihren Anforderungen (Fähigkeit, Kategorie, Zielniveau, ob Pflicht, Herkunft und mit welcher deiner Fähigkeiten sie verknüpft sind), das Wissen, das du festhältst (Name, Art, Stand, Notiz und die Fähigkeiten und Rollen, zu denen es gehört), die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst), die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung), sowie die Notizen, die du im Fokus oder in den Materialien schreibst (Bezeichnung, Text, Schlagwörter, die Bilder der Seiten, die du hinzufügst, die Einheit, in der sie entstanden sind, und die Fähigkeiten und Rollen, denen du sie zuordnest). Dein Browser erstellt diese Bilder aus deinen Fotos und PDF-Dateien; die Dateien selbst und Angaben wie der Aufnahmeort werden nicht hochgeladen. Notizen und ihre Seiten werden nie an das Sprachmodell gesendet.",
             "Eine Lebenslauf-Datei, die du wählst, wird in deinem Browser gelesen und nie hochgeladen; nur ihr Text geht zum Lesen an llmon. llmon behält diesen Text nicht: Gespeichert werden nur die Einträge und Fähigkeiten, die du behalten willst. Links in einer Projektbeschreibung und in vorgeschlagenen Ressourcen werden als Text gespeichert und von llmon nie geöffnet oder geprüft.",
             "Wir nutzen diese Daten nur, um dir llmon bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Es gibt keine Werbung, keine Analyse und kein Profiling.",
           ],
@@ -1215,10 +1338,10 @@ export const de: Copy = {
           title: "Lesen durch ein Sprachmodell",
           body: [
             "Wenn du einen Lebenslauf importierst oder eine Projektbeschreibung analysierst, schickt llmon diesen Text an das Sprachmodell, das der Betreiber eingerichtet hat. Es schlägt Erfahrungseinträge, Fähigkeiten, Anforderungen und deren Bezug zu deiner Erfahrung vor. llmons eigene Regeln prüfen jeden Vorschlag, und nichts wird gespeichert, bevor du es annimmst.",
-            "Wenn du llmon die Anforderungen einer Rolle vorschlagen lässt, schickt es den Namen, die Erfahrungsstufe und den Schwerpunkt der Rolle, die eingefügten Stellenanzeigen oder Beschreibungen und die Anforderungen der gewählten Projektbeschreibungen an dasselbe Modell, zusammen mit den Namen deiner Fähigkeiten, damit es sie zuordnen kann. Wenn du Details zu einer Fähigkeit anfragst, schickt es ihren Namen, weitere Namen und Niveaus sowie die Bezeichnungen und Überschriften ihrer Dokumentation. Eingefügte Texte werden nicht gespeichert, nur die Rolle, die du speicherst. llmon sucht dafür nicht im Web und öffnet keine Links.",
+            "Wenn du llmon die Anforderungen einer Rolle vorschlagen lässt, schickt es den Namen, die Erfahrungsstufe und den Schwerpunkt der Rolle, die eingefügten Stellenanzeigen oder Beschreibungen und die Anforderungen der gewählten Projektbeschreibungen an dasselbe Modell, zusammen mit den Namen deiner Fähigkeiten, damit es sie zuordnen kann. Wenn du Details zu einer Fähigkeit anfragst, schickt es ihren Namen, weitere Namen und Niveaus sowie die Bezeichnungen und Überschriften ihrer Dokumentation. Wenn du dir Wissen zu einer Fähigkeit vorschlagen lässt, schickt es ihren Namen, weitere Namen und Niveaus und die Namen des Wissens, das schon mit ihr verknüpft ist. Eingefügte Texte werden nicht gespeichert, nur die Rolle, die du speicherst. llmon sucht dafür nicht im Web und öffnet keine Links.",
             "Wenn du einen Lernplan erstellst, schickt llmon an das Modell: das Lernziel (Name der Fähigkeit, aktuelles und Zielniveau, angestrebtes Ergebnis sowie sein strategisches Ziel mit den Wochen bis zum Zieldatum), die Anforderungen und Titel der Projektbeschreibungen dahinter mit Vergleichsergebnis und Notiz, deine zum Ziel passenden Erfahrungseinträge, die Namen deiner gefestigten Fähigkeiten, die erledigten Einheiten zu diesem Ziel, die zum Plan passenden Abschnitte der Dokumentation des Ziels und deine Angaben im Planer (dein Wochenziel, wie du lernst und deine Ausstattung). Es schlägt Titel, Schritte, Ergebnisse, Prüfungen, Ressourcen und Zertifikate vor. Erfüllen Einheiten llmons Regeln nicht, bittet llmon das Modell einmal um Verbesserung. Bittest du um Änderungen an einem Plan, im Planer oder über den Assistenten, schickt llmon auch den angezeigten Plan und deine Rückmeldung dazu. Deine Angaben im Planer und deine Rückmeldung werden nicht auf dem Server gespeichert. Dauer und Uhrzeiten folgen llmons eigenen Regeln. Vorgeschlagene Links stammen vom Modell und werden von llmon nicht geprüft; gespeichert werden nur die Einheiten und Ressourcen, die du hinzufügst.",
             "Standardmäßig läuft das Modell auf dem eigenen Server des Betreibers, der Text verlässt ihn also nicht. Eine Installation, die stattdessen einen externen Anbieter nutzt (etwa OpenAI oder Anthropic), muss diesen Anbieter auf dieser Seite nennen; der Text wird dann von diesem Anbieter verarbeitet.",
-            "Wenn du den llmon-Assistenten fragst, schickt llmon deine Nachricht, die letzten Gesprächsschritte und das, worum es auf der offenen Seite geht, an das Modell: deine Fähigkeiten mit Niveau und Status und je nach Seite die Einheiten dieser Woche, die Lernzeit des in Fortschritt gezeigten Zeitraums, deine Projektbeschreibungen mit Anforderungen und Entscheidungen, deine Erfahrungseinträge oder deine behaltenen Ressourcen. Auf jeder Seite schickt es außerdem die Abschnitte der Dokumentation deiner Fähigkeiten, die zu deiner Nachricht passen, und die Bezeichnungen der Einträge der Fähigkeiten, die du nennst, oder auf der Seite Fähigkeiten die aller Fähigkeiten. Links in der Dokumentation werden nie geöffnet. Das Modell antwortet und kann eine Aktion vorschlagen, etwa eine Fähigkeit hinzufügen oder eine Seite öffnen; die Seite führt sie mit ihren üblichen Prüfungen aus. Das Gespräch wird nicht auf dem Server gespeichert. Wenn du sprichst statt zu schreiben, macht dein Browser die Spracherkennung; Chrome und Edge schicken die Aufnahme dafür an Google oder Microsoft.",
+            "Wenn du den llmon-Assistenten fragst, schickt llmon deine Nachricht, die letzten Gesprächsschritte und das, worum es auf der offenen Seite geht, an das Modell: deine Fähigkeiten mit Niveau und Status und je nach Seite die Einheiten dieser Woche, die Lernzeit des in Fortschritt gezeigten Zeitraums, deine Projektbeschreibungen mit Anforderungen und Entscheidungen, deine Rollen mit ihren Anforderungen, dein Wissen mit Notizen und Verknüpfungen, deine Erfahrungseinträge oder deine behaltenen Ressourcen. Auf jeder Seite schickt es außerdem die Abschnitte der Dokumentation deiner Fähigkeiten, die zu deiner Nachricht passen, und die Bezeichnungen der Einträge der Fähigkeiten, die du nennst, oder auf der Seite Fähigkeiten die aller Fähigkeiten. Links in der Dokumentation werden nie geöffnet. Das Modell antwortet und kann eine Aktion vorschlagen, etwa eine Fähigkeit hinzufügen oder eine Seite öffnen; die Seite führt sie mit ihren üblichen Prüfungen aus. Das Gespräch wird nicht auf dem Server gespeichert. Wenn du sprichst statt zu schreiben, macht dein Browser die Spracherkennung; Chrome und Edge schicken die Aufnahme dafür an Google oder Microsoft.",
             "Ein Lesevorgang läuft als Hintergrundaufgabe. Sein Ergebnis bleibt höchstens 30 Minuten im Arbeitsspeicher des Servers und wird verworfen, wenn du es nicht speicherst. Die Texte an das Modell und seine Antworten werden nicht protokolliert.",
           ],
         },
@@ -1355,6 +1478,7 @@ export const de: Copy = {
       dashboard: "Frag mich, was du als Nächstes lernen solltest, oder wohin es gehen soll.",
       profile: "Ich füge Fähigkeiten hinzu oder setze ihren Lernstatus.",
       roles: "Ich sage dir, wie gut deine Fähigkeiten deine Rollen abdecken.",
+      knowledge: "Ich sage dir, was du schon anwendest und was noch zu lernen ist.",
       projects: "Ich fasse deine Projekte zusammen und was noch zu prüfen ist.",
       experience: "Ich beantworte Fragen zu deinen Erfahrungseinträgen.",
       brief: "Ich erkläre, wie diese Projektbeschreibung zu deiner Erfahrung passt.",
@@ -1369,6 +1493,7 @@ export const de: Copy = {
       dashboard: ["Was sollte ich als Nächstes lernen?", "Wie funktioniert llmon?"],
       profile: ["Welche Fähigkeiten muss ich prüfen?", "Mach Kotlin zum Lernziel"],
       roles: ["Welche Muss-Anforderungen sind noch offen?"],
+      knowledge: ["Was muss ich noch lernen?"],
       projects: ["Welches Projekt sollte ich als Nächstes prüfen?"],
       experience: ["Welche Fähigkeiten zeigt meine Erfahrung?"],
       brief: ["Was fehlt mir für diese Beschreibung?"],
@@ -1381,6 +1506,7 @@ export const de: Copy = {
       dashboard: "die Übersicht",
       profile: "deine Fähigkeiten",
       roles: "deine Rollen",
+      knowledge: "dein Wissen",
       projects: "deine Projekte",
       experience: "deine Erfahrung",
       education: "den Lernplan",

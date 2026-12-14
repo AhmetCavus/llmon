@@ -13,11 +13,17 @@ import {
   type SkillDetails,
   type SkillInput,
 } from "@llmon/shared";
+import { useSelectedConcept } from "../../lib/conceptMotion";
+import { useKnowledgeLinks } from "../../lib/knowledgeLinks";
 import { useLearning } from "../../lib/learning";
 import { useSkillDocs } from "../../lib/skillDocs";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
 import { confirmAction, Dialog } from "../Dialog";
+import { KnowledgeField } from "../knowledge/KnowledgeField";
+import { KnowledgeSuggestions } from "../knowledge/KnowledgeSuggestions";
+import { MoveSkillDialog } from "../knowledge/MoveSkillDialog";
+import { SkillIcon } from "./ConceptIcon";
 import { goalClass } from "./GoalTag";
 import {
   MilestonesField,
@@ -34,7 +40,7 @@ import { SkillDocsField } from "./SkillDocsField";
  * opens with a notice asking the learner to confirm their level or defer it. The optional
  * strategic goal is what the goal's weekly plans work toward; milestones are the steps toward
  * the target. Documentation is stored after the skill, entry by entry: when one fails, the
- * dialog stays open on the stored skill. "Suggest details" fills parts of the form only when the learner accepts them.
+ * dialog stays open on the stored skill; its knowledge follows in the same way. "Suggest details" fills parts of the form only when the learner accepts them.
  */
 export function SkillDialog({
   skill: opened,
@@ -54,6 +60,9 @@ export function SkillDialog({
   const [created, setCreated] = useState<Skill | null>(null);
   const skill = opened ?? created;
   const docs = useSkillDocs(opened?.id ?? null);
+  const links = useKnowledgeLinks("skill", opened?.id ?? null);
+  useSelectedConcept(opened?.id ?? null);
+  const [moving, setMoving] = useState(false);
   const review = skill?.status === "needs_review";
   const [form, setForm] = useState({
     name: skill?.name ?? "",
@@ -121,11 +130,17 @@ export function SkillDialog({
         setCreated(saved);
       }
       const notStored = await docs.save(saved.id);
-      await refresh("skills", "briefs");
-      if (notStored.length > 0) {
+      const problems = notStored.length > 0 ? [copy.skillProfile.docs.notStored(notStored)] : [];
+      try {
+        await links.save(saved.id);
+      } catch (failed) {
+        problems.push(copy.knowledge.field.notStored(failure(failed)));
+      }
+      await refresh("skills", "briefs", "knowledge");
+      if (problems.length > 0) {
         // The stored milestones have ids now; saving again must keep them.
         set("milestones", milestoneRows(saved.milestones));
-        setError(copy.skillProfile.docs.notStored(notStored));
+        setError(problems.join(" "));
         return;
       }
       notify(text.saved);
@@ -152,7 +167,7 @@ export function SkillDialog({
     setBusy(true);
     try {
       await session.api.deleteSkill(skill.id);
-      await refresh("skills", "briefs", "sessions", "resources", "roles");
+      await refresh("skills", "briefs", "sessions", "resources", "roles", "knowledge");
       notify(text.removed);
       onClose();
     } catch (failed) {
@@ -203,6 +218,7 @@ export function SkillDialog({
   return (
     <Dialog
       title={!skill ? text.addTitle : review ? text.reviewTitle : text.editTitle}
+      icon={<SkillIcon color={form.color || skill?.color || "slate"} size={32} />}
       onClose={onClose}
     >
       <form className="form" onSubmit={save}>
@@ -282,6 +298,17 @@ export function SkillDialog({
           rows={form.milestones}
           onChange={(rows: MilestoneRow[]) => set("milestones", rows)}
         />
+        <KnowledgeField links={links} hint={copy.knowledge.field.skillHint}>
+          <KnowledgeSuggestions
+            skill={{
+              name: form.name,
+              aliases: names(form.aliases),
+              level: form.level,
+              target: form.target,
+            }}
+            links={links}
+          />
+        </KnowledgeField>
         <SkillDocsField docs={docs} />
         <fieldset className="color-picker">
           <legend>{text.color}</legend>
@@ -400,17 +427,25 @@ export function SkillDialog({
             {copy.common.cancel}
           </button>
           {skill && (
-            <button
-              className="btn destructive push-end"
-              type="button"
-              onClick={remove}
-              disabled={busy}
-            >
-              {text.remove}
-            </button>
+            <>
+              <button className="btn" type="button" onClick={() => setMoving(true)} disabled={busy}>
+                {copy.knowledge.move.action}
+              </button>
+              <button
+                className="btn destructive push-end"
+                type="button"
+                onClick={remove}
+                disabled={busy}
+              >
+                {text.remove}
+              </button>
+            </>
           )}
         </footer>
       </form>
+      {moving && skill && (
+        <MoveSkillDialog skill={skill} onClose={() => setMoving(false)} onMoved={onClose} />
+      )}
     </Dialog>
   );
 }

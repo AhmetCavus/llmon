@@ -31,6 +31,10 @@ export async function count(ownerId: string): Promise<number> {
   return ResourceModel.model.countDocuments({ ownerId });
 }
 
+export async function countForSkill(ownerId: string, skillId: string): Promise<number> {
+  return ResourceModel.model.countDocuments({ ownerId, skillId });
+}
+
 /** Saves accepted suggestions for a skill; a link the skill already has is skipped. */
 export async function addForSkill(
   ownerId: string,

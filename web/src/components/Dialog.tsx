@@ -11,6 +11,7 @@ import { Icon } from "./Icon";
  */
 export function Dialog({
   title,
+  icon,
   onClose,
   children,
   wide = false,
@@ -18,6 +19,8 @@ export function Dialog({
   assistant = false,
 }: {
   title: string;
+  /** A decorative icon before the title. */
+  icon?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
@@ -52,7 +55,10 @@ export function Dialog({
     >
       <div>
         <header className="part">
-          <h2>{title}</h2>
+          <h2 className={icon ? "with-icon" : undefined}>
+            {icon}
+            {title}
+          </h2>
           <button
             type="button"
             className="icon-btn"

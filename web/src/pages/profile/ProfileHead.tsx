@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { PROFILE_PAGES, skillStatusCounts, type ProfilePage } from "@llmon/shared";
 import { useLearning } from "../../lib/learning";
 import { usePreferences } from "../../lib/preferences";
@@ -11,16 +11,26 @@ import { linkHandler, profilePath } from "../../lib/router";
  */
 export function ProfileHead({ page, actions }: { page: ProfilePage; actions: ReactNode }) {
   const { copy } = usePreferences();
-  const { skills, roles, briefs, experience } = useLearning();
+  const { skills, roles, knowledge, briefs, experience } = useLearning();
   const text = copy.views.profile;
   const tabs = useRef<HTMLElement>(null);
   const counts: Record<ProfilePage, number> = {
     skills: skills.length,
     roles: roles.length,
+    knowledge: knowledge.length,
     projects: briefs.length,
     experience: experience.length,
   };
   const toReview = skillStatusCounts(skills).needs_review;
+
+  // Five tabs do not fit a phone: bring the current one into view without moving the page.
+  useEffect(() => {
+    const bar = tabs.current;
+    const current = bar?.querySelector<HTMLElement>(".is-current");
+    if (bar && current) {
+      bar.scrollLeft = current.offsetLeft - bar.offsetLeft - 24;
+    }
+  }, [page]);
 
   /** Left and right (Home and End) move the focus along the tabs. */
   function moveFocus(event: KeyboardEvent) {

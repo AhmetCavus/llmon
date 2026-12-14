@@ -119,7 +119,11 @@ const pathOf = (target: NavigationTarget) => {
   if (target === "profile") {
     return profilePath("skills");
   }
-  const isProfilePage = target === "roles" || target === "projects" || target === "experience";
+  const isProfilePage =
+    target === "roles" ||
+    target === "knowledge" ||
+    target === "projects" ||
+    target === "experience";
   return isProfilePage ? profilePath(target) : `/${target}`;
 };
 

@@ -9,6 +9,8 @@ export * from "./skillDocs.js";
 export * from "./experience.js";
 export * from "./briefs.js";
 export * from "./roles.js";
+export * from "./knowledge.js";
+export * from "./iconCues.js";
 export * from "./profilePaths.js";
 export * from "./materials.js";
 export * from "./focusPaths.js";

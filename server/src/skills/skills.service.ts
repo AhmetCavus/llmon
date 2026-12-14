@@ -16,6 +16,7 @@ import {
 } from "@llmon/shared";
 import { removeCitations } from "../briefs/briefs.repository.js";
 import { ownedIds } from "../experience/experience.repository.js";
+import * as knowledge from "../knowledge/knowledge.repository.js";
 import * as materials from "../materials/materials.repository.js";
 import type { Account } from "../platform/access.js";
 import { LlmonError, notFound } from "../platform/errors.js";
@@ -145,7 +146,7 @@ export async function update(account: Account, id: string, input: unknown): Prom
 /**
  * The records that hang off a removed skill: brief citations, sessions, resources and
  * documentation; roles
- * keep the requirement, unlinked.
+ * keep the requirement, unlinked, and materials and knowledge items stay without the link.
  */
 async function removeDependents(account: Account, id: string): Promise<void> {
   await removeCitations(account.id, id);
@@ -153,6 +154,7 @@ async function removeDependents(account: Account, id: string): Promise<void> {
   const removedSessions = await sessions.removeForSkill(account.id, id);
   await materials.unlinkSessions(account.id, removedSessions);
   await materials.unlinkSkill(account.id, id);
+  await knowledge.unlinkSkill(account.id, id);
   await resources.removeForSkill(account.id, id);
   await docs.removeForSkill(account.id, id);
 }

@@ -91,6 +91,11 @@ export async function count(ownerId: string): Promise<number> {
   return SessionModel.model.countDocuments({ ownerId });
 }
 
+/** How many sessions a skill has, in any week. */
+export async function countForSkill(ownerId: string, skillId: string): Promise<number> {
+  return SessionModel.model.countDocuments({ ownerId, skillId });
+}
+
 export async function find(ownerId: string, id: string): Promise<Session | null> {
   const record = await SessionModel.model.findOne(ownedRecord(ownerId, id)).lean<Stored | null>();
   return record ? toSession(record) : null;

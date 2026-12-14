@@ -1,6 +1,7 @@
 import { filterMaterials, type Material, type MaterialFilters } from "@llmon/shared";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { BrandMark } from "../components/BrandMark";
+import { FilterGroup } from "../components/FilterGroup";
 import { Icon } from "../components/Icon";
 import { GoalDot, GoalTag } from "../components/learn/GoalTag";
 import { MaterialDialog } from "../components/materials/MaterialDialog";
@@ -62,30 +63,6 @@ export function MaterialsPage() {
     </button>
   );
 
-  const filterGroup = (
-    label: string,
-    entries: { id: string; name: string; dot?: ReactNode }[],
-    chosen: string | undefined,
-    pick: (id: string | undefined) => void,
-  ) =>
-    entries.length > 0 && (
-      <div className="material-filter" role="group" aria-label={label}>
-        <span className="meta">{label}</span>
-        {entries.map((entry) => (
-          <button
-            type="button"
-            key={entry.id}
-            className="chip edu-small"
-            aria-pressed={chosen === entry.id}
-            onClick={() => pick(chosen === entry.id ? undefined : entry.id)}
-          >
-            {entry.dot}
-            {entry.name}
-          </button>
-        ))}
-      </div>
-    );
-
   return (
     <>
       <div className="work-head">
@@ -120,28 +97,28 @@ export function MaterialsPage() {
       ) : (
         <>
           <section className="surface material-filters" aria-label={text.filters}>
-            {filterGroup(
-              text.skill,
-              usedSkills.map((skill) => ({
+            <FilterGroup
+              label={text.skill}
+              entries={usedSkills.map((skill) => ({
                 id: skill.id,
                 name: skill.name,
-                dot: <GoalDot color={skill.color} />,
-              })),
-              filters.skillId,
-              (skillId) => setFilter({ skillId }),
-            )}
-            {filterGroup(
-              text.role,
-              usedRoles.map((role) => ({ id: role.id, name: role.name })),
-              filters.roleId,
-              (roleId) => setFilter({ roleId }),
-            )}
-            {filterGroup(
-              text.tag,
-              tags.map((tag) => ({ id: tag.key, name: tag.name })),
-              filters.tag,
-              (tag) => setFilter({ tag }),
-            )}
+                icon: <GoalDot color={skill.color} />,
+              }))}
+              chosen={filters.skillId}
+              onPick={(skillId) => setFilter({ skillId })}
+            />
+            <FilterGroup
+              label={text.role}
+              entries={usedRoles.map((role) => ({ id: role.id, name: role.name }))}
+              chosen={filters.roleId}
+              onPick={(roleId) => setFilter({ roleId })}
+            />
+            <FilterGroup
+              label={text.tag}
+              entries={tags.map((tag) => ({ id: tag.key, name: tag.name }))}
+              chosen={filters.tag}
+              onPick={(tag) => setFilter({ tag })}
+            />
             {hasFilters && (
               <button
                 type="button"

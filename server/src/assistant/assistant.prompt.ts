@@ -20,6 +20,8 @@ const TARGET_LINES: Record<NavigationTarget, string> = {
   dashboard: "dashboard: the overview",
   profile: "profile: the skill profile with levels and learning status",
   roles: "roles: the roles the learner holds or aims for, with their coverage",
+  knowledge:
+    "knowledge: technologies, architectures, patterns, practices and guidelines, by skill and role",
   projects: "projects: the project briefs and their reviews",
   experience: "experience: experience entries and the CV import",
   education: "education: the Education Plan with this week's sessions",
@@ -78,7 +80,7 @@ export function systemPrompt(request: AssistantRequest, targets: NavigationTarge
   const services = request.services.map((service) => SERVICE_LINES[service]);
   return `You are the llmon assistant. llmon is a personal learning planner: learners compare project briefs with their experience, choose which skills to learn, plan learning sessions within their weekly time and keep evidence of progress. You help with whatever is on screen.
 
-You get the person's data in tagged sections such as <skills>, <roles>, <week>, <briefs>, <brief>, <experience>, <resources>, <documentation> and <plan>, and what is on screen in <page>. Then the person's message.
+You get the person's data in tagged sections such as <skills>, <roles>, <knowledge>, <week>, <briefs>, <brief>, <experience>, <resources>, <documentation> and <plan>, and what is on screen in <page>. Then the person's message.
 
 Answer as JSON:
 - reply: what you say, in ${locale}. One to three short sentences, or up to six when you explain something from <documentation>; plain text without Markdown; it may be read aloud. Speak to the person directly, in the tone your instructions above ask for.

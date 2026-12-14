@@ -6,7 +6,7 @@ import { BriefDialog } from "../../components/learn/BriefDialog";
 import { CvImportDialog } from "../../components/learn/CvImportDialog";
 import { ExperienceDialog } from "../../components/learn/ExperienceDialog";
 import { SourceLinks, StatusTag } from "../../components/learn/parts";
-import { GoalDot } from "../../components/learn/GoalTag";
+import { SkillIcon } from "../../components/learn/ConceptIcon";
 import { SkillDialog } from "../../components/learn/SkillDialog";
 import { SkillSelectionBar } from "../../components/learn/SkillSelectionBar";
 import { useAssistantPage } from "../../lib/assistant";
@@ -34,7 +34,7 @@ const FILTERS: SkillFilter[] = ["all", "learning", "needs_review", "established"
  */
 export function SkillsTab() {
   const { copy, locale } = usePreferences();
-  const { session, loaded, skills, experience, briefs, roles, refresh } = useLearning();
+  const { session, loaded, skills, experience, briefs, roles, knowledge, refresh } = useLearning();
   const route = useRoute();
   const text = copy.skillProfile;
   const [filter, setFilter] = useState<SkillFilter>("all");
@@ -96,7 +96,8 @@ export function SkillsTab() {
     skills.length === 0 &&
     experience.length === 0 &&
     briefs.length === 0 &&
-    roles.length === 0;
+    roles.length === 0 &&
+    knowledge.length === 0;
 
   return (
     <>
@@ -210,7 +211,7 @@ export function SkillsTab() {
                                 className="tabletitle"
                                 onClick={() => setOpen({ kind: "skill", id: skill.id })}
                               >
-                                {skill.status === "learning" && <GoalDot color={skill.color} />}
+                                <SkillIcon id={skill.id} color={skill.color} size={20} />{" "}
                                 {skill.name}
                               </button>
                               <small>

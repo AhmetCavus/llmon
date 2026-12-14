@@ -1,6 +1,7 @@
 import type { Model } from "mongoose";
 import BriefModel from "./brief.model.js";
 import ExperienceModel from "./experience.model.js";
+import KnowledgeModel from "./knowledge.model.js";
 import MaterialModel from "./material.model.js";
 import MaterialPageModel from "./materialPage.model.js";
 import ProfileStateModel from "./profileState.model.js";
@@ -28,6 +29,7 @@ export const OWNED_COLLECTIONS: readonly OwnedCollection[] = [
   MaterialModel as unknown as OwnedCollection,
   MaterialPageModel as unknown as OwnedCollection,
   SkillDocModel as unknown as OwnedCollection,
+  KnowledgeModel as unknown as OwnedCollection,
 ];
 
 /** Removes everything a person has in llmon. Safe to run again. */

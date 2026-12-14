@@ -15,7 +15,13 @@ const id = "65a1b2c3d4e5f60718293a4b";
 test("every Profile page sits at /profile/<page>", () => {
   assert.deepEqual(
     PROFILE_PAGES.map((page) => profilePath(page)),
-    ["/profile/skills", "/profile/roles", "/profile/projects", "/profile/experience"],
+    [
+      "/profile/skills",
+      "/profile/roles",
+      "/profile/knowledge",
+      "/profile/projects",
+      "/profile/experience",
+    ],
   );
   assert.equal(profilePath("roles", { role: id }), `/profile/roles?role=${id}`);
   assert.equal(projectPath(id, { job: "j1" }), `/profile/projects/${id}?job=j1`);

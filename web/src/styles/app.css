@@ -2777,3 +2777,284 @@ th .skill-pick input {
     animation: none;
   }
 }
+
+/*
+ * Concept icons (`ConceptIcon.tsx`): a role is a cut lemon, a skill a wedge in its colour,
+ * knowledge a vitamin drop. Every resting style is the final state, so without animation
+ * (reduced motion, kit-base.css) nothing is missing. The times match `lib/conceptMotion.ts`.
+ * Only transform and opacity move, so nothing around an icon shifts.
+ */
+.concept {
+  flex: none;
+  vertical-align: -0.25em;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Only the moving parts: the segments' own rotation turns around the whole icon. */
+.concept-body,
+.concept-fill,
+.concept-spark,
+.concept-shine,
+.concept-joining {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.concept-role {
+  --concept: var(--sub);
+}
+.concept-skill {
+  --concept: var(--goal);
+}
+.concept-knowledge {
+  --concept: var(--secondary);
+}
+.concept-knowledge.is-applied {
+  --concept: var(--positive);
+}
+.concept.is-selected {
+  transform: scale(1.12);
+  filter: drop-shadow(0 0 2px var(--concept));
+}
+.concept-rind {
+  fill: color-mix(in srgb, var(--concept) 24%, var(--panel));
+  stroke: var(--concept);
+  stroke-width: 1.7;
+}
+.concept-segment {
+  fill: color-mix(in srgb, var(--concept) 62%, var(--panel));
+}
+.concept-segment-light {
+  fill: var(--positive);
+  opacity: 0;
+}
+.concept-pulp {
+  fill: var(--concept);
+}
+.concept-lines {
+  stroke: color-mix(in srgb, var(--concept) 24%, var(--panel));
+  stroke-width: 1.2;
+}
+.concept-shine {
+  fill: #fff;
+  opacity: 0;
+}
+.concept-outline {
+  stroke: var(--concept);
+  stroke-width: 1.8;
+}
+.concept-fill {
+  fill: var(--concept);
+}
+.concept .concept-fill {
+  transform-origin: bottom;
+}
+.is-to_learn .concept-fill {
+  transform: scaleY(0);
+}
+.is-learning .concept-fill {
+  transform: scaleY(0.46);
+}
+.concept-spark {
+  stroke: var(--concept);
+  stroke-width: 1.6;
+  opacity: 0;
+}
+.concept-joining {
+  opacity: 0;
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+.concept-joining.is-skill {
+  fill: var(--positive);
+}
+.concept-joining.is-knowledge {
+  fill: var(--secondary);
+}
+
+.concept-role.plays-idle .concept-body {
+  animation: concept-turn 1.6s ease-in-out;
+}
+.concept-skill.plays-idle .concept-body {
+  animation: concept-rock 1.6s ease-in-out;
+}
+.concept-knowledge.plays-idle .concept-body {
+  animation: concept-bob 1.6s ease-in-out;
+}
+.concept.plays-selected .concept-body {
+  animation: concept-squeeze 220ms ease-out;
+}
+.concept-role.plays-finished .concept-segment-light {
+  animation: concept-light 380ms ease-in-out backwards;
+}
+.concept-skill.plays-finished .concept-shine {
+  animation: concept-shine 700ms ease-in-out;
+}
+.concept-knowledge.plays-finished .concept-fill {
+  animation: concept-fill 420ms ease-out;
+}
+.concept-knowledge.plays-finished .concept-spark {
+  animation: concept-spark 320ms ease-out 380ms backwards;
+}
+.concept.joins-knowledge .concept-joining.is-knowledge,
+.concept.joins-skill .concept-joining.is-skill {
+  animation: concept-join 600ms ease-in;
+}
+.concept.plays-merged .concept-body {
+  animation: concept-squeeze 200ms ease-out 400ms;
+}
+@keyframes concept-turn {
+  50% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes concept-rock {
+  25% {
+    transform: rotate(-9deg);
+  }
+  70% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes concept-bob {
+  50% {
+    transform: translateY(-1.6px);
+  }
+}
+@keyframes concept-squeeze {
+  45% {
+    transform: scale(1.14, 0.84);
+  }
+}
+@keyframes concept-light {
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes concept-shine {
+  from {
+    opacity: 0.75;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0.75;
+    transform: translateX(28px);
+  }
+}
+@keyframes concept-fill {
+  from {
+    transform: scaleY(0.3);
+  }
+}
+@keyframes concept-spark {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+@keyframes concept-join {
+  from {
+    opacity: 0;
+    transform: translateY(-13px);
+  }
+  30% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+/* Knowledge: the page and the field in the skill and role dialogs. */
+.modal h2.with-icon {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.concept-trio {
+  display: flex;
+  justify-content: center;
+  gap: 1.1rem;
+  margin-bottom: 0.6rem;
+}
+.knowledge-row > .concept {
+  align-self: flex-start;
+  margin-top: 0.1rem;
+}
+.knowledge-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.knowledge-row .material-links {
+  margin-top: 0.3rem;
+}
+.knowledge-row .material-links a:hover {
+  text-decoration: underline;
+}
+.knowledge-row > .knowledge-state {
+  flex: none;
+  width: auto;
+}
+/* The icon stands in for the tag's dot. */
+.goal-tag:has(> .concept)::before,
+.edu-tag:has(> .concept)::before {
+  content: none;
+}
+.edu-tag:has(> .concept) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.tabletitle:has(> .concept) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.knowledge-field {
+  display: grid;
+  gap: 0.6rem;
+}
+.knowledge-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.knowledge-chips .tag-chip small {
+  color: var(--sub);
+}
+.knowledge-chips .edu-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: normal;
+}
+.knowledge-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+@media (max-width: 560px) {
+  .knowledge-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .knowledge-add .chip {
+    justify-self: start;
+  }
+}
