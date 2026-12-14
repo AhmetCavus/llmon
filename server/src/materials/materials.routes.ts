@@ -9,3 +9,6 @@ materialRoutes.post("/", controller.create);
 materialRoutes.post("/assign", controller.assign);
 materialRoutes.put("/:id", controller.update);
 materialRoutes.delete("/:id", controller.remove);
+materialRoutes.post("/:id/pages", controller.addPage);
+materialRoutes.get("/:id/pages/:pageId", controller.pageImage);
+materialRoutes.delete("/:id/pages/:pageId", controller.removePage);

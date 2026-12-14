@@ -22,6 +22,7 @@ const GLYPHS = {
   send: '<path d="M5 12h13M13 6l6 6-6 6"/>',
   speaker: '<path d="M4 9v6h4l5 4V5L8 9H4Zm12.5-1a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/>',
   speakerOff: '<path d="M4 9v6h4l5 4V5L8 9H4Zm13 1 4 4m0-4-4 4"/>',
+  upload: '<path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/>',
   postpone:
     '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 15.5h7m-2.5-2.5 2.5 2.5-2.5 2.5"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4"/>',

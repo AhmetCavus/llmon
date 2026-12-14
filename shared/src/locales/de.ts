@@ -1009,6 +1009,38 @@ export const de: Copy = {
 
   materials: {
     add: "Notiz hinzufügen",
+    upload: "Handschriftliche Notiz hochladen",
+    pages: {
+      title: "Seiten",
+      hint: "Fotos (JPEG, PNG, WebP) oder PDF-Dateien. llmon bewahrt von jeder Seite ein Bild auf, ohne den Aufnahmeort eines Fotos. Seiten werden nie an ein Modell gesendet.",
+      add: "Fotos oder PDF hinzufügen",
+      reading: "Seiten werden vorbereitet …",
+      count: (count: number, max: number) => `${count} von ${max}`,
+      noteWith: (count: number) => (count === 1 ? "Notiz · 1 Seite" : `Notiz · ${count} Seiten`),
+      page: (number: number) => `Seite ${number}`,
+      pageOf: (number: number, total: number) => `Seite ${number} von ${total}`,
+      open: (number: number) => `Seite ${number} öffnen`,
+      remove: (number: number) => `Seite ${number} entfernen`,
+      removeConfirm: (number: number) => `Seite ${number} entfernen? Ihr Bild wird gelöscht.`,
+      previous: "Zurück",
+      next: "Weiter",
+      missing: "Nicht geladen",
+      defaultLabel: (date: string) => `Handschriftliche Notiz, ${date}`,
+      notStored: (reason: string) =>
+        `Die Notiz ist gespeichert, aber nicht alle ihre Seiten. ${reason} Speichere erneut, um es noch einmal zu versuchen.`,
+      limit: "Eine Notiz kann höchstens 20 Seiten haben.",
+      storageLimit:
+        "Du hast die 250 MB belegt, die llmon für deine Seiten aufbewahrt. Lösche zuerst welche.",
+      problems: {
+        unsupported: (file: string) =>
+          `„${file}“ kann hier nicht gelesen werden. Nimm eine JPEG-, PNG-, WebP- oder PDF-Datei.`,
+        unreadable: (file: string) =>
+          `„${file}“ konnte nicht gelesen werden. Die Datei ist vielleicht beschädigt oder mit einem Passwort geschützt.`,
+        fileTooLarge: (file: string) => `„${file}“ ist größer als 100 MB.`,
+        tooMany: (file: string) =>
+          `„${file}“ passt nicht: Eine Notiz fasst höchstens 20 Seiten. Keine ihrer Seiten wurde hinzugefügt.`,
+      },
+    },
     filters: "Materialien filtern",
     skill: "Fähigkeit",
     role: "Rolle",
@@ -1154,7 +1186,7 @@ export const de: Copy = {
           body: [
             "Dein yappai-Konto, mit dem du dich bei llmon und den anderen Apps von yappai anmeldest: Vorname, E-Mail-Adresse und ein gehashtes Passwort. Der Anmeldedienst von yappai (auth.yappai.de) bewahrt es auf demselben Server auf; llmon selbst speichert nur die Kennung deines Kontos zu deinen Inhalten.",
             "Wenn du in deinem yappai-Konto die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel deiner Authenticator-App verschlüsselt und deine Ersatzcodes nur als Fingerabdrücke. Wenn du ein Zurücksetzen anforderst: einen Fingerabdruck des Links, bis er benutzt wurde oder nach 30 Minuten abläuft. Beides bewahrt der Anmeldedienst auf.",
-            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierung, Beschreibung, Zieldatum), Farben, Meilensteinen (Text, ob und wann erledigt), Nachweisnotizen und Quellen, die Dokumentation, die du zu einer Fähigkeit aufbewahrst (Bezeichnung und Text), die Rollen, die du hast oder anstrebst, mit ihren Anforderungen (Fähigkeit, Kategorie, Zielniveau, ob Pflicht, Herkunft und mit welcher deiner Fähigkeiten sie verknüpft sind), die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst), die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung), sowie die Notizen, die du im Fokus oder in den Materialien schreibst (Bezeichnung, Text, Schlagwörter, die Einheit, in der sie entstanden sind, und die Fähigkeiten und Rollen, denen du sie zuordnest). Notizen werden nie an das Sprachmodell gesendet.",
+            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierung, Beschreibung, Zieldatum), Farben, Meilensteinen (Text, ob und wann erledigt), Nachweisnotizen und Quellen, die Dokumentation, die du zu einer Fähigkeit aufbewahrst (Bezeichnung und Text), die Rollen, die du hast oder anstrebst, mit ihren Anforderungen (Fähigkeit, Kategorie, Zielniveau, ob Pflicht, Herkunft und mit welcher deiner Fähigkeiten sie verknüpft sind), die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst), die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung), sowie die Notizen, die du im Fokus oder in den Materialien schreibst (Bezeichnung, Text, Schlagwörter, die Bilder der Seiten, die du hinzufügst, die Einheit, in der sie entstanden sind, und die Fähigkeiten und Rollen, denen du sie zuordnest). Dein Browser erstellt diese Bilder aus deinen Fotos und PDF-Dateien; die Dateien selbst und Angaben wie der Aufnahmeort werden nicht hochgeladen. Notizen und ihre Seiten werden nie an das Sprachmodell gesendet.",
             "Eine Lebenslauf-Datei, die du wählst, wird in deinem Browser gelesen und nie hochgeladen; nur ihr Text geht zum Lesen an llmon. llmon behält diesen Text nicht: Gespeichert werden nur die Einträge und Fähigkeiten, die du behalten willst. Links in einer Projektbeschreibung und in vorgeschlagenen Ressourcen werden als Text gespeichert und von llmon nie geöffnet oder geprüft.",
             "Wir nutzen diese Daten nur, um dir llmon bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Es gibt keine Werbung, keine Analyse und kein Profiling.",
           ],

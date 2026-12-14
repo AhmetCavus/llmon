@@ -987,6 +987,12 @@ test("a deletion event removes the learner's experience, skills, briefs and prof
     skillIds: [kotlin.id],
   });
   assert.equal(material.status, 200, JSON.stringify(material.json));
+  const page = await call("POST", api(`/materials/${material.json.data.id}/pages`), token, {
+    data: Buffer.from([0xff, 0xd8, 0xff]).toString("base64"),
+    width: 10,
+    height: 10,
+  });
+  assert.equal(page.status, 200, JSON.stringify(page.json));
   const doc = await call("POST", api(`/skills/${kotlin.id}/docs`), token, {
     label: "Guide",
     text: "Notes",
@@ -1013,6 +1019,7 @@ test("a deletion event removes the learner's experience, skills, briefs and prof
     "resource",
     "role",
     "material",
+    "materialpage",
     "skilldoc",
   ]) {
     const collection = Object.keys(owned).find((entry) =>
@@ -1064,7 +1071,7 @@ async function learningSkill(token: string, name: string, status = "learning") {
 const ownedCount = async (collection: string, filter: object) => {
   const name = (await database.db!.listCollections().toArray())
     .map((entry) => entry.name)
-    .find((entry) => entry.toLowerCase().startsWith(collection.toLowerCase()));
+    .find((entry) => entry.toLowerCase().replace(/s$/, "") === collection.toLowerCase());
   return name ? database.db!.collection(name).countDocuments(filter) : 0;
 };
 
@@ -2958,6 +2965,78 @@ test("plans: only the goal's open milestones reach the model, in order", async (
   assert.doesNotMatch(sent, /Run a local cluster/);
 });
 
+test("materials: pages of a note, their limits, privacy and deletion", async () => {
+  const token = await account("pages");
+  const other = await account("pages-other");
+  const jpeg = (size: number) => {
+    const bytes = Buffer.alloc(size, 7);
+    Buffer.from([0xff, 0xd8, 0xff]).copy(bytes);
+    return bytes.toString("base64");
+  };
+  const page = (size = 100, body: object = {}) => ({
+    data: jpeg(size),
+    width: 800,
+    height: 600,
+    ...body,
+  });
+  const note = (await call("POST", api("/materials"), token, { label: "Paper" })).json.data;
+  assert.deepEqual(note.pages, []);
+  const add = (body: object, who = token, id = note.id) =>
+    call("POST", api(`/materials/${id}/pages`), who, body);
+
+  const first = await add(page(100));
+  assert.equal(first.status, 200, JSON.stringify(first.json));
+  // The largest page passes the body limit; one byte more does not count as a page.
+  const second = await add(page(2_000_000));
+  assert.equal(second.status, 200, JSON.stringify(second.json));
+  assert.ok((await add(page(2_000_001))).status >= 400);
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString("base64");
+  assert.equal((await add(page(1, { data: png }))).status, 400, "only JPEG");
+  assert.equal((await add(page(1, { data: "<svg>" }))).status, 400);
+  assert.equal((await add(page(100, { width: 5000 }))).status, 400);
+
+  const pageIds = async () =>
+    (await call("GET", api("/materials"), token)).json.data
+      .at(-1)
+      .pages.map((entry: { id: string }) => entry.id);
+  assert.deepEqual(await pageIds(), [first.json.data.id, second.json.data.id], "in order");
+  const listed = (await call("GET", api("/materials"), token)).json.data[0].pages[0];
+  assert.deepEqual(listed, { id: first.json.data.id, width: 800, height: 600 }, "no picture");
+  const path = api(`/materials/${note.id}/pages/${first.json.data.id}`);
+  assert.equal((await call("GET", path, token)).json.data.data, jpeg(100));
+  const edited = await call("PUT", api(`/materials/${note.id}`), token, { label: "Renamed" });
+  assert.equal(edited.json.data.pages.length, 2, "editing keeps the pages");
+
+  // Foreign and mismatched ids read as not found.
+  assert.equal((await add(page(), other)).status, 404);
+  assert.equal((await call("GET", path, other)).status, 404);
+  assert.equal((await call("DELETE", path, other)).status, 404);
+  const elsewhere = (await call("POST", api("/materials"), token, { label: "Else" })).json.data;
+  const wrongNote = api(`/materials/${elsewhere.id}/pages/${first.json.data.id}`);
+  assert.equal((await call("GET", wrongNote, token)).status, 404);
+  assert.equal((await call("DELETE", wrongNote, token)).status, 404);
+
+  // Limits: 20 pages per note, 250 MB per learner.
+  for (let index = 0; index < 18; index += 1) {
+    assert.equal((await add(page())).status, 200);
+  }
+  assert.equal((await add(page())).json.error, "page_limit");
+  const ownerId = (await call("GET", api("/account"), token)).json.data.id as string;
+  const name = (await database.db!.listCollections().toArray())
+    .map((entry) => entry.name)
+    .find((entry) => /^llmonmaterialpages?$/i.test(entry))!;
+  const stored = database.db!.collection(name);
+  await stored.updateOne({ ownerId }, { $set: { size: 248_000_000 } });
+  assert.equal((await add(page(), token, elsewhere.id)).json.error, "page_storage_limit");
+
+  assert.equal((await call("DELETE", path, token)).status, 200);
+  assert.equal((await call("DELETE", path, token)).status, 404);
+  assert.equal((await pageIds()).length, 19);
+  assert.equal((await add(page(), token, elsewhere.id)).status, 200, "room again");
+  assert.equal((await call("DELETE", api(`/materials/${note.id}`), token)).status, 200);
+  assert.equal(await stored.countDocuments({ ownerId }), 1, "a note takes its pages along");
+});
+
 test("materials: notes with tags, by session, assigned, refused links and kept on deletions", async () => {
   const token = await account("mila");
   const other = await account("noor");
@@ -3126,7 +3205,7 @@ test("materials: notes with tags, by session, assigned, refused links and kept o
   const ownerId = (await call("GET", api("/account"), token)).json.data.id as string;
   const name = (await database.db!.listCollections().toArray())
     .map((entry) => entry.name)
-    .find((entry) => entry.toLowerCase().startsWith("llmonmaterial"))!;
+    .find((entry) => /^llmonmaterials?$/i.test(entry))!;
   const now = new Date();
   await database.db!.collection(name).insertMany(
     Array.from({ length: 1_997 }, (_, n) => ({
