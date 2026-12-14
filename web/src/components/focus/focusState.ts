@@ -51,3 +51,8 @@ export function secondsLeft(timer: FocusTimerState, now: number): number {
     ? timer.remaining
     : Math.max(0, Math.ceil((timer.endsAt - now) / 1000));
 }
+
+/** Whether a timer was started and now waits to be resumed; neither untouched nor finished. */
+export function isPaused(timer: FocusTimerState, minutes: number): boolean {
+  return timer.endsAt === null && timer.remaining > 0 && timer.remaining < minutes * 60;
+}

@@ -14,6 +14,7 @@ export * from "./iconCues.js";
 export * from "./profilePaths.js";
 export * from "./materials.js";
 export * from "./focusPaths.js";
+export * from "./aurora.js";
 export * from "./matching.js";
 export * from "./cvImport.js";
 export * from "./plans.js";
