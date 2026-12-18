@@ -1,13 +1,16 @@
 import {
+  groupKnowledge,
   groupRoles,
   roleCoverage,
   type Experience,
+  type KnowledgeItem,
+  type KnowledgeState,
   type Skill,
   type SkillRole,
 } from "@llmon/shared";
 
 /**
- * Text the assistant gets about the learner's roles and experience. Kept free of data access
+ * Text the assistant gets about the learner's roles, knowledge and experience. Kept free of data access
  * so it can be tested on its own; `assistant.context.ts` reads the records.
  */
 
@@ -39,6 +42,42 @@ export function roleLines(list: SkillRole[], skillList: Skill[]): string {
       return [head, ...requirements].join("\n");
     })
     .join("\n");
+}
+
+const KNOWLEDGE_ITEMS = 80;
+const STATE_NAMES: Record<KnowledgeState, string> = {
+  to_learn: "to learn",
+  learning: "learning",
+  applied: "applied",
+};
+
+/** Knowledge items by type with their state, note and the skills and roles they belong to. */
+export function knowledgeLines(
+  items: KnowledgeItem[],
+  skillList: Pick<Skill, "id" | "name">[],
+  roleList: Pick<SkillRole, "id" | "name">[],
+): string {
+  if (items.length === 0) {
+    return "No knowledge items yet.";
+  }
+  const names = new Map([...skillList, ...roleList].map((entry) => [entry.id, entry.name]));
+  const linked = (ids: string[]) =>
+    ids.flatMap((id) => (names.has(id) ? clip(names.get(id)!, 80) : [])).join(", ");
+  const lines = groupKnowledge(items)
+    .flatMap((group) => group.items)
+    .slice(0, KNOWLEDGE_ITEMS)
+    .map((item) =>
+      [
+        `- ${clip(item.name, 60)} (${item.kind}) · ${STATE_NAMES[item.state]}`,
+        linked(item.skillIds) && ` · skills: ${linked(item.skillIds)}`,
+        linked(item.roleIds) && ` · roles: ${linked(item.roleIds)}`,
+        item.note && ` · note: ${clip(item.note, 200)}`,
+      ]
+        .filter(Boolean)
+        .join(""),
+    );
+  const left = items.length - lines.length;
+  return [...lines, left > 0 ? `… and ${left} more.` : ""].filter(Boolean).join("\n");
 }
 
 export function experienceLines(list: Experience[]): string {

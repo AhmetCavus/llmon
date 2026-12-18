@@ -19,7 +19,7 @@ test("assistant requests take assma's parameters with llmon's pages and services
   assert.equal(parsed.locale, "en");
   assert.equal(parsed.voice, false);
   assert.deepEqual(parsed.view, { page: "profile", briefId: null });
-  for (const page of ["roles", "projects", "experience"]) {
+  for (const page of ["roles", "knowledge", "projects", "experience"]) {
     assert.equal(assistantRequestSchema.parse({ message: "hi", view: { page } }).view.page, page);
   }
   // Builds from before the Profile view send "skills"; it means the Skills page.
@@ -69,6 +69,8 @@ test("short commands run without the model, in both languages", () => {
   });
   assert.deepEqual(localIntent("Zeig meine Fähigkeiten!"), { kind: "navigate", target: "profile" });
   assert.deepEqual(localIntent("Open my roles"), { kind: "navigate", target: "roles" });
+  assert.deepEqual(localIntent("Zeig mein Wissen"), { kind: "navigate", target: "knowledge" });
+  assert.deepEqual(localIntent("Open my knowledge"), { kind: "navigate", target: "knowledge" });
   assert.deepEqual(localIntent("Zeig meine Projekte"), { kind: "navigate", target: "projects" });
   assert.deepEqual(localIntent("Erfahrung"), { kind: "navigate", target: "experience" });
   assert.deepEqual(localIntent("Open my profile"), { kind: "navigate", target: "profile" });

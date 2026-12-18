@@ -7,7 +7,7 @@ import { dayShort, durationText } from "../../lib/plan";
 import { usePreferences } from "../../lib/preferences";
 import { navigate } from "../../lib/router";
 import { confirmAction, Dialog } from "../Dialog";
-import { goalClass, GoalTag } from "../learn/GoalTag";
+import { GoalTag } from "../learn/GoalTag";
 import {
   checkMaterial,
   draftOf,
@@ -15,28 +15,14 @@ import {
   type MaterialDraft,
   type MaterialProblems,
 } from "../materials/MaterialFields";
+import { FocusAurora } from "./FocusAurora";
 import { FocusFinish, type FinishChoice } from "./FocusFinish";
 import type { SettlePages } from "./FocusNotePages";
 import { FocusNotes } from "./FocusNotes";
 import { FocusTimer } from "./FocusTimer";
-import { useFocusState, type FocusTimerState } from "./focusState";
+import { isPaused, useFocusState, type FocusTimerState } from "./focusState";
 
 const EDUCATION = "/education";
-
-/**
- * Soft fields of light that drift behind Focus, in the session goal's colour and the secondary
- * and tertiary roles, as in ellma's focus mode. Purely decorative.
- */
-function FocusAmbience({ className }: { className: string }) {
-  return (
-    <div className={`focus-ambient ${className}`} aria-hidden="true">
-      <i className="focus-wash" />
-      {Array.from({ length: 6 }, (_, field) => (
-        <span key={field} />
-      ))}
-    </div>
-  );
-}
 
 /**
  * Focus: one open session of this week as a full-screen layer over the Education Plan, at
@@ -226,7 +212,10 @@ function FocusLayer({ session }: { session: Session }) {
 
   return (
     <Dialog title={text.title(session.title)} full onClose={() => void close()}>
-      <FocusAmbience className={goalClass(skill?.color)} />
+      <FocusAurora
+        colors={skill ? [skill.color] : []}
+        paused={isPaused(state.timer, session.minutes)}
+      />
       {finishing ? (
         <FocusFinish
           notes={notes}

@@ -8,7 +8,7 @@ Groups everything the learner says about themselves in one Profile view with fou
 
 ### Requirement: Profile pages
 
-The Profile view SHALL consist of four pages, shown as tabs in this order: Skills, Roles, Projects and Experience. Each page SHALL have its own address: `/profile/skills`, `/profile/roles`, `/profile/projects` and `/profile/experience`. A project brief's review SHALL open at `/profile/projects/<id>`. The address `/profile` SHALL lead to `/profile/skills`, keeping its query, without an extra history entry.
+The Profile view SHALL consist of five pages, shown as tabs in this order: Skills, Roles, Knowledge, Projects and Experience. Each page SHALL have its own address: `/profile/skills`, `/profile/roles`, `/profile/knowledge`, `/profile/projects` and `/profile/experience`. A project brief's review SHALL open at `/profile/projects/<id>`. The address `/profile` SHALL lead to `/profile/skills`, keeping its query, without an extra history entry.
 
 #### Scenario: Profile without a page
 
@@ -33,6 +33,7 @@ Switching tabs SHALL change the address, so the browser's back button returns to
 
 - The Skills page SHALL hold the skill register, its filters, the bulk actions and the review line.
 - The Roles page SHALL list the learner's roles with their coverage, current roles under "Your roles" and target roles under "Aiming for", hiding an empty group.
+- The Knowledge page SHALL hold the learner's knowledge items and their filters.
 - The Projects page SHALL list the learner's project briefs with their review state.
 - The Experience page SHALL list experience entries and offer the CV import.
 
@@ -41,9 +42,14 @@ Switching tabs SHALL change the address, so the browser's back button returns to
 - **WHEN** a learner holds the role "Android Developer" and aims for "Platform Engineer"
 - **THEN** the Roles page lists the first under "Your roles" and the second under "Aiming for"
 
+#### Scenario: Knowledge in its place
+
+- **WHEN** a learner has the skill "Android Development" and the item "MVVM"
+- **THEN** the Skills page lists only the skill, and the Knowledge page lists only the item
+
 ### Requirement: Page heads and empty states
 
-Each page SHALL have its own heading, a short lead and its own add action: add skill, add role, add project or add experience. A page without records SHALL show an empty state that names its next step. When the learner has no skills, roles, projects or experience at all, the Skills page SHALL show the first-steps empty state, which offers the CV import, a project and a skill.
+Each page SHALL have its own heading, a short lead and its own add action: add skill, add role, add knowledge, add project or add experience. A page without records SHALL show an empty state that names its next step. When the learner has no skills, roles, knowledge, projects or experience at all, the Skills page SHALL show the first-steps empty state, which offers the CV import, a project and a skill.
 
 #### Scenario: Empty Roles page
 
@@ -77,7 +83,7 @@ A skill's source SHALL link to where it came from:
 - a role opens that role on the Roles page;
 - a CV import or an experience entry opens the Experience page.
 
-Links from the Dashboard, the Education Plan and the rail SHALL open the matching Profile page, and a link to one skill SHALL open the Skills page with that skill shown. A link to a record that no longer exists SHALL open its page without an error.
+Links from the Dashboard, the Education Plan and the rail SHALL open the matching Profile page, and a link to one skill SHALL open the Skills page with that skill shown. A skill or role named on a knowledge item SHALL open that record on its page, and an item named on a role SHALL open on the Knowledge page. A link to a record that no longer exists SHALL open its page without an error.
 
 #### Scenario: Follow a role source
 
@@ -88,6 +94,11 @@ Links from the Dashboard, the Education Plan and the rail SHALL open the matchin
 
 - **WHEN** a link names a role that the learner has deleted
 - **THEN** the Roles page opens without opening a role and without an error
+
+#### Scenario: From an item to its skill
+
+- **WHEN** the learner selects "Android Development" on the item "MVVM"
+- **THEN** the Skills page opens with "Android Development" shown
 
 ### Requirement: Old Skills addresses
 
@@ -115,6 +126,7 @@ The assistant SHALL know which Profile page is open and SHALL get that page's re
 
 - the Skills page gets the skills;
 - the Roles page gets the roles with their requirements and coverage;
+- the Knowledge page gets the knowledge items with their type, state, note and links;
 - the Projects page gets the briefs with their review state;
 - the Experience page gets the experience entries;
 - a brief's review keeps its current context.
@@ -124,9 +136,14 @@ The assistant SHALL know which Profile page is open and SHALL get that page's re
 - **WHEN** a learner on the Roles page asks which must-haves of "Platform Engineer" are still open
 - **THEN** the assistant answers from that role's requirements and coverage
 
+#### Scenario: Ask about open knowledge
+
+- **WHEN** a learner on the Knowledge page asks what they still have to learn for "Android Development"
+- **THEN** the assistant answers from the To learn and Learning items of that skill
+
 ### Requirement: Assistant actions on the Profile pages
 
-The assistant SHALL offer adding a skill and setting a skill's learning status only on the Skills page. It SHALL be able to open each of the four pages.
+The assistant SHALL offer adding a skill and setting a skill's learning status only on the Skills page. It SHALL be able to open each of the five pages.
 
 #### Scenario: No skill actions on the Roles page
 

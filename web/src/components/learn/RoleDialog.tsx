@@ -5,6 +5,7 @@ import {
   REQUIREMENT_CHOICES,
   requirementId,
   requirementMet,
+  roleKnowledge,
   ROLE_LIMITS,
   ROLE_RELATIONS,
   ROLE_TARGETS,
@@ -20,12 +21,16 @@ import {
   type Skill,
   type SkillRole,
 } from "@llmon/shared";
+import { useSelectedConcept } from "../../lib/conceptMotion";
+import { useKnowledgeLinks } from "../../lib/knowledgeLinks";
 import { useLearning } from "../../lib/learning";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
 import { useModelJob } from "../../lib/useModelJob";
 import { confirmAction, Dialog } from "../Dialog";
 import { Icon } from "../Icon";
+import { KnowledgeField } from "../knowledge/KnowledgeField";
+import { KnowledgeIcon, RoleIcon } from "./ConceptIcon";
 import { JobProgress } from "./JobProgress";
 
 /** One requirement as the dialog edits it. `replaces` is the stored id it started as. */
@@ -92,10 +97,11 @@ const rowId = (row: Pick<Row, "category" | "skill">) => requirementId(row.catego
  * requirements. llmon can suggest requirements from its model's knowledge or from pasted job
  * ads and the learner's project briefs; every suggestion stays a row in this review until the
  * learner saves the role, and only then are links, new learning goals and raised targets
- * stored. Without a model, the role is built by hand.
+ * stored. Without a model, the role is built by hand. The role's knowledge is stored after it:
+ * when that fails, the dialog stays open on the stored role.
  */
 export function RoleDialog({
-  role,
+  role: opened,
   onClose,
   onOpen,
 }: {
@@ -106,8 +112,13 @@ export function RoleDialog({
 }) {
   const { copy } = usePreferences();
   const { notify } = useNotice();
-  const { session, skills, briefs, model, refresh, failure } = useLearning();
+  const { session, skills, knowledge, briefs, model, refresh, failure } = useLearning();
   const text = copy.roles.dialog;
+  /** Set once a new role is stored while the dialog stays open, so saving again updates it. */
+  const [stored, setStored] = useState<SkillRole | null>(null);
+  const role = stored ?? opened;
+  const links = useKnowledgeLinks("role", opened?.id ?? null);
+  useSelectedConcept(opened?.id ?? null);
   const [name, setName] = useState(role?.name ?? "");
   const [relation, setRelation] = useState<RoleRelation>(role?.relation ?? "current");
   const [description, setDescription] = useState(role?.description ?? "");
@@ -195,7 +206,21 @@ export function RoleDialog({
       const saved = role
         ? await session.api.updateRole(role.id, input)
         : await session.api.saveRole(input);
-      await refresh("roles", "skills");
+      let notStored = "";
+      try {
+        await links.save(saved.role.id);
+      } catch (failed) {
+        notStored = copy.knowledge.field.notStored(failure(failed));
+      }
+      await refresh("roles", "skills", "knowledge");
+      if (notStored) {
+        // New learning goals are links now; saving again must not ask for them twice.
+        setStored(saved.role);
+        setRows(saved.role.requirements.map(storedRow));
+        setError(notStored);
+        setBusy(false);
+        return;
+      }
       notify(
         saved.addedSkillIds.length > 0
           ? `${text.saved} ${text.added(saved.addedSkillIds.length)}`
@@ -223,7 +248,7 @@ export function RoleDialog({
     setBusy(true);
     try {
       await session.api.removeRole(role.id);
-      await refresh("roles");
+      await refresh("roles", "knowledge");
       notify(text.removed);
       onClose();
     } catch (failed) {
@@ -237,8 +262,31 @@ export function RoleDialog({
     onClose();
   };
 
+  // What the role's skills bring along, as the requirements are in the dialog now.
+  const throughSkills = roleKnowledge(
+    {
+      id: "",
+      requirements: rows.map((row) => ({
+        ...row,
+        id: "",
+        skillId: row.choice === "link" ? row.skillId : null,
+      })),
+    },
+    knowledge.filter((item) => !links.rows.some((row) => row.id === item.id)),
+  );
+  const skillNames = (ids: readonly string[]) =>
+    skills
+      .filter((skill) => ids.includes(skill.id))
+      .map((skill) => skill.name)
+      .join(", ");
+
   return (
-    <Dialog title={role ? text.editTitle : text.addTitle} onClose={close} wide>
+    <Dialog
+      title={opened ? text.editTitle : text.addTitle}
+      icon={<RoleIcon size={32} />}
+      onClose={close}
+      wide
+    >
       <form className="form role-form" onSubmit={save}>
         <div className="dual">
           <label>
@@ -441,6 +489,23 @@ export function RoleDialog({
             </button>
           </div>
         </fieldset>
+
+        <KnowledgeField links={links} hint={copy.knowledge.field.roleHint}>
+          {throughSkills.length > 0 && (
+            <div className="knowledge-through">
+              <strong>{copy.knowledge.field.throughSkills}</strong>
+              <p className="hint">{copy.knowledge.field.throughHint}</p>
+              <ul className="knowledge-chips">
+                {throughSkills.map(({ item, skillIds }) => (
+                  <li className="edu-tag" key={item.id}>
+                    <KnowledgeIcon state={item.state} size={14} />
+                    {copy.knowledge.field.via(item.name, skillNames(skillIds))}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </KnowledgeField>
 
         {error && (
           <p className="alert error" role="alert">

@@ -2,6 +2,7 @@ import { groupRoles, roleCoverage, type SkillRole } from "@llmon/shared";
 import { useLearning } from "../../lib/learning";
 import { usePreferences } from "../../lib/preferences";
 import { Icon } from "../Icon";
+import { RoleIcon } from "./ConceptIcon";
 
 /**
  * The learner's roles on the Roles page, grouped by how they relate to each ("Your roles",
@@ -26,7 +27,10 @@ export function RoleList({ onAdd, onOpen }: { onAdd?: () => void; onOpen: (id: s
         </div>
       </div>
       {roles.length === 0 ? (
-        <p className="empty">{text.empty}</p>
+        <div className="empty">
+          <RoleIcon size={56} />
+          <p>{text.empty}</p>
+        </div>
       ) : (
         groupRoles(roles, locale).map((group) => (
           <div className="role-group" key={group.relation}>
@@ -68,7 +72,7 @@ function RoleRow({
     <div className="row role-row">
       <div>
         <button type="button" className="tabletitle" onClick={onOpen}>
-          {role.name}
+          <RoleIcon id={role.id} size={22} /> {role.name}
         </button>
         <small>{summary}</small>
         {coverage.must > 0 && (

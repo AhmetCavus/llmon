@@ -27,6 +27,7 @@ export const ASSISTANT_PAGES = [
   "dashboard",
   "profile",
   "roles",
+  "knowledge",
   "projects",
   "experience",
   "brief",
@@ -64,6 +65,7 @@ export const NAVIGATION_TARGETS = [
   "dashboard",
   "profile",
   "roles",
+  "knowledge",
   "projects",
   "experience",
   "education",
@@ -237,6 +239,10 @@ const INTENT_RULES: [RegExp, LocalIntent][] = [
     { kind: "navigate", target: "profile" },
   ],
   [new RegExp(`^${OPEN}(die |meine |my )?(rollen|roles)$`), { kind: "navigate", target: "roles" }],
+  [
+    new RegExp(`^${OPEN}(das |mein |my )?(wissen|knowledge)$`),
+    { kind: "navigate", target: "knowledge" },
+  ],
   [
     new RegExp(`^${OPEN}(die |meine |my )?(projekte|projects)$`),
     { kind: "navigate", target: "projects" },

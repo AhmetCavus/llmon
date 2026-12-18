@@ -16,6 +16,14 @@ import { assistantJobSchema, type AssistantInput } from "../assistant.js";
 import { cvImportAppliedSchema, cvImportJobSchema, type CvImportApply } from "../cvImport.js";
 import { experienceSchema, type ExperienceInput } from "../experience.js";
 import {
+  knowledgeItemSchema,
+  knowledgeJobSchema,
+  type KnowledgeFromSkill,
+  type KnowledgeLinks,
+  type KnowledgeSave,
+  type KnowledgeSuggestRequest,
+} from "../knowledge.js";
+import {
   materialPageImageSchema,
   materialPageSchema,
   materialSchema,
@@ -216,6 +224,50 @@ export class LlmonApi {
 
   cancelRoleJob(jobId: string) {
     return this.call("delete", `/roles/drafts/${jobId}`, z.object({ id: z.string() }));
+  }
+
+  knowledge() {
+    return this.call("get", "/knowledge", z.array(knowledgeItemSchema));
+  }
+
+  createKnowledge(input: KnowledgeSave) {
+    return this.call("post", "/knowledge", knowledgeItemSchema, input);
+  }
+
+  updateKnowledge(id: string, input: KnowledgeSave) {
+    return this.call("put", `/knowledge/${id}`, knowledgeItemSchema, input);
+  }
+
+  deleteKnowledge(id: string) {
+    return this.call("delete", `/knowledge/${id}`, removedSchema);
+  }
+
+  /** Sets every knowledge item of one skill or role; answers with the items it then has. */
+  linkKnowledge(input: KnowledgeLinks) {
+    return this.call("put", "/knowledge/links", z.array(knowledgeItemSchema), input);
+  }
+
+  /** Turns a skill into a knowledge item; refused while it has sessions, resources or docs. */
+  moveSkillToKnowledge(input: KnowledgeFromSkill) {
+    return this.call("post", "/knowledge/from-skill", knowledgeItemSchema, input);
+  }
+
+  /** Turns a knowledge item into a learning goal. */
+  makeKnowledgeSkill(id: string) {
+    return this.call("post", `/knowledge/${id}/to-skill`, skillSchema);
+  }
+
+  /** Starts a model job that suggests knowledge for a skill; nothing is stored. */
+  suggestKnowledge(input: KnowledgeSuggestRequest) {
+    return this.call("post", "/knowledge/suggestions", knowledgeJobSchema, input);
+  }
+
+  knowledgeJob(jobId: string) {
+    return this.call("get", `/knowledge/suggestions/${jobId}`, knowledgeJobSchema);
+  }
+
+  cancelKnowledgeJob(jobId: string) {
+    return this.call("delete", `/knowledge/suggestions/${jobId}`, z.object({ id: z.string() }));
   }
 
   briefs() {

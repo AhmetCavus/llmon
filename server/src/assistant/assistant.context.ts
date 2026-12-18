@@ -19,9 +19,10 @@ import {
 import * as briefs from "../briefs/briefs.repository.js";
 import * as experience from "../experience/experience.repository.js";
 import type { Account } from "../platform/access.js";
+import * as knowledge from "../knowledge/knowledge.repository.js";
 import { periodSessions } from "../progress/progress.service.js";
 import * as roles from "../roles/roles.repository.js";
-import { docIndexLines, experienceLines, roleLines } from "./assistant.lines.js";
+import { docIndexLines, experienceLines, knowledgeLines, roleLines } from "./assistant.lines.js";
 import * as resources from "../resources/resources.repository.js";
 import { weekSessions } from "../sessions/sessions.service.js";
 import { docLabels, findPassages } from "../skills/docs.retrieval.js";
@@ -48,6 +49,8 @@ const PAGE_LINES: Record<AssistantRequest["view"]["page"], string> = {
     "Profile, Skills page: the learner's skill profile with levels, targets and learning status.",
   roles:
     "Profile, Roles page: the roles the learner holds or aims for, their requirements and how well the learner's skills cover them.",
+  knowledge:
+    "Profile, Knowledge page: the technologies, architectures, patterns, practices and guidelines the learner knows or wants to know, with the skills and roles they belong to. They have no levels and do not count toward a role's coverage.",
   projects: "Profile, Projects page: the learner's project briefs and how far their reviews are.",
   experience: "Profile, Experience page: the learner's experience entries, by hand or from a CV.",
   brief:
@@ -261,6 +264,12 @@ export async function buildContext(
   }
   if (view.page === "roles") {
     sections.push({ tag: "roles", text: roleLines(await roles.list(account.id), list) });
+  }
+  if (view.page === "knowledge") {
+    sections.push({
+      tag: "knowledge",
+      text: knowledgeLines(await knowledge.list(account.id), list, await roles.list(account.id)),
+    });
   }
   const showsBriefList = view.page === "dashboard" || view.page === "projects";
   if (showsBriefList) {
