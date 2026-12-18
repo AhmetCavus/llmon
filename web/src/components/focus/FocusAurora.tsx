@@ -142,15 +142,27 @@ function toLab(rgb: string): [number, number, number] {
   ];
 }
 
+/**
+ * llmon's goal colours are pastel in the dark theme and mid-tones in the light one, too bright
+ * for an aurora. The curtains take them darker and a little richer, like light in a night sky;
+ * the shader itself stays as in ellma.
+ */
+const DEPTH = {
+  dark: { lightness: 0.62, chroma: 1.35 },
+  light: { lightness: 0.66, chroma: 1.3 },
+} as const;
+
 /** What the shader needs to know: the stops' colours in this theme, dark or not, and `focus`. */
 function readColors(element: HTMLElement, stops: readonly SkillColor[]) {
   const style = getComputedStyle(element);
-  const lab = stops.flatMap((color) => {
-    element.style.color = colorValue(color);
-    return toLab(style.color);
-  });
   element.style.color = "var(--bg)";
   const dark = toLab(style.color)[0] < 0.5 ? 1 : 0;
+  const depth = dark ? DEPTH.dark : DEPTH.light;
+  const lab = stops.flatMap((color) => {
+    element.style.color = colorValue(color);
+    const [lightness, a, b] = toLab(style.color);
+    return [lightness * depth.lightness, a * depth.chroma, b * depth.chroma];
+  });
   element.style.color = "";
   const focus = [0.45, 0.45, 0.8, 1.1][new Set(stops).size - 1] ?? 1.5;
   return [...lab, dark, focus];
@@ -350,7 +362,10 @@ export function FocusAurora({
   const [state, setState] = useState<"starting" | "drawing" | "failed">("starting");
   const key = colors.join(" "); // the list is new on every render
   const stops = auroraStops(colors);
-  const distinct = [...new Set(stops)].map(colorValue);
+  // The still gradient deepens the colours as well (`--aurora-depth` in app.css).
+  const distinct = [...new Set(stops)].map(
+    (color) => `color-mix(in oklab, ${colorValue(color)} var(--aurora-depth), black)`,
+  );
   const flow = (distinct.length > 1 ? distinct : [...distinct, ...distinct]).join(", ");
 
   useEffect(() => {
