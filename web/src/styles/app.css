@@ -2577,6 +2577,11 @@ th .skill-pick input {
  */
 .modal-full {
   isolation: isolate;
+  /* How much of the goal colour the still gradient keeps; FocusAurora's DEPTH for the canvas. */
+  --aurora-depth: 80%;
+}
+:root[data-theme="light"] .modal-full {
+  --aurora-depth: 80%;
 }
 .focus-ambient {
   position: fixed;
