@@ -15,10 +15,11 @@ export type SkillRecord = {
   outcome: string;
   evidenceNote: string;
   experienceIds: string[];
-  /** The strategic goal: kind, certification, description, target date; null when none. */
+  /** The strategic goal: kind, certifications, description, target date; null when none. */
   strategy: {
     kind: string;
-    certification: string;
+    /** Absent in goals stored before there could be several; see `storedStrategy`. */
+    certifications: string[];
     description: string;
     targetDate: string;
   } | null;

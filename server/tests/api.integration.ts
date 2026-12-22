@@ -1086,12 +1086,18 @@ async function learningSkill(token: string, name: string, status = "learning") {
   return created.json.data.id as string;
 }
 
-const ownedCount = async (collection: string, filter: object) => {
-  const name = (await database.db!.listCollections().toArray())
+const collectionName = async (collection: string) =>
+  (await database.db!.listCollections().toArray())
     .map((entry) => entry.name)
     .find((entry) => entry.toLowerCase().replace(/s$/, "") === collection.toLowerCase());
+
+const ownedCount = async (collection: string, filter: object) => {
+  const name = await collectionName(collection);
   return name ? database.db!.collection(name).countDocuments(filter) : 0;
 };
+
+const ownedCollection = async (collection: string) =>
+  database.db!.collection((await collectionName(collection))!);
 
 test("sessions: CRUD, overlaps, the current week, foreign ids and the week limit", async () => {
   const token = await account("wren");
@@ -1667,7 +1673,7 @@ test("skills: a strategic goal is set, kept by other changes and removed with nu
   const token = await account("strategist");
   const strategy = {
     kind: "certification",
-    certification: "HL7 FHIR R4 Proficiency",
+    certifications: ["HL7 FHIR R4 Proficiency", "HL7 FHIR Foundational"],
     description: "",
     targetDate: "2027-03-31",
   };
@@ -1696,11 +1702,27 @@ test("skills: a strategic goal is set, kept by other changes and removed with nu
   assert.equal(unnamed.status, 200);
   assert.deepEqual(await read(), {
     kind: "certification",
-    certification: "",
+    certifications: [],
     description: "",
     targetDate: "",
   });
-  for (const bad of [{ kind: "exam" }, { kind: "project", targetDate: "soon" }]) {
+
+  // A goal stored before it could name several certifications is read, then saved as a list.
+  const older = { kind: "certification", certification: "CKA", description: "", targetDate: "" };
+  const stored = await ownedCollection("LlmonSkill");
+  const record = { _id: new Types.ObjectId(id) };
+  assert.equal((await stored.updateOne(record, { $set: { strategy: older } })).matchedCount, 1);
+  const asList = { ...strategy, certifications: ["CKA"], targetDate: "" };
+  assert.deepEqual(await read(), asList);
+  await call("PUT", api(`/skills/${id}`), token, { name: "HL7 FHIR R4", strategy: asList });
+  assert.deepEqual((await stored.findOne(record))!.strategy, asList);
+
+  const tooMany = Array.from({ length: 6 }, (_, index) => `Exam ${index}`);
+  for (const bad of [
+    { kind: "exam" },
+    { kind: "project", targetDate: "soon" },
+    { kind: "certification", certifications: tooMany },
+  ]) {
     assert.equal(
       (await call("PUT", api(`/skills/${id}`), token, { name: "HL7 FHIR R4", strategy: bad }))
         .status,
@@ -2276,7 +2298,7 @@ test("plans: toward the strategic goal, a suggested certification and revision w
   await call("PUT", api(`/skills/${skill.id}`), token, {
     name: "AWS",
     status: "learning",
-    strategy: { kind: "certification", certification: "AWS Certified Cloud Practitioner" },
+    strategy: { kind: "certification", certifications: ["AWS Certified Cloud Practitioner"] },
   });
   stub.handlers.plan = () => ({
     weekGoal: "",

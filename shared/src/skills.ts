@@ -33,6 +33,7 @@ export const SKILL_LIMITS = {
   sources: 20,
   skills: 500,
   certification: 120,
+  certifications: 5,
   strategyText: 300,
   milestones: 8,
   milestoneText: 120,
@@ -80,14 +81,46 @@ export function nextSkillColor(used: readonly SkillColor[]): SkillColor {
 export const SKILL_STRATEGY_KINDS = ["certification", "project", "requirement", "level"] as const;
 export type SkillStrategyKind = (typeof SKILL_STRATEGY_KINDS)[number];
 
+/** Certification names in the learner's order: one line each, no blanks, each once. */
+export function cleanCertifications(names: readonly string[]): string[] {
+  const seen = new Set<string>();
+  return names.flatMap((entry) => {
+    const certification = entry.replace(/\s+/g, " ").trim();
+    const key = certification.toLowerCase();
+    if (!key || seen.has(key)) {
+      return [];
+    }
+    seen.add(key);
+    return [certification];
+  });
+}
+
 export const skillStrategySchema = z.object({
   kind: z.enum(SKILL_STRATEGY_KINDS),
-  /** Only for a certification; empty asks the plan to suggest one. */
-  certification: z.string().trim().max(SKILL_LIMITS.certification, "too_long").default(""),
+  /** Only for a certification goal, the first one first; empty asks the plan to suggest one. */
+  certifications: z
+    .array(z.string().trim().max(SKILL_LIMITS.certification, "too_long"))
+    .max(SKILL_LIMITS.certifications * 2, "too_many")
+    .default([])
+    .transform(cleanCertifications)
+    .refine((names) => names.length <= SKILL_LIMITS.certifications, "too_many"),
   description: z.string().trim().max(SKILL_LIMITS.strategyText, "too_long").default(""),
   targetDate: z.union([calendarDate, z.literal("")]).default(""),
 });
 export type SkillStrategy = z.infer<typeof skillStrategySchema>;
+
+/**
+ * A strategic goal as it was stored. Goals saved before they could name several certifications
+ * hold one `certification`; it becomes the only entry of the list.
+ */
+export function storedStrategy(value: unknown): unknown {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+  const { certification, ...strategy } = value as Record<string, unknown>;
+  const isOlder = !("certifications" in strategy) && typeof certification === "string";
+  return isOlder ? { ...strategy, certifications: [certification] } : strategy;
+}
 
 /**
  * The key two skill names share when they mean the same skill: lower case, accents removed,

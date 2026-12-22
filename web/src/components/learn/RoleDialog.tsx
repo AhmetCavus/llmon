@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useState } from "react";
 import {
   reaches,
   REQUIREMENT_CATEGORIES,
@@ -27,8 +27,9 @@ import { useLearning } from "../../lib/learning";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
 import { useModelJob } from "../../lib/useModelJob";
-import { confirmAction, Dialog } from "../Dialog";
+import { confirmAction, Dialog, DialogAction } from "../Dialog";
 import { Icon } from "../Icon";
+import { useWizard, WizardNav, WizardPanel } from "../Wizard";
 import { KnowledgeField } from "../knowledge/KnowledgeField";
 import { KnowledgeIcon, RoleIcon } from "./ConceptIcon";
 import { JobProgress } from "./JobProgress";
@@ -98,7 +99,8 @@ const rowId = (row: Pick<Row, "category" | "skill">) => requirementId(row.catego
  * ads and the learner's project briefs; every suggestion stays a row in this review until the
  * learner saves the role, and only then are links, new learning goals and raised targets
  * stored. Without a model, the role is built by hand. The role's knowledge is stored after it:
- * when that fails, the dialog stays open on the stored role.
+ * when that fails, the dialog stays open on the stored role. The inputs are divided into four
+ * steps (`useWizard`); a finished draft opens the requirements it added.
  */
 export function RoleDialog({
   role: opened,
@@ -134,23 +136,38 @@ export function RoleDialog({
   const analysed = briefs.filter((brief) => brief.total > 0);
   const available = Boolean(model?.available);
 
+  const wizard = useWizard({
+    steps: [
+      { id: "basics", title: text.steps.basics },
+      { id: "suggestions", title: text.steps.suggestions },
+      { id: "requirements", title: text.steps.requirements },
+      { id: "knowledge", title: text.steps.knowledge },
+    ],
+    isNew: !role,
+  });
+  const { advance } = wizard;
+
   const update = (key: string, patch: Partial<Row>) =>
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
 
-  const onFinished = useCallback((job: RoleJob) => {
-    if (job.state !== "done" || !job.draft) {
-      return;
-    }
-    const draft = job.draft;
-    setRows((current) => {
-      const known = new Set(current.map(rowId));
-      const added = draft.requirements
-        .filter((requirement) => !known.has(requirement.id))
-        .map((requirement) => draftedRow(requirement, draft.sourceCount));
-      setDrafted(added.length);
-      return [...current, ...added].slice(0, ROLE_LIMITS.requirements);
-    });
-  }, []);
+  const onFinished = useCallback(
+    (job: RoleJob) => {
+      if (job.state !== "done" || !job.draft) {
+        return;
+      }
+      const draft = job.draft;
+      setRows((current) => {
+        const known = new Set(current.map(rowId));
+        const added = draft.requirements
+          .filter((requirement) => !known.has(requirement.id))
+          .map((requirement) => draftedRow(requirement, draft.sourceCount));
+        setDrafted(added.length);
+        return [...current, ...added].slice(0, ROLE_LIMITS.requirements);
+      });
+      advance("suggestions", "requirements");
+    },
+    [advance],
+  );
   const poll = useCallback((id: string) => session.api.roleJob(id), [session.api]);
   const cancelJob = useCallback((id: string) => session.api.cancelRoleJob(id), [session.api]);
   const task = useModelJob(poll, cancelJob, onFinished);
@@ -160,6 +177,7 @@ export function RoleDialog({
     setDrafted(null);
     if (!name.trim()) {
       setError(text.needsName);
+      wizard.open("basics");
       return;
     }
     try {
@@ -177,8 +195,7 @@ export function RoleDialog({
     }
   }
 
-  async function save(event: FormEvent) {
-    event.preventDefault();
+  async function save() {
     setBusy(true);
     setError("");
     setDuplicate(null);
@@ -286,45 +303,79 @@ export function RoleDialog({
       icon={<RoleIcon size={32} />}
       onClose={close}
       wide
+      actions={
+        <>
+          {role && (
+            <DialogAction
+              icon="trash"
+              label={text.remove}
+              tone="destructive"
+              onClick={() => void remove()}
+              disabled={busy}
+            />
+          )}
+          <DialogAction
+            icon="save"
+            label={text.save}
+            tone="primary"
+            form={wizard.formId}
+            disabled={busy || task.running}
+          />
+        </>
+      }
+      steps={<WizardNav wizard={wizard} />}
+      error={
+        error && (
+          <>
+            {error}{" "}
+            {duplicate && (
+              <button type="button" className="linkbtn" onClick={() => onOpen(duplicate.id)}>
+                {text.openExisting}
+              </button>
+            )}
+          </>
+        )
+      }
     >
-      <form className="form role-form" onSubmit={save}>
-        <div className="dual">
+      <form className="form role-form" {...wizard.formProps(() => void save())}>
+        <WizardPanel wizard={wizard} id="basics">
+          <div className="dual">
+            <label>
+              {text.name}
+              <input
+                required
+                maxLength={ROLE_LIMITS.name}
+                value={name}
+                placeholder={text.namePlaceholder}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            <label>
+              {copy.roles.relation}
+              <select
+                value={relation}
+                onChange={(event) => setRelation(event.target.value as RoleRelation)}
+              >
+                {ROLE_RELATIONS.map((entry) => (
+                  <option key={entry} value={entry}>
+                    {copy.roles.relations[entry]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <label>
-            {text.name}
+            {text.description}
             <input
-              required
-              maxLength={ROLE_LIMITS.name}
-              value={name}
-              placeholder={text.namePlaceholder}
-              onChange={(event) => setName(event.target.value)}
+              maxLength={ROLE_LIMITS.description}
+              value={description}
+              placeholder={text.descriptionPlaceholder}
+              onChange={(event) => setDescription(event.target.value)}
             />
           </label>
-          <label>
-            {copy.roles.relation}
-            <select
-              value={relation}
-              onChange={(event) => setRelation(event.target.value as RoleRelation)}
-            >
-              {ROLE_RELATIONS.map((entry) => (
-                <option key={entry} value={entry}>
-                  {copy.roles.relations[entry]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <label>
-          {text.description}
-          <input
-            maxLength={ROLE_LIMITS.description}
-            value={description}
-            placeholder={text.descriptionPlaceholder}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-        </label>
-
-        <details className="role-draft" open={!role}>
-          <summary>{text.draftHeading}</summary>
+        </WizardPanel>
+        <WizardPanel wizard={wizard} id="suggestions">
+          <h3>{text.draftHeading}</h3>
           <p className="hint">{text.draftLead}</p>
           {!available && (
             <p className="notice-line" role="note">
@@ -438,103 +489,77 @@ export function RoleDialog({
               onCancel={() => void task.cancel()}
             />
           )}
+        </WizardPanel>
+        <WizardPanel wizard={wizard} id="requirements">
           {drafted !== null && (
             <p className="hint" role="status">
               {text.drafted(drafted)} {copy.model.suggestionsNote}
             </p>
           )}
-        </details>
 
-        <fieldset className="checklist role-requirements">
-          <legend>{text.requirementsHeading}</legend>
-          {rows.length === 0 && <p className="hint">{text.requirementsEmpty}</p>}
-          {rows.map((row) => (
-            <RequirementRow
-              key={row.key}
-              row={row}
-              skills={skills}
-              onChange={(patch) => update(row.key, patch)}
-              onRemove={() =>
-                setRows((current) => current.filter((entry) => entry.key !== row.key))
-              }
-            />
-          ))}
-          <div className="actionsrow">
-            <button
-              type="button"
-              className="chip edu-small"
-              disabled={rows.length >= ROLE_LIMITS.requirements}
-              onClick={() =>
-                setRows((current) => [
-                  ...current,
-                  {
-                    key: newKey(),
-                    skill: "",
-                    text: "",
-                    category: "technical",
-                    mandatory: true,
-                    target: "independent",
-                    origin: "manual",
-                    sources: 0,
-                    sourceTotal: 0,
-                    choice: "unlinked",
-                    skillId: null,
-                    suggested: false,
-                    raiseTarget: false,
-                  },
-                ])
-              }
-            >
-              <Icon name="plus" size={13} /> {text.addRequirement}
-            </button>
-          </div>
-        </fieldset>
-
-        <KnowledgeField links={links} hint={copy.knowledge.field.roleHint}>
-          {throughSkills.length > 0 && (
-            <div className="knowledge-through">
-              <strong>{copy.knowledge.field.throughSkills}</strong>
-              <p className="hint">{copy.knowledge.field.throughHint}</p>
-              <ul className="knowledge-chips">
-                {throughSkills.map(({ item, skillIds }) => (
-                  <li className="edu-tag" key={item.id}>
-                    <KnowledgeIcon state={item.state} size={14} />
-                    {copy.knowledge.field.via(item.name, skillNames(skillIds))}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </KnowledgeField>
-
-        {error && (
-          <p className="alert error" role="alert">
-            {error}{" "}
-            {duplicate && (
-              <button type="button" className="linkbtn" onClick={() => onOpen(duplicate.id)}>
-                {text.openExisting}
+          <fieldset className="checklist role-requirements">
+            <legend>{text.requirementsHeading}</legend>
+            {rows.length === 0 && <p className="hint">{text.requirementsEmpty}</p>}
+            {rows.map((row) => (
+              <RequirementRow
+                key={row.key}
+                row={row}
+                skills={skills}
+                onChange={(patch) => update(row.key, patch)}
+                onRemove={() =>
+                  setRows((current) => current.filter((entry) => entry.key !== row.key))
+                }
+              />
+            ))}
+            <div className="actionsrow">
+              <button
+                type="button"
+                className="chip edu-small"
+                disabled={rows.length >= ROLE_LIMITS.requirements}
+                onClick={() =>
+                  setRows((current) => [
+                    ...current,
+                    {
+                      key: newKey(),
+                      skill: "",
+                      text: "",
+                      category: "technical",
+                      mandatory: true,
+                      target: "independent",
+                      origin: "manual",
+                      sources: 0,
+                      sourceTotal: 0,
+                      choice: "unlinked",
+                      skillId: null,
+                      suggested: false,
+                      raiseTarget: false,
+                    },
+                  ])
+                }
+              >
+                <Icon name="plus" size={13} /> {text.addRequirement}
               </button>
+            </div>
+          </fieldset>
+        </WizardPanel>
+        <WizardPanel wizard={wizard} id="knowledge">
+          <KnowledgeField links={links} hint={copy.knowledge.field.roleHint}>
+            {throughSkills.length > 0 && (
+              <div className="knowledge-through">
+                <strong>{copy.knowledge.field.throughSkills}</strong>
+                <p className="hint">{copy.knowledge.field.throughHint}</p>
+                <ul className="knowledge-chips">
+                  {throughSkills.map(({ item, skillIds }) => (
+                    <li className="edu-tag" key={item.id}>
+                      <KnowledgeIcon state={item.state} size={14} />
+                      {copy.knowledge.field.via(item.name, skillNames(skillIds))}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
-          </p>
-        )}
-        <footer>
-          <button className="btn primary" type="submit" disabled={busy || task.running}>
-            {text.save}
-          </button>
-          <button className="btn" type="button" onClick={close} disabled={busy}>
-            {copy.common.cancel}
-          </button>
-          {role && (
-            <button
-              className="btn destructive push-end"
-              type="button"
-              onClick={remove}
-              disabled={busy}
-            >
-              {text.remove}
-            </button>
-          )}
-        </footer>
+          </KnowledgeField>
+        </WizardPanel>
       </form>
     </Dialog>
   );

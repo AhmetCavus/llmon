@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import {
   filterSkills,
   fitSteps,
@@ -20,7 +20,7 @@ import { dayShort, durationText, strategyTag } from "../../lib/plan";
 import { usePreferences } from "../../lib/preferences";
 import { readStored, writeStored } from "../../lib/storage";
 import { useModelJob } from "../../lib/useModelJob";
-import { confirmAction, Dialog } from "../Dialog";
+import { confirmAction, Dialog, DialogAction } from "../Dialog";
 import { Icon } from "../Icon";
 import { GoalDot } from "../learn/GoalTag";
 import { JobProgress } from "../learn/JobProgress";
@@ -69,7 +69,7 @@ const wordingOf = ({ title, outcome, steps, deliverable, doneWhen }: PlanDraft):
   doneWhen,
 });
 
-/** The goal's strategic goal in one line: kind, certification, date and weeks left. */
+/** The goal's strategic goal in one line: kind, certifications, date and weeks left. */
 function StrategyLine({ goal, today }: { goal: Skill | undefined; today: string }) {
   const { copy, locale } = usePreferences();
   const text = copy.plan.builder;
@@ -82,7 +82,7 @@ function StrategyLine({ goal, today }: { goal: Skill | undefined; today: string 
     <p className="strategy-line">
       <span className="tiny">{text.strategy}</span>{" "}
       <strong>{strategyTag(copy, locale, strategy)}</strong>
-      {strategy.certification && <> · {strategy.certification}</>}
+      {strategy.certifications.length > 0 && <> · {strategy.certifications.join(" · ")}</>}
       {strategy.description && <> · {strategy.description}</>}
       {left !== null && <> · {text.weeksLeft(left)}</>}
     </p>
@@ -106,6 +106,7 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
   const { session, skills, model, today, now, refresh, failure } = useLearning();
   const text = copy.plan.builder;
   const goals = filterSkills(skills, "learning", locale);
+  const formId = useId();
   const [goalId, setGoalId] = useState(skillId ?? goals[0]?.id ?? "");
   const [minutes, setMinutes] = useState(180);
   const [aim, setAim] = useState("");
@@ -254,7 +255,7 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
       } = goal;
       await session.api.updateSkill(goal.id, {
         ...fields,
-        strategy: { ...goal.strategy, certification: name },
+        strategy: { ...goal.strategy, certifications: [name] },
       });
       await refresh("skills");
       notify(text.certificationAdopted(name));
@@ -364,23 +365,14 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
     void start(false);
   };
 
-  const errorLine = error && (
-    <p className="alert error" role="alert">
-      {error}
-    </p>
-  );
-
   if (preview?.full) {
     return (
-      <Dialog title={text.fullTitle} onClose={onClose}>
-        <div className="stack">
-          <p>{text.fullText}</p>
-          <div className="actionsrow">
-            <button type="button" className="btn primary" onClick={adjust}>
-              {text.adjust}
-            </button>
-          </div>
-        </div>
+      <Dialog
+        title={text.fullTitle}
+        onClose={onClose}
+        actions={<DialogAction icon="back" label={text.adjust} tone="primary" onClick={adjust} />}
+      >
+        <p>{text.fullText}</p>
       </Dialog>
     );
   }
@@ -389,7 +381,25 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
     const level = goal ? copy.skillProfile.levels[goal.level] : "";
     const target = goal ? copy.skillProfile.levels[goal.target] : "";
     return (
-      <Dialog title={text.reviewTitle} onClose={onClose} wide assistant>
+      <Dialog
+        title={text.reviewTitle}
+        onClose={onClose}
+        wide
+        assistant
+        actions={
+          <>
+            <DialogAction icon="back" label={text.adjust} onClick={adjust} disabled={busy} />
+            <DialogAction
+              icon="check"
+              label={text.addToWeek}
+              tone="primary"
+              onClick={() => void apply()}
+              disabled={busy || task.running || kept.length === 0 || Boolean(editing)}
+            />
+          </>
+        }
+        error={error}
+      >
         <div className={`stack plan-preview ${revising ? "is-revising" : ""}`}>
           <p>
             {goal && <GoalDot color={goal.color} />}
@@ -403,7 +413,7 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
               <strong>{preview.weekGoal}</strong>
             </div>
           )}
-          {preview.suggestedCertification && !goal?.strategy?.certification && (
+          {preview.suggestedCertification && !goal?.strategy?.certifications.length && (
             <div className="evidence suggestion-card certification-suggestion">
               <span className="tiny">{text.suggestedCertification}</span>
               <h3>
@@ -605,20 +615,6 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
               </button>
             </div>
           </form>
-          {errorLine}
-          <div className="actionsrow">
-            <button
-              type="button"
-              className="btn primary"
-              onClick={apply}
-              disabled={busy || task.running || kept.length === 0 || Boolean(editing)}
-            >
-              {text.addToWeek}
-            </button>
-            <button type="button" className="btn" onClick={adjust} disabled={busy}>
-              {text.adjust}
-            </button>
-          </div>
         </div>
       </Dialog>
     );
@@ -626,8 +622,23 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
 
   const modelAvailable = model?.available ?? false;
   return (
-    <Dialog title={text.title} onClose={onClose}>
-      <form className="form" onSubmit={submit}>
+    <Dialog
+      title={text.title}
+      onClose={onClose}
+      actions={
+        !task.running && (
+          <DialogAction
+            icon="arrow"
+            label={text.preview}
+            tone="primary"
+            form={formId}
+            disabled={busy || !goalId}
+          />
+        )
+      }
+      error={error}
+    >
+      <form id={formId} className="form" onSubmit={submit}>
         <label>
           {text.goal}
           <select
@@ -703,22 +714,13 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
             onCancel={() => void task.cancel()}
           />
         )}
-        {errorLine}
-        <footer className="actionsrow">
-          {!task.running && (
-            <button className="btn primary" type="submit" disabled={busy || !goalId}>
-              {text.preview}
-            </button>
-          )}
-          {failed && (
+        {failed && !task.running && (
+          <div className="actionsrow">
             <button className="btn" type="button" onClick={() => void start(true)} disabled={busy}>
               {text.useTemplate}
             </button>
-          )}
-          <button className="btn" type="button" onClick={onClose}>
-            {copy.common.cancel}
-          </button>
-        </footer>
+          </div>
+        )}
       </form>
     </Dialog>
   );

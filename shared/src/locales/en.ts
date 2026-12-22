@@ -328,6 +328,7 @@ export const en = {
       roleRemoved: "Role (removed)",
     },
     dialog: {
+      steps: { basics: "Basics", goal: "Goal", knowledge: "Knowledge", evidence: "Evidence" },
       addTitle: "Add a skill",
       editTitle: "Edit skill",
       reviewTitle: "Review skill evidence",
@@ -362,7 +363,10 @@ export const en = {
       strategyNone: "No strategic goal",
       certification: "Certification",
       certificationPlaceholder: "e.g. AWS Certified Developer – Associate",
-      certificationHint: "Leave empty and the next plan suggests one.",
+      certificationHint:
+        "Up to 5, in the order you plan to take them. Leave empty and the next plan suggests one.",
+      addCertification: "Add certification",
+      removeCertification: "Remove certification",
       strategyDescription: "What you want to reach",
       strategyDescriptionPlaceholder: "e.g. a portfolio app with a shared camera module",
       targetDate: "Target date",
@@ -442,6 +446,7 @@ export const en = {
   },
 
   experience: {
+    steps: { position: "Position", work: "Work and skills" },
     title: "Experience",
     lead: "Positions and projects llmon cites as evidence.",
     add: "Add experience",
@@ -546,6 +551,12 @@ export const en = {
     count: (count: number) => (count === 1 ? "1 role" : `${count} roles`),
     limit: "You have reached the limit of roles.",
     dialog: {
+      steps: {
+        basics: "Basics",
+        suggestions: "Suggestions",
+        requirements: "Requirements",
+        knowledge: "Knowledge",
+      },
       addTitle: "Add a role",
       editTitle: "Edit role",
       name: "Role",
@@ -649,6 +660,7 @@ export const en = {
     },
     states: { to_learn: "To learn", learning: "Learning", applied: "Applied" },
     dialog: {
+      steps: { basics: "Basics", links: "Note and links" },
       addTitle: "Add knowledge",
       editTitle: "Edit knowledge",
       name: "Name",
@@ -940,6 +952,7 @@ export const en = {
       editInvalid: "Finish or cancel the session you are editing first.",
     },
     session: {
+      stepNames: { session: "Session", time: "Time" },
       title: "Learning session",
       addTitle: "Add a learning session",
       goal: "Skill goal",
@@ -1139,6 +1152,7 @@ export const en = {
       tooManyTags: (max: number) => `At most ${max} tags.`,
     },
     dialog: {
+      steps: { note: "Note", pages: "Pages", links: "Tags and links" },
       add: "New note",
       edit: "Edit note",
       save: "Save",
@@ -1151,6 +1165,9 @@ export const en = {
   },
 
   common: {
+    steps: "Steps",
+    previousStep: "Previous step",
+    nextStep: "Next step",
     save: "Save",
     cancel: "Cancel",
     delete: "Delete",
@@ -1254,7 +1271,7 @@ export const en = {
           body: [
             "Your yappai account, which signs you in to llmon and yappai's other apps: first name, email address and a hashed password. yappai's sign-in service (auth.yappai.de) keeps it on the same server; llmon itself stores only your account's ID with your content.",
             "If you switch on two-factor sign-in in your yappai account: the key of your authenticator app in encrypted form, and your backup codes as fingerprints only. If you ask for a password reset: a fingerprint of the reset link until it is used or expires after 30 minutes. The sign-in service keeps both.",
-            "Your learning content: the experience entries (organisation, role, period, description, skills) you add or keep from a CV import, your skills with their levels, goals, strategic goals (kind, certification, description, target date), colours, milestones (text, whether done and when), evidence notes and sources, the documentation you keep with a skill (label and text), the roles you hold or aim for with their requirements (skill, category, target level, must-have or not, where it came from and which of your skills it is linked to), the knowledge you keep (name, type, state, note and the skills and roles it belongs to), the project briefs you add with their requirements, comparison results and your decisions, the learning sessions in your Education Plan (title, what it demonstrates, day, time, duration, priority, whether it is complete, and the evidence note and link you add to a completed session), the learning resources and certificates you keep from a plan's suggestions (title, provider, link and reason), and the notes you write in Focus or in Materials (label, text, tags, the pictures of the pages you add, the session they were made in and the skills and roles you assign them to). Your browser makes these pictures from your photos and PDF files; the files themselves, and a photo's details such as the place, are not uploaded. Notes and their pages are never sent to the language model.",
+            "Your learning content: the experience entries (organisation, role, period, description, skills) you add or keep from a CV import, your skills with their levels, goals, strategic goals (kind, certifications, description, target date), colours, milestones (text, whether done and when), evidence notes and sources, the documentation you keep with a skill (label and text), the roles you hold or aim for with their requirements (skill, category, target level, must-have or not, where it came from and which of your skills it is linked to), the knowledge you keep (name, type, state, note and the skills and roles it belongs to), the project briefs you add with their requirements, comparison results and your decisions, the learning sessions in your Education Plan (title, what it demonstrates, day, time, duration, priority, whether it is complete, and the evidence note and link you add to a completed session), the learning resources and certificates you keep from a plan's suggestions (title, provider, link and reason), and the notes you write in Focus or in Materials (label, text, tags, the pictures of the pages you add, the session they were made in and the skills and roles you assign them to). Your browser makes these pictures from your photos and PDF files; the files themselves, and a photo's details such as the place, are not uploaded. Notes and their pages are never sent to the language model.",
             "A CV file you choose is read in your browser and never uploaded; only its text is sent to llmon for reading. llmon does not keep that text: only the entries and skills you choose to save are stored. Links in a project brief and in suggested resources are kept as text and never opened or checked by llmon.",
             "We use this data only to provide llmon to you (Art. 6(1)(b) GDPR). There is no advertising, no analytics and no profiling.",
           ],

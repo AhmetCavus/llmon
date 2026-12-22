@@ -30,6 +30,8 @@ import {
   nextSkillColor,
   SKILL_COLORS,
   skillSourceSchema,
+  skillStrategySchema,
+  storedStrategy,
   skillInputSchema,
   skillSchema,
   type Skill,
@@ -346,7 +348,7 @@ test("a strategic goal is optional, bounded and survives old records", () => {
   });
   assert.deepEqual(input.strategy, {
     kind: "certification",
-    certification: "",
+    certifications: [],
     description: "",
     targetDate: "2027-03-31",
   });
@@ -453,4 +455,30 @@ test("milestones keep their identity and done date through edits and reordering"
   );
   assert.equal(third[0]!.doneAt, null);
   assert.notEqual(third[1]!.id, "ffffffffffffffff");
+});
+
+test("a certification goal keeps up to five certifications in order, each once", () => {
+  const goal = (certifications: string[]) =>
+    skillStrategySchema.safeParse({ kind: "certification", certifications });
+  assert.deepEqual(goal([" CKA ", "", "CKS", "cka", "AWS  Developer"]).data?.certifications, [
+    "CKA",
+    "CKS",
+    "AWS Developer",
+  ]);
+  const exams = ["A", "B", "C", "D", "E"];
+  assert.equal(goal([...exams, "a", ""]).success, true, "repeats and blanks do not count");
+  assert.equal(goal([...exams, "F"]).success, false);
+  assert.equal(goal(["x".repeat(121)]).success, false);
+});
+
+test("a goal stored with one certification reads as a list", () => {
+  const read = (value: unknown) => skillStrategySchema.nullable().parse(storedStrategy(value));
+  const older = { kind: "certification", description: "", targetDate: "" };
+  assert.deepEqual(read({ ...older, certification: "CKA" }), { ...older, certifications: ["CKA"] });
+  assert.deepEqual(read({ ...older, certification: "" })?.certifications, []);
+  assert.deepEqual(read({ ...older, certifications: ["CKA", "CKS"] })?.certifications, [
+    "CKA",
+    "CKS",
+  ]);
+  assert.equal(read(null), null);
 });

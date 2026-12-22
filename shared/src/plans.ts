@@ -914,10 +914,12 @@ export function pickWeekGoal(aim: string, modelGoal: string, fallback: string): 
  * name, one line, dropped rather than shortened when too long.
  */
 export function pickCertification(
-  strategy: { kind: string; certification: string } | null,
+  strategy: { kind: string; certifications: readonly string[] } | null,
   suggestion: string,
 ): string {
-  if (strategy?.kind !== "certification" || strategy.certification) {
+  const needsSuggestion =
+    strategy?.kind === "certification" && strategy.certifications.length === 0;
+  if (!needsSuggestion) {
     return "";
   }
   const name = line(suggestion);

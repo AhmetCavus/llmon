@@ -4,6 +4,7 @@ import {
   SKILL_COLORS,
   skillKey,
   skillSchema,
+  storedStrategy,
   type Skill,
   type SkillSource,
 } from "@llmon/shared";
@@ -35,7 +36,7 @@ function toSkill(record: Stored): Skill {
     outcome: record.outcome ?? "",
     evidenceNote: record.evidenceNote ?? "",
     experienceIds: Array.isArray(record.experienceIds) ? record.experienceIds : [],
-    strategy: record.strategy && typeof record.strategy === "object" ? record.strategy : null,
+    strategy: storedStrategy(record.strategy),
     color: (SKILL_COLORS as readonly string[]).includes(record.color)
       ? record.color
       : fallbackSkillColor(String(record._id)),

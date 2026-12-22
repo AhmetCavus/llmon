@@ -35,6 +35,10 @@ const GLYPHS = {
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
   next: '<path d="m9 5 7 7-7 7"/>',
   back: '<path d="m15 5-7 7 7 7"/>',
+  save: '<path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+  /** The knowledge drop and the skill wedge, for turning one into the other. */
+  drop: '<path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11Z"/>',
+  wedge: '<path d="M3 8h18a9 9 0 0 1-18 0Zm9 0v9m0-9-6.4 6.4M12 8l6.4 6.4"/>',
   check: '<path d="m4 12 5 5L20 6"/>',
   play: '<path d="m7 4 12 8-12 8z"/>',
   pause: '<path d="M8 5v14m8-14v14"/>',

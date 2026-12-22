@@ -265,7 +265,7 @@ test("the plan prompt paces toward the strategic goal and fences a revision's fe
   };
   const strategy = {
     kind: "certification" as const,
-    certification: "",
+    certifications: [] as string[],
     description: "pass in spring",
     targetDate: "2027-02-06",
     weeksLeft: 10,
@@ -280,16 +280,22 @@ test("the plan prompt paces toward the strategic goal and fences a revision's fe
   assert.match(unnamed!.content, /10 weeks left until 2027-02-06/);
   const [, named] = planMessages({
     ...base,
-    strategy: { ...strategy, certification: "AWS Certified Cloud Practitioner", weeksLeft: 0 },
+    strategy: { ...strategy, certifications: ["AWS Certified Cloud Practitioner"], weeksLeft: 0 },
   });
   assert.match(named!.content, /Certification: AWS Certified Cloud Practitioner/);
   assert.doesNotMatch(named!.content, /suggest one/);
   assert.match(named!.content, /has passed or is today/);
+  const [, several] = planMessages({
+    ...base,
+    strategy: { ...strategy, certifications: ["CKA", "CKS"] },
+  });
+  assert.match(several!.content, /Certifications, the first one first: CKA; CKS\n/);
+  assert.doesNotMatch(several!.content, /suggest one/);
   const [, project] = planMessages({
     ...base,
     strategy: { ...strategy, kind: "project", weeksLeft: null },
   });
-  assert.doesNotMatch(project!.content, /Certification:/);
+  assert.doesNotMatch(project!.content, /Certification/);
   assert.match(project!.content, /No target date/);
 
   const [, revised] = planMessages({

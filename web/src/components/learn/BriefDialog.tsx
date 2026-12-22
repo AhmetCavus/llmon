@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { BRIEF_LIMITS, toApiError, type Brief } from "@llmon/shared";
 import { useLearning } from "../../lib/learning";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
 import { navigate, projectPath } from "../../lib/router";
-import { Dialog } from "../Dialog";
+import { Dialog, DialogAction } from "../Dialog";
 
 /** The brief's review page; `job` follows an analysis that was just started. */
 export const briefPath = (id: string, job?: string | null) =>
@@ -32,6 +32,7 @@ export function BriefDialog({
     url: brief?.url ?? "",
     description: brief?.description ?? "",
   });
+  const formId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -72,9 +73,23 @@ export function BriefDialog({
   }
 
   return (
-    <Dialog title={brief ? text.editTitle : text.addTitle} onClose={onClose} wide>
+    <Dialog
+      title={brief ? text.editTitle : text.addTitle}
+      onClose={onClose}
+      wide
+      actions={
+        <DialogAction
+          icon="save"
+          label={brief ? text.saveChanges : text.save}
+          tone="primary"
+          form={formId}
+          disabled={busy}
+        />
+      }
+      error={error}
+    >
       {!brief && <p>{text.addLead}</p>}
-      <form className="form" onSubmit={save}>
+      <form id={formId} className="form" onSubmit={save}>
         <label>
           {text.title}
           <input
@@ -108,19 +123,6 @@ export function BriefDialog({
             onChange={(event) => setForm({ ...form, description: event.target.value })}
           />
         </label>
-        {error && (
-          <p className="alert error" role="alert">
-            {error}
-          </p>
-        )}
-        <footer>
-          <button className="btn primary" type="submit" disabled={busy}>
-            {brief ? text.saveChanges : text.save}
-          </button>
-          <button className="btn" type="button" onClick={onClose} disabled={busy}>
-            {copy.common.cancel}
-          </button>
-        </footer>
       </form>
     </Dialog>
   );
