@@ -8,13 +8,14 @@ import {
   type KnowledgeKind,
   type KnowledgeState,
 } from "@llmon/shared";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useSelectedConcept } from "../../lib/conceptMotion";
 import { useLearning } from "../../lib/learning";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
 import { linkHandler, profilePath } from "../../lib/router";
-import { confirmAction, Dialog } from "../Dialog";
+import { confirmAction, Dialog, DialogAction } from "../Dialog";
+import { useWizard, WizardNav, WizardPanel } from "../Wizard";
 import { KnowledgeIcon } from "../learn/ConceptIcon";
 import { LinkPicker } from "../materials/LinkPicker";
 
@@ -81,8 +82,15 @@ export function KnowledgeDialog({
     }
   }
 
-  function save(event: FormEvent) {
-    event.preventDefault();
+  const wizard = useWizard({
+    steps: [
+      { id: "basics", title: text.steps.basics },
+      { id: "links", title: text.steps.links },
+    ],
+    isNew: !item,
+  });
+
+  function save() {
     void change(
       "item",
       () => (item ? session.api.updateKnowledge(item.id, form) : session.api.createKnowledge(form)),
@@ -121,70 +129,33 @@ export function KnowledgeDialog({
       title={item ? text.editTitle : text.addTitle}
       icon={<KnowledgeIcon state={form.state} size={32} />}
       onClose={onClose}
-    >
-      <form className="form" onSubmit={save}>
-        <p className="hint">{copy.knowledge.difference}</p>
-        <label>
-          {text.name}
-          <input
-            required
-            maxLength={KNOWLEDGE_LIMITS.name}
-            value={form.name}
-            placeholder={text.namePlaceholder}
-            onChange={(event) => set("name", event.target.value)}
+      actions={
+        <>
+          {item && (
+            <>
+              <DialogAction
+                icon="trash"
+                label={text.remove}
+                tone="destructive"
+                onClick={remove}
+                disabled={busy}
+              />
+              <DialogAction icon="wedge" label={text.toSkill} onClick={makeSkill} disabled={busy} />
+            </>
+          )}
+          <DialogAction
+            icon="save"
+            label={text.save}
+            tone="primary"
+            form={wizard.formId}
+            disabled={busy}
           />
-        </label>
-        {sameSkill && (
-          <p className="notice-line" role="note">
-            {text.isSkill(sameSkill.name)}
-          </p>
-        )}
-        <div className="dual">
-          <label>
-            {text.kind}
-            <select
-              value={form.kind}
-              onChange={(event) => set("kind", event.target.value as KnowledgeKind)}
-            >
-              {KNOWLEDGE_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {copy.knowledge.kinds[kind]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {text.state}
-            <select
-              value={form.state}
-              onChange={(event) => set("state", event.target.value as KnowledgeState)}
-            >
-              {KNOWLEDGE_STATES.map((state) => (
-                <option key={state} value={state}>
-                  {copy.knowledge.states[state]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <label>
-          {text.note}
-          <textarea
-            rows={2}
-            maxLength={KNOWLEDGE_LIMITS.note}
-            value={form.note}
-            placeholder={text.notePlaceholder}
-            onChange={(event) => set("note", event.target.value)}
-          />
-        </label>
-        <LinkPicker
-          skillIds={form.skillIds}
-          roleIds={form.roleIds}
-          onSkills={(ids) => set("skillIds", ids)}
-          onRoles={(ids) => set("roleIds", ids)}
-        />
-        {error && (
-          <p className="alert error" role="alert">
+        </>
+      }
+      steps={<WizardNav wizard={wizard} />}
+      error={
+        error && (
+          <>
             {error}{" "}
             {existing?.kind === "item" && (
               <button type="button" className="linkbtn" onClick={() => onOpen(existing.id)}>
@@ -200,31 +171,75 @@ export function KnowledgeDialog({
                 {text.openSkill}
               </a>
             )}
-          </p>
-        )}
-        <footer>
-          <button className="btn primary" type="submit" disabled={busy}>
-            {text.save}
-          </button>
-          <button className="btn" type="button" onClick={onClose} disabled={busy}>
-            {copy.common.cancel}
-          </button>
-          {item && (
-            <>
-              <button className="btn" type="button" onClick={makeSkill} disabled={busy}>
-                {text.toSkill}
-              </button>
-              <button
-                className="btn destructive push-end"
-                type="button"
-                onClick={remove}
-                disabled={busy}
-              >
-                {text.remove}
-              </button>
-            </>
+          </>
+        )
+      }
+    >
+      <form className="form" {...wizard.formProps(save)}>
+        <WizardPanel wizard={wizard} id="basics">
+          <p className="hint">{copy.knowledge.difference}</p>
+          <label>
+            {text.name}
+            <input
+              required
+              maxLength={KNOWLEDGE_LIMITS.name}
+              value={form.name}
+              placeholder={text.namePlaceholder}
+              onChange={(event) => set("name", event.target.value)}
+            />
+          </label>
+          {sameSkill && (
+            <p className="notice-line" role="note">
+              {text.isSkill(sameSkill.name)}
+            </p>
           )}
-        </footer>
+          <div className="dual">
+            <label>
+              {text.kind}
+              <select
+                value={form.kind}
+                onChange={(event) => set("kind", event.target.value as KnowledgeKind)}
+              >
+                {KNOWLEDGE_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {copy.knowledge.kinds[kind]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {text.state}
+              <select
+                value={form.state}
+                onChange={(event) => set("state", event.target.value as KnowledgeState)}
+              >
+                {KNOWLEDGE_STATES.map((state) => (
+                  <option key={state} value={state}>
+                    {copy.knowledge.states[state]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </WizardPanel>
+        <WizardPanel wizard={wizard} id="links">
+          <label>
+            {text.note}
+            <textarea
+              rows={2}
+              maxLength={KNOWLEDGE_LIMITS.note}
+              value={form.note}
+              placeholder={text.notePlaceholder}
+              onChange={(event) => set("note", event.target.value)}
+            />
+          </label>
+          <LinkPicker
+            skillIds={form.skillIds}
+            roleIds={form.roleIds}
+            onSkills={(ids) => set("skillIds", ids)}
+            onRoles={(ids) => set("roleIds", ids)}
+          />
+        </WizardPanel>
       </form>
     </Dialog>
   );

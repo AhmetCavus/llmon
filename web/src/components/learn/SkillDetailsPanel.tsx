@@ -16,6 +16,7 @@ export function SkillDetailsPanel({
   skill,
   outline,
   current,
+  canAddCertification,
   onAccept,
 }: {
   skill: { name: string; aliases: string[]; level: SkillLevel; target: SkillLevel };
@@ -23,6 +24,8 @@ export function SkillDetailsPanel({
   outline: () => string;
   /** What the dialog holds now, per part, as text. */
   current: Record<DetailPart, string>;
+  /** Whether the goal has room for another certification. */
+  canAddCertification: boolean;
   onAccept: (part: DetailPart, details: SkillDetails) => void;
 }) {
   const { copy } = usePreferences();
@@ -64,9 +67,11 @@ export function SkillDetailsPanel({
     part === "aliases" || part === "milestones"
       ? value[part].join(part === "aliases" ? ", " : " · ")
       : value[part];
+  const isOffered = (part: DetailPart) =>
+    part !== "certification" || canAddCertification || accepted.has(part);
   const parts = details
     ? (["outcome", "aliases", "milestones", "certification"] as const).filter(
-        (part) => shown(part, details).trim() !== "",
+        (part) => shown(part, details).trim() !== "" && isOffered(part),
       )
     : [];
 

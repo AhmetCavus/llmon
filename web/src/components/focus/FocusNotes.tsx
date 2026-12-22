@@ -3,7 +3,8 @@ import { usePreferences } from "../../lib/preferences";
 import { Icon } from "../Icon";
 import { FocusNotePages, type SettlePages } from "./FocusNotePages";
 import {
-  MaterialFields,
+  MaterialNoteFields,
+  MaterialTagFields,
   type MaterialDraft,
   type MaterialProblems,
 } from "../materials/MaterialFields";
@@ -75,7 +76,13 @@ export function FocusNotes({
       )}
       {draft && selectedId ? (
         <>
-          <MaterialFields
+          <MaterialNoteFields
+            id="focus-note"
+            value={draft}
+            problems={problems}
+            onChange={onChange}
+          />
+          <MaterialTagFields
             id="focus-note"
             value={draft}
             problems={problems}

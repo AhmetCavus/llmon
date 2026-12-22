@@ -579,13 +579,13 @@ test("the week goal: the learner's aim, else a usable model goal, else the templ
 });
 
 test("a certification is suggested only for an unnamed certification goal", () => {
-  const unnamed = { kind: "certification", certification: "" };
+  const unnamed = { kind: "certification", certifications: [] };
   assert.equal(
     pickCertification(unnamed, " AWS Certified  Developer – Associate "),
     "AWS Certified Developer – Associate",
   );
-  assert.equal(pickCertification({ kind: "certification", certification: "CKA" }, "CKAD"), "");
-  assert.equal(pickCertification({ kind: "project", certification: "" }, "CKAD"), "");
+  assert.equal(pickCertification({ kind: "certification", certifications: ["CKA"] }, "CKAD"), "");
+  assert.equal(pickCertification({ kind: "project", certifications: [] }, "CKAD"), "");
   assert.equal(pickCertification(null, "CKAD"), "");
   assert.equal(pickCertification(unnamed, "x".repeat(121)), "");
 });

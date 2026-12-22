@@ -131,7 +131,7 @@ export type PlanPromptInput = {
   /** The goal's strategic goal, with the whole weeks left until its target date. */
   strategy?: {
     kind: SkillStrategyKind;
-    certification: string;
+    certifications: readonly string[];
     description: string;
     targetDate: string;
     weeksLeft: number | null;
@@ -158,6 +158,13 @@ const KIND_TEXT: Record<SkillStrategyKind, string> = {
   level: "reach the target level",
 };
 
+/** One line; for none and one certification it is the text the prompt was measured with. */
+function certificationText(names: readonly string[]): string {
+  return names.length > 1
+    ? `Certifications, the first one first: ${names.join("; ")}`
+    : `Certification: ${names[0] ?? "(none named; suggest one in certification)"}`;
+}
+
 function strategyText(strategy: PlanPromptInput["strategy"]): string {
   if (!strategy) {
     return "(none set; plan toward the target level and the intended outcome)";
@@ -170,9 +177,7 @@ function strategyText(strategy: PlanPromptInput["strategy"]): string {
         : `${strategy.weeksLeft} week${strategy.weeksLeft === 1 ? "" : "s"} left until ${strategy.targetDate}, including this one.`;
   return [
     `Kind: ${KIND_TEXT[strategy.kind]}`,
-    strategy.kind === "certification"
-      ? `Certification: ${strategy.certification || "(none named; suggest one in certification)"}`
-      : "",
+    strategy.kind === "certification" ? certificationText(strategy.certifications) : "",
     strategy.description ? `Description: ${strategy.description}` : "",
     pace,
   ]

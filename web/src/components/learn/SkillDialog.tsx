@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import {
   cleanAliases,
+  cleanCertifications,
   SKILL_COLORS,
   SKILL_LEVELS,
   SKILL_LIMITS,
@@ -19,10 +20,12 @@ import { useLearning } from "../../lib/learning";
 import { useSkillDocs } from "../../lib/skillDocs";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
-import { confirmAction, Dialog } from "../Dialog";
+import { confirmAction, Dialog, DialogAction } from "../Dialog";
 import { KnowledgeField } from "../knowledge/KnowledgeField";
 import { KnowledgeSuggestions } from "../knowledge/KnowledgeSuggestions";
 import { MoveSkillDialog } from "../knowledge/MoveSkillDialog";
+import { useWizard, WizardNav, WizardPanel } from "../Wizard";
+import { CertificationsField } from "./CertificationsField";
 import { SkillIcon } from "./ConceptIcon";
 import { goalClass } from "./GoalTag";
 import {
@@ -40,7 +43,9 @@ import { SkillDocsField } from "./SkillDocsField";
  * opens with a notice asking the learner to confirm their level or defer it. The optional
  * strategic goal is what the goal's weekly plans work toward; milestones are the steps toward
  * the target. Documentation is stored after the skill, entry by entry: when one fails, the
- * dialog stays open on the stored skill; its knowledge follows in the same way. "Suggest details" fills parts of the form only when the learner accepts them.
+ * dialog stays open on the stored skill; its knowledge follows in the same way. "Suggest details"
+ * fills parts of the form only when the learner accepts them. The inputs are divided into four
+ * steps (`useWizard`).
  */
 export function SkillDialog({
   skill: opened,
@@ -76,7 +81,7 @@ export function SkillDialog({
     /** Empty for a new skill: the server picks the least-used colour unless one is chosen. */
     color: (skill?.color ?? "") as SkillColor | "",
     strategyKind: (skill?.strategy?.kind ?? "") as SkillStrategyKind | "",
-    certification: skill?.strategy?.certification ?? "",
+    certifications: skill?.strategy?.certifications ?? [],
     strategyDescription: skill?.strategy?.description ?? "",
     targetDate: skill?.strategy?.targetDate ?? "",
     milestones: milestoneRows(skill?.milestones ?? []),
@@ -87,18 +92,28 @@ export function SkillDialog({
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
 
-  async function save(event: FormEvent) {
-    event.preventDefault();
+  const wizard = useWizard({
+    steps: [
+      { id: "basics", title: text.steps.basics },
+      { id: "goal", title: text.steps.goal },
+      { id: "knowledge", title: text.steps.knowledge },
+      { id: "evidence", title: text.steps.evidence },
+    ],
+    isNew: !skill,
+  });
+
+  async function save() {
     setError("");
     setDuplicate(null);
     if (!docs.check()) {
       setError(copy.skillProfile.docs.checkEntries);
+      wizard.open("knowledge");
       return;
     }
     setBusy(true);
     const {
       strategyKind,
-      certification,
+      certifications,
       strategyDescription,
       targetDate,
       color,
@@ -116,7 +131,7 @@ export function SkillDialog({
       strategy: strategyKind
         ? {
             kind: strategyKind,
-            certification: strategyKind === "certification" ? certification : "",
+            certifications: strategyKind === "certification" ? certifications : [],
             description: strategyDescription,
             targetDate,
           }
@@ -196,15 +211,20 @@ export function SkillDialog({
       setForm((current) => ({
         ...current,
         strategyKind: "certification",
-        certification: details.certification,
+        certifications: cleanCertifications([
+          ...(current.strategyKind === "certification" ? current.certifications : []),
+          details.certification,
+        ]).slice(0, SKILL_LIMITS.certifications),
       }));
     }
   }
+  const certifications =
+    form.strategyKind === "certification" ? cleanCertifications(form.certifications) : [];
   const currentDetails: Record<DetailPart, string> = {
     outcome: form.outcome,
     aliases: form.aliases,
     milestones: form.milestones.map((row) => row.text).join(" · "),
-    certification: form.strategyKind === "certification" ? form.certification : "",
+    certification: certifications.join(" · "),
   };
 
   const toggle = (id: string) =>
@@ -220,228 +240,240 @@ export function SkillDialog({
       title={!skill ? text.addTitle : review ? text.reviewTitle : text.editTitle}
       icon={<SkillIcon color={form.color || skill?.color || "slate"} size={32} />}
       onClose={onClose}
-    >
-      <form className="form" onSubmit={save}>
-        {review && <div className="notice-line">{text.reviewNotice}</div>}
-        <label>
-          {text.name}
-          <input
-            required
-            maxLength={SKILL_LIMITS.name}
-            value={form.name}
-            placeholder={text.namePlaceholder}
-            onChange={(event) => set("name", event.target.value)}
-          />
-        </label>
-        <SkillDetailsPanel
-          skill={{
-            name: form.name,
-            aliases: names(form.aliases),
-            level: form.level,
-            target: form.target,
-          }}
-          outline={docs.outline}
-          current={currentDetails}
-          onAccept={accept}
-        />
-        <label>
-          {text.aliases}
-          <input
-            value={form.aliases}
-            placeholder={text.aliasesHint}
-            onChange={(event) => set("aliases", event.target.value)}
-          />
-        </label>
-        <div className="dual">
-          <label>
-            {text.level}
-            <select
-              value={form.level}
-              onChange={(event) => set("level", event.target.value as typeof form.level)}
-            >
-              {levels}
-            </select>
-          </label>
-          <label>
-            {text.target}
-            <select
-              value={form.target}
-              onChange={(event) => set("target", event.target.value as typeof form.target)}
-            >
-              {levels}
-            </select>
-          </label>
-        </div>
-        <label>
-          {text.status}
-          <select
-            value={form.status}
-            onChange={(event) => set("status", event.target.value as typeof form.status)}
-          >
-            {SKILL_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {copy.skillProfile.statuses[status]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {text.outcome}
-          <input
-            maxLength={SKILL_LIMITS.outcome}
-            value={form.outcome}
-            placeholder={text.outcomePlaceholder}
-            onChange={(event) => set("outcome", event.target.value)}
-          />
-        </label>
-        <MilestonesField
-          rows={form.milestones}
-          onChange={(rows: MilestoneRow[]) => set("milestones", rows)}
-        />
-        <KnowledgeField links={links} hint={copy.knowledge.field.skillHint}>
-          <KnowledgeSuggestions
-            skill={{
-              name: form.name,
-              aliases: names(form.aliases),
-              level: form.level,
-              target: form.target,
-            }}
-            links={links}
-          />
-        </KnowledgeField>
-        <SkillDocsField docs={docs} />
-        <fieldset className="color-picker">
-          <legend>{text.color}</legend>
-          <div className="color-swatches">
-            {SKILL_COLORS.map((color) => (
-              <label key={color} className={`color-swatch ${goalClass(color)}`}>
-                <input
-                  type="radio"
-                  name="skill-color"
-                  value={color}
-                  checked={form.color === color}
-                  onChange={() => set("color", color)}
-                />
-                <span aria-hidden="true" />
-                <span className="sr-only">{copy.skillProfile.colors[color]}</span>
-              </label>
-            ))}
-          </div>
-          <small className="hint">{text.colorHint}</small>
-        </fieldset>
-        <fieldset className="checklist strategy-fields">
-          <legend>{text.strategy}</legend>
-          <p className="hint">{text.strategyHint}</p>
-          <label>
-            {text.strategyKind}
-            <select
-              value={form.strategyKind}
-              onChange={(event) =>
-                set("strategyKind", event.target.value as typeof form.strategyKind)
-              }
-            >
-              <option value="">{text.strategyNone}</option>
-              {SKILL_STRATEGY_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {copy.skillProfile.strategyKinds[kind]}
-                </option>
-              ))}
-            </select>
-          </label>
-          {form.strategyKind === "certification" && (
-            <label>
-              {text.certification}
-              <input
-                maxLength={SKILL_LIMITS.certification}
-                value={form.certification}
-                placeholder={text.certificationPlaceholder}
-                onChange={(event) => set("certification", event.target.value)}
+      wide
+      actions={
+        <>
+          {skill && (
+            <>
+              <DialogAction
+                icon="trash"
+                label={text.remove}
+                tone="destructive"
+                onClick={() => void remove()}
+                disabled={busy}
               />
-              <small className="hint">{text.certificationHint}</small>
-            </label>
-          )}
-          {form.strategyKind && (
-            <div className="dual">
-              <label>
-                {text.strategyDescription}
-                <input
-                  maxLength={SKILL_LIMITS.strategyText}
-                  value={form.strategyDescription}
-                  placeholder={text.strategyDescriptionPlaceholder}
-                  onChange={(event) => set("strategyDescription", event.target.value)}
-                />
-              </label>
-              <label>
-                {text.targetDate}
-                <input
-                  type="date"
-                  value={form.targetDate}
-                  onChange={(event) => set("targetDate", event.target.value)}
-                />
-              </label>
-            </div>
-          )}
-        </fieldset>
-        <fieldset className="checklist">
-          <legend>{text.experience}</legend>
-          {experience.length === 0 && <p className="hint">{text.noExperience}</p>}
-          {experience.map((entry) => (
-            <label key={entry.id} className="checkrow">
-              <input
-                type="checkbox"
-                checked={form.experienceIds.includes(entry.id)}
-                onChange={() => toggle(entry.id)}
+              <DialogAction
+                icon="drop"
+                label={copy.knowledge.move.action}
+                onClick={() => setMoving(true)}
+                disabled={busy}
               />
-              <span>
-                {experienceTitle(entry)}
-                <small className="hint"> {period(copy, entry)}</small>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        <label>
-          {text.evidenceNote}
-          <textarea
-            rows={3}
-            maxLength={SKILL_LIMITS.evidenceNote}
-            value={form.evidenceNote}
-            placeholder={text.evidencePlaceholder}
-            onChange={(event) => set("evidenceNote", event.target.value)}
+            </>
+          )}
+          <DialogAction
+            icon="save"
+            label={text.save}
+            tone="primary"
+            form={wizard.formId}
+            disabled={busy}
           />
-        </label>
-        {error && (
-          <p className="alert error" role="alert">
+        </>
+      }
+      steps={<WizardNav wizard={wizard} />}
+      error={
+        error && (
+          <>
             {error}{" "}
             {duplicate && (
               <button type="button" className="linkbtn" onClick={() => onOpen(duplicate.id)}>
                 {text.openExisting}
               </button>
             )}
-          </p>
-        )}
-        <footer>
-          <button className="btn primary" type="submit" disabled={busy}>
-            {text.save}
-          </button>
-          <button className="btn" type="button" onClick={onClose} disabled={busy}>
-            {copy.common.cancel}
-          </button>
-          {skill && (
-            <>
-              <button className="btn" type="button" onClick={() => setMoving(true)} disabled={busy}>
-                {copy.knowledge.move.action}
-              </button>
-              <button
-                className="btn destructive push-end"
-                type="button"
-                onClick={remove}
-                disabled={busy}
+          </>
+        )
+      }
+    >
+      <form className="form" {...wizard.formProps(() => void save())}>
+        <WizardPanel wizard={wizard} id="basics">
+          {review && <div className="notice-line">{text.reviewNotice}</div>}
+          <label>
+            {text.name}
+            <input
+              required
+              maxLength={SKILL_LIMITS.name}
+              value={form.name}
+              placeholder={text.namePlaceholder}
+              onChange={(event) => set("name", event.target.value)}
+            />
+          </label>
+          <SkillDetailsPanel
+            skill={{
+              name: form.name,
+              aliases: names(form.aliases),
+              level: form.level,
+              target: form.target,
+            }}
+            outline={docs.outline}
+            current={currentDetails}
+            canAddCertification={certifications.length < SKILL_LIMITS.certifications}
+            onAccept={accept}
+          />
+          <label>
+            {text.aliases}
+            <input
+              value={form.aliases}
+              placeholder={text.aliasesHint}
+              onChange={(event) => set("aliases", event.target.value)}
+            />
+          </label>
+          <div className="dual">
+            <label>
+              {text.level}
+              <select
+                value={form.level}
+                onChange={(event) => set("level", event.target.value as typeof form.level)}
               >
-                {text.remove}
-              </button>
-            </>
-          )}
-        </footer>
+                {levels}
+              </select>
+            </label>
+            <label>
+              {text.target}
+              <select
+                value={form.target}
+                onChange={(event) => set("target", event.target.value as typeof form.target)}
+              >
+                {levels}
+              </select>
+            </label>
+          </div>
+          <label>
+            {text.status}
+            <select
+              value={form.status}
+              onChange={(event) => set("status", event.target.value as typeof form.status)}
+            >
+              {SKILL_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {copy.skillProfile.statuses[status]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="color-picker">
+            <legend>{text.color}</legend>
+            <div className="color-swatches">
+              {SKILL_COLORS.map((color) => (
+                <label key={color} className={`color-swatch ${goalClass(color)}`}>
+                  <input
+                    type="radio"
+                    name="skill-color"
+                    value={color}
+                    checked={form.color === color}
+                    onChange={() => set("color", color)}
+                  />
+                  <span aria-hidden="true" />
+                  <span className="sr-only">{copy.skillProfile.colors[color]}</span>
+                </label>
+              ))}
+            </div>
+            <small className="hint">{text.colorHint}</small>
+          </fieldset>
+        </WizardPanel>
+        <WizardPanel wizard={wizard} id="goal">
+          <label>
+            {text.outcome}
+            <input
+              maxLength={SKILL_LIMITS.outcome}
+              value={form.outcome}
+              placeholder={text.outcomePlaceholder}
+              onChange={(event) => set("outcome", event.target.value)}
+            />
+          </label>
+          <MilestonesField
+            rows={form.milestones}
+            onChange={(rows: MilestoneRow[]) => set("milestones", rows)}
+          />
+          <fieldset className="checklist strategy-fields">
+            <legend>{text.strategy}</legend>
+            <p className="hint">{text.strategyHint}</p>
+            <label>
+              {text.strategyKind}
+              <select
+                value={form.strategyKind}
+                onChange={(event) =>
+                  set("strategyKind", event.target.value as typeof form.strategyKind)
+                }
+              >
+                <option value="">{text.strategyNone}</option>
+                {SKILL_STRATEGY_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {copy.skillProfile.strategyKinds[kind]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {form.strategyKind === "certification" && (
+              <CertificationsField
+                names={form.certifications}
+                onChange={(names) => set("certifications", names)}
+              />
+            )}
+            {form.strategyKind && (
+              <div className="dual">
+                <label>
+                  {text.strategyDescription}
+                  <input
+                    maxLength={SKILL_LIMITS.strategyText}
+                    value={form.strategyDescription}
+                    placeholder={text.strategyDescriptionPlaceholder}
+                    onChange={(event) => set("strategyDescription", event.target.value)}
+                  />
+                </label>
+                <label>
+                  {text.targetDate}
+                  <input
+                    type="date"
+                    value={form.targetDate}
+                    onChange={(event) => set("targetDate", event.target.value)}
+                  />
+                </label>
+              </div>
+            )}
+          </fieldset>
+        </WizardPanel>
+        <WizardPanel wizard={wizard} id="knowledge">
+          <KnowledgeField links={links} hint={copy.knowledge.field.skillHint}>
+            <KnowledgeSuggestions
+              skill={{
+                name: form.name,
+                aliases: names(form.aliases),
+                level: form.level,
+                target: form.target,
+              }}
+              links={links}
+            />
+          </KnowledgeField>
+          <SkillDocsField docs={docs} />
+        </WizardPanel>
+        <WizardPanel wizard={wizard} id="evidence">
+          <fieldset className="checklist">
+            <legend>{text.experience}</legend>
+            {experience.length === 0 && <p className="hint">{text.noExperience}</p>}
+            {experience.map((entry) => (
+              <label key={entry.id} className="checkrow">
+                <input
+                  type="checkbox"
+                  checked={form.experienceIds.includes(entry.id)}
+                  onChange={() => toggle(entry.id)}
+                />
+                <span>
+                  {experienceTitle(entry)}
+                  <small className="hint"> {period(copy, entry)}</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <label>
+            {text.evidenceNote}
+            <textarea
+              rows={3}
+              maxLength={SKILL_LIMITS.evidenceNote}
+              value={form.evidenceNote}
+              placeholder={text.evidencePlaceholder}
+              onChange={(event) => set("evidenceNote", event.target.value)}
+            />
+          </label>
+        </WizardPanel>
       </form>
       {moving && skill && (
         <MoveSkillDialog skill={skill} onClose={() => setMoving(false)} onMoved={onClose} />

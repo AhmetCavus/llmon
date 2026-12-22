@@ -15,7 +15,7 @@ import {
   type SkillSource,
 } from "@llmon/shared";
 import { removeCitations } from "../briefs/briefs.repository.js";
-import { ownedIds } from "../experience/experience.repository.js";
+import { ownedIds, unlinkSkill } from "../experience/experience.repository.js";
 import * as knowledge from "../knowledge/knowledge.repository.js";
 import * as materials from "../materials/materials.repository.js";
 import type { Account } from "../platform/access.js";
@@ -150,6 +150,7 @@ export async function update(account: Account, id: string, input: unknown): Prom
  */
 async function removeDependents(account: Account, id: string): Promise<void> {
   await removeCitations(account.id, id);
+  await unlinkSkill(account.id, id);
   await roles.unlinkSkill(account.id, id);
   const removedSessions = await sessions.removeForSkill(account.id, id);
   await materials.unlinkSessions(account.id, removedSessions);

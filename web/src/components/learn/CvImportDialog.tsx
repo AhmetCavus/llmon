@@ -12,7 +12,7 @@ import { useLearning } from "../../lib/learning";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
 import { useModelJob } from "../../lib/useModelJob";
-import { Dialog } from "../Dialog";
+import { Dialog, DialogAction } from "../Dialog";
 import { JobProgress, ModelLine } from "./JobProgress";
 import { experienceTitle, period } from "./parts";
 
@@ -146,8 +146,25 @@ export function CvImportDialog({
   if (suggestions) {
     const nothing = suggestions.experience.length === 0 && suggestions.skills.length === 0;
     return (
-      <Dialog title={text.reviewTitle} onClose={close} wide>
+      <Dialog
+        title={text.reviewTitle}
+        onClose={close}
+        wide
+        actions={
+          <DialogAction
+            icon="save"
+            label={text.save}
+            tone="primary"
+            onClick={() => void save()}
+            disabled={busy || (keepEntries.size === 0 && keepSkills.size === 0)}
+          />
+        }
+        error={error}
+      >
         <p>{text.reviewLead}</p>
+        <p className="hint" role="status">
+          {text.selected(keepEntries.size + keepSkills.size)}
+        </p>
         <p className="hint">{copy.model.suggestionsNote}</p>
         {nothing && <p className="notice-line">{text.nothingFound}</p>}
         {suggestions.experience.length > 0 && (
@@ -199,32 +216,29 @@ export function CvImportDialog({
             ))}
           </fieldset>
         )}
-        {error && (
-          <p className="alert error" role="alert">
-            {error}
-          </p>
-        )}
-        <footer className="actionsrow">
-          <button
-            className="btn primary"
-            type="button"
-            onClick={save}
-            disabled={busy || (keepEntries.size === 0 && keepSkills.size === 0)}
-          >
-            {text.save}
-          </button>
-          <button className="btn" type="button" onClick={close} disabled={busy}>
-            {copy.common.cancel}
-          </button>
-          <span className="hint">{text.selected(keepEntries.size + keepSkills.size)}</span>
-        </footer>
       </Dialog>
     );
   }
 
   const available = Boolean(model?.available);
   return (
-    <Dialog title={text.title} onClose={close} wide>
+    <Dialog
+      title={text.title}
+      onClose={close}
+      wide
+      actions={
+        !task.job && (
+          <DialogAction
+            icon="arrow"
+            label={text.start}
+            tone="primary"
+            onClick={() => void start()}
+            disabled={!available || reading || !cv.trim()}
+          />
+        )
+      }
+      error={error}
+    >
       <p>{text.lead}</p>
       <ModelLine status={model} />
       {task.job ? (
@@ -285,24 +299,11 @@ export function CvImportDialog({
             />
             <small className="hint">{text.characters(cv.trim().length)}</small>
           </label>
-          {error && (
-            <p className="alert error" role="alert">
-              {error}
-            </p>
-          )}
-          <footer>
-            <button
-              className="btn primary"
-              type="button"
-              onClick={() => void start()}
-              disabled={!available || reading || !cv.trim()}
-            >
-              {text.start}
-            </button>
-            <button className="btn" type="button" onClick={onManual}>
+          <div>
+            <button className="linkbtn" type="button" onClick={onManual}>
               {text.manualInstead}
             </button>
-          </footer>
+          </div>
         </div>
       )}
     </Dialog>

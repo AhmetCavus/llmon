@@ -1,3 +1,4 @@
+import type { Types } from "mongoose";
 import { createCollection, Provider } from "yappio";
 
 /** A position or project of the learner, cited as evidence in skill review. */
@@ -11,7 +12,8 @@ export type ExperienceRecord = {
   end: string | null;
   ongoing: boolean;
   description: string;
-  skills: string[];
+  /** Keep the learner's wording even when the skill is unknown or later removed. */
+  skills: { name: string; key: string; ref?: Types.ObjectId }[];
   source: "cv" | "manual";
   createdAt: Date;
   updatedAt: Date;
@@ -25,7 +27,14 @@ export default createCollection<ExperienceRecord>("LlmonExperience").withSchema(
   end: { ...Provider.String, default: null },
   ongoing: { ...Provider.Boolean, default: false },
   description: { ...Provider.String, default: "" },
-  skills: { ...Provider.Mixed, default: [] },
+  skills: {
+    ...Provider.Array.of({
+      ref: { ...Provider.ObjectId, ref: "LlmonSkill", required: false },
+      key: { ...Provider.String, required: true },
+      name: { ...Provider.String, required: true },
+    }),
+    default: [],
+  },
   source: { ...Provider.String, required: true },
   createdAt: { ...Provider.Date, required: true },
   updatedAt: { ...Provider.Date, required: true },

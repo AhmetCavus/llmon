@@ -69,25 +69,18 @@ export function checkMaterial(copy: Copy, draft: MaterialDraft): MaterialProblem
   return problems;
 }
 
-/**
- * A material's label, text and tags, and with `links` its skills and roles. The text is plain
- * text: it is shown with its line breaks, never as HTML or Markdown.
- */
-export function MaterialFields({
-  id,
-  value,
-  problems,
-  knownTags,
-  onChange,
-  links = false,
-}: {
+type FieldsProps = {
   id: string;
   value: MaterialDraft;
   problems: MaterialProblems;
-  knownTags: readonly MaterialTag[];
   onChange: (next: MaterialDraft, changed: keyof MaterialDraft) => void;
-  links?: boolean;
-}) {
+};
+
+/**
+ * A material's label and text. The text is plain text: it is shown with its line breaks, never
+ * as HTML or Markdown.
+ */
+export function MaterialNoteFields({ id, value, problems, onChange }: FieldsProps) {
   const { copy } = usePreferences();
   const text = copy.materials.fields;
   const change = <K extends keyof MaterialDraft>(field: K, next: MaterialDraft[K]) =>
@@ -123,6 +116,25 @@ export function MaterialFields({
           {problems.text}
         </small>
       )}
+    </div>
+  );
+}
+
+/** A material's tags, and with `links` its skills and roles. */
+export function MaterialTagFields({
+  id,
+  value,
+  problems,
+  knownTags,
+  onChange,
+  links = false,
+}: FieldsProps & { knownTags: readonly MaterialTag[]; links?: boolean }) {
+  const { copy } = usePreferences();
+  const text = copy.materials.fields;
+  const change = <K extends keyof MaterialDraft>(field: K, next: MaterialDraft[K]) =>
+    onChange({ ...value, [field]: next }, field);
+  return (
+    <div className="form material-fields">
       <label htmlFor={`${id}-tags`}>{text.tags}</label>
       <TagInput
         id={`${id}-tags`}

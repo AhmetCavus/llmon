@@ -1,9 +1,38 @@
-import { experienceSchema, type Experience } from "@llmon/shared";
+import { experienceSchema, skillKey, skillKeys, type Experience, type Skill } from "@llmon/shared";
+import { Types } from "mongoose";
 import ExperienceModel, { type ExperienceRecord } from "../models/experience.model.js";
 import { ownedRecord } from "../platform/owned.js";
 
-type Stored = ExperienceRecord & { _id: unknown };
+type Stored = Omit<ExperienceRecord, "skills"> & { _id: unknown; skills: unknown };
 export type ExperienceFields = Omit<ExperienceRecord, "ownerId" | "createdAt" | "updatedAt">;
+
+/** Index the owner's names and aliases once for the whole import. */
+export function skillReferences(profile: readonly Skill[]) {
+  const ids = new Map<string, Types.ObjectId>();
+  for (const skill of profile) {
+    const id = new Types.ObjectId(skill.id);
+    for (const key of skillKeys(skill)) {
+      if (!ids.has(key)) ids.set(key, id);
+    }
+  }
+  return (names: readonly string[]): ExperienceRecord["skills"] =>
+    names.map((name) => {
+      const key = skillKey(name);
+      return { name, key, ref: ids.get(key) };
+    });
+}
+
+/** Entries saved before skill references contain plain strings until their next edit. */
+function skillNames(skills: unknown): string[] {
+  if (!Array.isArray(skills)) return [];
+  return skills.flatMap((skill: unknown) => {
+    if (typeof skill === "string") return [skill];
+    if (skill && typeof skill === "object" && "name" in skill && typeof skill.name === "string") {
+      return [skill.name];
+    }
+    return [];
+  });
+}
 
 function toExperience(record: Stored): Experience {
   return experienceSchema.parse({
@@ -14,9 +43,7 @@ function toExperience(record: Stored): Experience {
     end: record.end ?? null,
     ongoing: Boolean(record.ongoing),
     description: record.description ?? "",
-    skills: Array.isArray(record.skills)
-      ? record.skills.filter((skill): skill is string => typeof skill === "string")
-      : [],
+    skills: skillNames(record.skills),
     source: record.source === "cv" ? "cv" : "manual",
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
@@ -87,4 +114,22 @@ export async function update(
 export async function remove(ownerId: string, id: string): Promise<boolean> {
   const result = await ExperienceModel.model.deleteOne(ownedRecord(ownerId, id));
   return result.deletedCount > 0;
+}
+
+/** Imported skills are created after their evidence, once the entry ids are known. */
+export async function linkImportedSkill(ownerId: string, skill: Skill): Promise<void> {
+  if (!skill.experienceIds.length) return;
+  await ExperienceModel.model.updateMany(
+    { ownerId, _id: { $in: skill.experienceIds }, "skills.key": skill.key },
+    { $set: { "skills.$[match].ref": skill.id } },
+    { arrayFilters: [{ "match.key": skill.key, "match.ref": { $exists: false } }] },
+  );
+}
+
+export async function unlinkSkill(ownerId: string, skillId: string): Promise<void> {
+  await ExperienceModel.model.updateMany(
+    { ownerId, "skills.ref": skillId },
+    { $unset: { "skills.$[linked].ref": "" } },
+    { arrayFilters: [{ "linked.ref": skillId }] },
+  );
 }

@@ -7,11 +7,11 @@ import {
   type KnowledgeKind,
   type Skill,
 } from "@llmon/shared";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useLearning } from "../../lib/learning";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
-import { Dialog } from "../Dialog";
+import { Dialog, DialogAction } from "../Dialog";
 import { KnowledgeIcon, SkillIcon } from "../learn/ConceptIcon";
 
 /**
@@ -34,6 +34,7 @@ export function MoveSkillDialog({
   const text = copy.knowledge.move;
   const [kind, setKind] = useState<KnowledgeKind>("technology");
   const [skillIds, setSkillIds] = useState<string[]>([]);
+  const formId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const others = skills
@@ -74,8 +75,18 @@ export function MoveSkillDialog({
       title={text.title(skill.name)}
       icon={<KnowledgeIcon state="to_learn" size={32} />}
       onClose={onClose}
+      actions={
+        <DialogAction
+          icon="check"
+          label={text.confirm}
+          tone="primary"
+          form={formId}
+          disabled={busy}
+        />
+      }
+      error={error}
     >
-      <form className="form" onSubmit={move}>
+      <form id={formId} className="form" onSubmit={move}>
         <p className="hint">{text.lead}</p>
         <label>
           {text.kind}
@@ -118,19 +129,6 @@ export function MoveSkillDialog({
             <p key={role.id}>{text.roleOpens(role.name)}</p>
           ))}
         </div>
-        {error && (
-          <p className="alert error" role="alert">
-            {error}
-          </p>
-        )}
-        <footer>
-          <button className="btn primary" type="submit" disabled={busy}>
-            {text.confirm}
-          </button>
-          <button className="btn" type="button" onClick={onClose} disabled={busy}>
-            {copy.common.cancel}
-          </button>
-        </footer>
       </form>
     </Dialog>
   );

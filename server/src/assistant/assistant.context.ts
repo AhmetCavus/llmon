@@ -68,7 +68,7 @@ const PAGE_LINES: Record<AssistantRequest["view"]["page"], string> = {
 function strategyLine(strategy: NonNullable<Skill["strategy"]>): string {
   return [
     strategy.kind,
-    strategy.certification && `"${clip(strategy.certification, 120)}"`,
+    strategy.certifications.map((name) => `"${clip(name, 120)}"`).join(", "),
     strategy.description && clip(strategy.description, 160),
     strategy.targetDate && `by ${strategy.targetDate}`,
   ]

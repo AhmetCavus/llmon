@@ -27,11 +27,6 @@ export function StorageDialog({ onClose }: { onClose: () => void }) {
           <span className="tag">{text.never}</span>
         </div>
       </div>
-      <div className="cta-row">
-        <button type="button" className="btn primary" onClick={onClose}>
-          {copy.common.close}
-        </button>
-      </div>
     </Dialog>
   );
 }

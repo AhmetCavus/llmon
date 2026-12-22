@@ -347,6 +347,7 @@ export const de: Copy = {
       roleRemoved: "Rolle (gelöscht)",
     },
     dialog: {
+      steps: { basics: "Grundlagen", goal: "Ziel", knowledge: "Wissen", evidence: "Nachweise" },
       addTitle: "Fähigkeit hinzufügen",
       editTitle: "Fähigkeit bearbeiten",
       reviewTitle: "Nachweise prüfen",
@@ -381,7 +382,10 @@ export const de: Copy = {
       strategyNone: "Kein strategisches Ziel",
       certification: "Zertifizierung",
       certificationPlaceholder: "z. B. AWS Certified Developer – Associate",
-      certificationHint: "Leer lassen, dann schlägt der nächste Plan eine vor.",
+      certificationHint:
+        "Bis zu 5, in der Reihenfolge, in der du sie ablegen willst. Leer lassen, dann schlägt der nächste Plan eine vor.",
+      addCertification: "Zertifizierung hinzufügen",
+      removeCertification: "Zertifizierung entfernen",
       strategyDescription: "Was du erreichen willst",
       strategyDescriptionPlaceholder: "z. B. eine Portfolio-App mit gemeinsamem Kameramodul",
       targetDate: "Zieldatum",
@@ -464,6 +468,7 @@ export const de: Copy = {
   },
 
   experience: {
+    steps: { position: "Station", work: "Arbeit und Fähigkeiten" },
     title: "Erfahrung",
     lead: "Stationen und Projekte, die llmon als Nachweis nennt.",
     add: "Erfahrung hinzufügen",
@@ -544,6 +549,12 @@ export const de: Copy = {
     count: (count: number) => (count === 1 ? "1 Rolle" : `${count} Rollen`),
     limit: "Du hast die Höchstzahl an Rollen erreicht.",
     dialog: {
+      steps: {
+        basics: "Grundlagen",
+        suggestions: "Vorschläge",
+        requirements: "Anforderungen",
+        knowledge: "Wissen",
+      },
       addTitle: "Rolle hinzufügen",
       editTitle: "Rolle bearbeiten",
       name: "Rolle",
@@ -683,6 +694,7 @@ export const de: Copy = {
     },
     states: { to_learn: "Zu lernen", learning: "Lerne ich", applied: "Wende ich an" },
     dialog: {
+      steps: { basics: "Grundlagen", links: "Notiz und Verknüpfungen" },
       addTitle: "Wissen hinzufügen",
       editTitle: "Wissen bearbeiten",
       name: "Name",
@@ -985,6 +997,7 @@ export const de: Copy = {
       editInvalid: "Schließe zuerst die Lerneinheit ab, die du bearbeitest, oder brich ab.",
     },
     session: {
+      stepNames: { session: "Einheit", time: "Zeit" },
       title: "Lerneinheit",
       addTitle: "Lerneinheit hinzufügen",
       goal: "Lernziel",
@@ -1194,6 +1207,7 @@ export const de: Copy = {
       tooManyTags: (max: number) => `Höchstens ${max} Schlagwörter.`,
     },
     dialog: {
+      steps: { note: "Notiz", pages: "Seiten", links: "Zuordnung" },
       add: "Neue Notiz",
       edit: "Notiz bearbeiten",
       save: "Speichern",
@@ -1206,6 +1220,9 @@ export const de: Copy = {
   },
 
   common: {
+    steps: "Schritte",
+    previousStep: "Vorheriger Schritt",
+    nextStep: "Nächster Schritt",
     save: "Speichern",
     cancel: "Abbrechen",
     delete: "Löschen",
@@ -1309,7 +1326,7 @@ export const de: Copy = {
           body: [
             "Dein yappai-Konto, mit dem du dich bei llmon und den anderen Apps von yappai anmeldest: Vorname, E-Mail-Adresse und ein gehashtes Passwort. Der Anmeldedienst von yappai (auth.yappai.de) bewahrt es auf demselben Server auf; llmon selbst speichert nur die Kennung deines Kontos zu deinen Inhalten.",
             "Wenn du in deinem yappai-Konto die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel deiner Authenticator-App verschlüsselt und deine Ersatzcodes nur als Fingerabdrücke. Wenn du ein Zurücksetzen anforderst: einen Fingerabdruck des Links, bis er benutzt wurde oder nach 30 Minuten abläuft. Beides bewahrt der Anmeldedienst auf.",
-            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierung, Beschreibung, Zieldatum), Farben, Meilensteinen (Text, ob und wann erledigt), Nachweisnotizen und Quellen, die Dokumentation, die du zu einer Fähigkeit aufbewahrst (Bezeichnung und Text), die Rollen, die du hast oder anstrebst, mit ihren Anforderungen (Fähigkeit, Kategorie, Zielniveau, ob Pflicht, Herkunft und mit welcher deiner Fähigkeiten sie verknüpft sind), das Wissen, das du festhältst (Name, Art, Stand, Notiz und die Fähigkeiten und Rollen, zu denen es gehört), die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst), die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung), sowie die Notizen, die du im Fokus oder in den Materialien schreibst (Bezeichnung, Text, Schlagwörter, die Bilder der Seiten, die du hinzufügst, die Einheit, in der sie entstanden sind, und die Fähigkeiten und Rollen, denen du sie zuordnest). Dein Browser erstellt diese Bilder aus deinen Fotos und PDF-Dateien; die Dateien selbst und Angaben wie der Aufnahmeort werden nicht hochgeladen. Notizen und ihre Seiten werden nie an das Sprachmodell gesendet.",
+            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierungen, Beschreibung, Zieldatum), Farben, Meilensteinen (Text, ob und wann erledigt), Nachweisnotizen und Quellen, die Dokumentation, die du zu einer Fähigkeit aufbewahrst (Bezeichnung und Text), die Rollen, die du hast oder anstrebst, mit ihren Anforderungen (Fähigkeit, Kategorie, Zielniveau, ob Pflicht, Herkunft und mit welcher deiner Fähigkeiten sie verknüpft sind), das Wissen, das du festhältst (Name, Art, Stand, Notiz und die Fähigkeiten und Rollen, zu denen es gehört), die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst), die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung), sowie die Notizen, die du im Fokus oder in den Materialien schreibst (Bezeichnung, Text, Schlagwörter, die Bilder der Seiten, die du hinzufügst, die Einheit, in der sie entstanden sind, und die Fähigkeiten und Rollen, denen du sie zuordnest). Dein Browser erstellt diese Bilder aus deinen Fotos und PDF-Dateien; die Dateien selbst und Angaben wie der Aufnahmeort werden nicht hochgeladen. Notizen und ihre Seiten werden nie an das Sprachmodell gesendet.",
             "Eine Lebenslauf-Datei, die du wählst, wird in deinem Browser gelesen und nie hochgeladen; nur ihr Text geht zum Lesen an llmon. llmon behält diesen Text nicht: Gespeichert werden nur die Einträge und Fähigkeiten, die du behalten willst. Links in einer Projektbeschreibung und in vorgeschlagenen Ressourcen werden als Text gespeichert und von llmon nie geöffnet oder geprüft.",
             "Wir nutzen diese Daten nur, um dir llmon bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Es gibt keine Werbung, keine Analyse und kein Profiling.",
           ],

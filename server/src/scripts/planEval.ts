@@ -242,7 +242,7 @@ const FIXTURES: Fixture[] = [
     locale: "en",
     strategy: {
       kind: "certification",
-      certification: "",
+      certifications: [],
       description: "",
       targetDate: "2027-02-06",
       weeksLeft: 10,
@@ -255,7 +255,7 @@ const FIXTURES: Fixture[] = [
     locale: "de",
     strategy: {
       kind: "certification",
-      certification: "Certified Kubernetes Administrator (CKA)",
+      certifications: ["Certified Kubernetes Administrator (CKA)"],
       description: "",
       targetDate: "2026-12-19",
       weeksLeft: 3,
@@ -273,7 +273,7 @@ const FIXTURES: Fixture[] = [
     locale: "en",
     strategy: {
       kind: "project",
-      certification: "",
+      certifications: [],
       description: "a portfolio camera app for Android and iOS",
       targetDate: "",
       weeksLeft: null,

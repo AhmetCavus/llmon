@@ -112,7 +112,7 @@ test("the plan builder can share its preview and offer a revision", () => {
     },
   });
   assert.deepEqual(parsed.services, ["revise_plan"]);
-  assert.equal(parsed.context.plan?.strategy?.certification, "");
+  assert.deepEqual(parsed.context.plan?.strategy?.certifications, []);
   assert.equal(parsed.context.plan?.sessions[0]?.deliverable, "");
   assert.equal(
     assistantRequestSchema.parse({ message: "hi", view: { page: "education" } }).context.plan,

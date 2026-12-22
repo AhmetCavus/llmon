@@ -6,11 +6,13 @@ import { useNotice } from "../../lib/notice";
 import { isPdf } from "../../lib/pageFiles";
 import { dateText } from "../../lib/plan";
 import { usePreferences } from "../../lib/preferences";
-import { confirmAction, Dialog } from "../Dialog";
+import { confirmAction, Dialog, DialogAction } from "../Dialog";
+import { useWizard, WizardNav, WizardPanel } from "../Wizard";
 import {
   checkMaterial,
   draftOf,
-  MaterialFields,
+  MaterialNoteFields,
+  MaterialTagFields,
   sameDraft,
   type MaterialDraft,
   type MaterialProblems,
@@ -22,8 +24,8 @@ const EMPTY: MaterialDraft = { label: "", text: "", tags: [], skillIds: [], role
 /**
  * Adds a note without a session, or edits a material: its label, text, pages, tags, skills and
  * roles. The note is stored before its pages; when a page fails, the dialog stays open on the
- * stored note. The pages come first with `upload` and when the
- * note has some. Deleting asks first.
+ * stored note. The dialog opens on the pages step with `upload` and when the note has some.
+ * Deleting asks first.
  */
 export function MaterialDialog({
   material: opened,
@@ -52,6 +54,17 @@ export function MaterialDialog({
   const [busy, setBusy] = useState(false);
   const isUnchanged = material !== null && sameDraft(draft, draftOf(material)) && !pages.changed;
 
+  const startsWithPages = upload || Boolean(opened?.pages.length);
+  const wizard = useWizard({
+    steps: [
+      { id: "note", title: text.steps.note },
+      { id: "pages", title: text.steps.pages },
+      { id: "links", title: text.steps.links },
+    ],
+    start: startsWithPages ? "pages" : "note",
+    isNew: !material,
+  });
+
   /** A note without a label is named after its first file: a PDF's name, else the date. */
   async function addFiles(files: File[]) {
     const added = await pages.add(files);
@@ -70,6 +83,7 @@ export function MaterialDialog({
     const found = checkMaterial(copy, draft);
     if (Object.keys(found).length > 0) {
       setProblems(found);
+      wizard.open(found.label || found.text ? "note" : "links");
       return;
     }
     setBusy(true);
@@ -82,6 +96,7 @@ export function MaterialDialog({
       const hasAllPages = await pages.save(saved.id);
       await onSaved();
       if (!hasAllPages) {
+        wizard.open("pages");
         setBusy(false);
         return;
       }
@@ -109,69 +124,62 @@ export function MaterialDialog({
     }
   }
 
-  const pagesFirst = upload || Boolean(opened?.pages.length);
-  const pagesField = (
-    <PagesField
-      noteId={material?.id ?? null}
-      pages={pages}
-      busy={busy}
-      onFiles={(files) => void addFiles(files)}
-      onRemove={pages.remove}
-    />
-  );
+  const change = (next: MaterialDraft, changed: keyof MaterialDraft) => {
+    setDraft(next);
+    setProblems((current) => ({ ...current, [changed]: undefined }));
+  };
 
   return (
     <Dialog
       title={opened ? text.edit : upload ? copy.materials.upload : text.add}
       wide
       onClose={onClose}
-    >
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save();
-        }}
-      >
-        {pagesFirst && pagesField}
-        <MaterialFields
-          id="material"
-          value={draft}
-          problems={problems}
-          knownTags={knownTags}
-          links
-          onChange={(next, changed) => {
-            setDraft(next);
-            setProblems((current) => ({ ...current, [changed]: undefined }));
-          }}
-        />
-        {!pagesFirst && pagesField}
-        {error && (
-          <p className="danger" role="alert">
-            {error}
-          </p>
-        )}
-        <footer className="actionsrow">
-          <button
-            className="btn primary"
-            type="submit"
-            disabled={busy || pages.reading || isUnchanged}
-          >
-            {text.save}
-          </button>
-          <button className="btn" type="button" onClick={onClose} disabled={busy}>
-            {copy.common.cancel}
-          </button>
+      actions={
+        <>
           {material && (
-            <button
-              className="btn destructive push-end"
-              type="button"
+            <DialogAction
+              icon="trash"
+              label={text.delete}
+              tone="destructive"
               onClick={() => void remove()}
               disabled={busy}
-            >
-              {text.delete}
-            </button>
+            />
           )}
-        </footer>
+          <DialogAction
+            icon="save"
+            label={text.save}
+            tone="primary"
+            form={wizard.formId}
+            disabled={busy || pages.reading || isUnchanged}
+          />
+        </>
+      }
+      steps={<WizardNav wizard={wizard} />}
+      error={error}
+    >
+      <form className="form" {...wizard.formProps(() => void save())}>
+        <WizardPanel wizard={wizard} id="note">
+          <MaterialNoteFields id="material" value={draft} problems={problems} onChange={change} />
+        </WizardPanel>
+        <WizardPanel wizard={wizard} id="pages">
+          <PagesField
+            noteId={material?.id ?? null}
+            pages={pages}
+            busy={busy}
+            onFiles={(files) => void addFiles(files)}
+            onRemove={pages.remove}
+          />
+        </WizardPanel>
+        <WizardPanel wizard={wizard} id="links">
+          <MaterialTagFields
+            id="material"
+            value={draft}
+            problems={problems}
+            knownTags={knownTags}
+            links
+            onChange={change}
+          />
+        </WizardPanel>
       </form>
     </Dialog>
   );

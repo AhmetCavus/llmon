@@ -488,6 +488,175 @@ body {
   line-height: 1.55;
 }
 
+/* A dialog's title, actions, steps and last error stay visible while its content scrolls. */
+.modal:not(.modal-full) .dialog-head {
+  position: sticky;
+  /* The dialog's own padding counts as the edge it sticks to. */
+  top: -1.15rem;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  margin: -1.15rem -1.15rem 0.9rem;
+  padding: 0.95rem 1.15rem 0.7rem;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--secondary) 6%, var(--panel));
+}
+.modal:not(.modal-full) .dialog-head header {
+  margin: 0;
+}
+.modal .dialog-head h2 {
+  min-width: 0;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+.modal .dialog-head .alert {
+  margin: 0;
+  color: var(--ink);
+}
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+.dialog-action {
+  width: 38px;
+  min-height: 38px;
+  padding: 0;
+}
+.dialog-action .ic {
+  width: 18px;
+  height: 18px;
+}
+/* Deleting stands apart from the actions that keep the record. */
+.dialog-action.destructive {
+  margin-right: 0.5rem;
+}
+
+/* The steps of a dialog that adds or edits a record. */
+/* Steps differ in height; a fixed top keeps the header and its buttons in place. */
+.modal:has(.wizard-nav) {
+  margin-top: 7.5dvh;
+}
+.wizard-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.wizard-nav ol {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wizard-nav .icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.wizard-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0.2rem 0.6rem 0.2rem 0.3rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sub);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.wizard-step > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 0.74rem;
+}
+.wizard-step:hover {
+  background: var(--raised);
+}
+.wizard-step[aria-current] {
+  border-color: var(--secondary-edge);
+  background: var(--secondary-soft);
+  color: var(--ink);
+}
+.wizard-step[aria-current] > span:first-child {
+  border-color: var(--secondary);
+  background: var(--secondary);
+  color: var(--secondary-ink);
+}
+.wizard-panel {
+  display: grid;
+  gap: 0.85rem;
+}
+.wizard-panel[hidden] {
+  display: none;
+}
+.wizard-panel:focus {
+  outline: none;
+}
+.wizard-panel h3,
+.wizard-panel > p {
+  margin: 0;
+}
+@media (max-width: 560px) {
+  /* The title gives its icon's room to the actions. */
+  .modal .dialog-head h2 {
+    font-size: 1.05rem;
+  }
+  .modal .dialog-head h2 > svg {
+    display: none;
+  }
+  .dialog-actions {
+    gap: 0.3rem;
+  }
+  .dialog-action.destructive {
+    margin-right: 0.3rem;
+  }
+  .wizard-nav,
+  .wizard-nav ol {
+    gap: 0;
+  }
+  .wizard-nav .icon-btn {
+    min-width: 30px;
+    padding-inline: 0.2rem;
+  }
+  /* Only the current step shows its name; the others keep it for assistive technology. */
+  .wizard-step:not([aria-current]) {
+    padding-inline: 0.25rem;
+  }
+  .wizard-step:not([aria-current]) .wizard-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.certifications {
+  display: grid;
+  gap: 0.4rem;
+}
+.field-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.certification-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem;
+  align-items: center;
+}
+
 .storage-settings {
   display: grid;
   gap: 0.7rem;
@@ -1970,23 +2139,6 @@ th .skill-pick input {
 }
 .coverage-bar.is-full i {
   background: var(--positive);
-}
-.role-draft {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 0.7rem 0.85rem;
-  display: grid;
-  gap: 0.6rem;
-}
-.role-draft[open] {
-  padding-bottom: 0.85rem;
-}
-.role-draft summary {
-  cursor: pointer;
-  font-weight: 640;
-}
-.role-draft .hint {
-  margin: 0.4rem 0 0;
 }
 .role-text {
   display: grid;

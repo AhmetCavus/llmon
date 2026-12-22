@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { EXPERIENCE_LIMITS, toApiError, type Experience } from "@llmon/shared";
 import { useLearning } from "../../lib/learning";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
-import { confirmAction, Dialog } from "../Dialog";
+import { confirmAction, Dialog, DialogAction } from "../Dialog";
+import { useWizard, WizardNav, WizardPanel } from "../Wizard";
 import { names } from "./parts";
 
 /** Add, edit or delete one experience entry by hand. */
@@ -32,14 +33,23 @@ export function ExperienceDialog({
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
 
-  async function save(event: FormEvent) {
-    event.preventDefault();
+  const wizard = useWizard({
+    steps: [
+      { id: "position", title: text.steps.position },
+      { id: "work", title: text.steps.work },
+    ],
+    isNew: !entry,
+  });
+
+  async function save() {
     if (!form.organization.trim() && !form.role.trim()) {
       setError(text.needsName);
+      wizard.open("position");
       return;
     }
     if (form.start && form.end && !form.ongoing && form.end < form.start) {
       setError(text.endBeforeStart);
+      wizard.open("position");
       return;
     }
     setBusy(true);
@@ -86,93 +96,99 @@ export function ExperienceDialog({
   }
 
   return (
-    <Dialog title={entry ? text.editTitle : text.addTitle} onClose={onClose}>
-      <form className="form" onSubmit={save}>
-        <div className="dual">
-          <label>
-            {text.organization}
-            <input
-              maxLength={EXPERIENCE_LIMITS.organization}
-              value={form.organization}
-              onChange={(event) => set("organization", event.target.value)}
-            />
-          </label>
-          <label>
-            {text.role}
-            <input
-              maxLength={EXPERIENCE_LIMITS.role}
-              value={form.role}
-              onChange={(event) => set("role", event.target.value)}
-            />
-          </label>
-        </div>
-        <div className="dual">
-          <label>
-            {text.start}
-            <input
-              type="month"
-              value={form.start}
-              onChange={(event) => set("start", event.target.value)}
-            />
-          </label>
-          <label>
-            {text.end}
-            <input
-              type="month"
-              value={form.end}
-              disabled={form.ongoing}
-              onChange={(event) => set("end", event.target.value)}
-            />
-          </label>
-        </div>
-        <label className="checkrow">
-          <input
-            type="checkbox"
-            checked={form.ongoing}
-            onChange={(event) => set("ongoing", event.target.checked)}
-          />
-          {text.ongoing}
-        </label>
-        <label>
-          {text.description}
-          <textarea
-            rows={4}
-            maxLength={EXPERIENCE_LIMITS.description}
-            value={form.description}
-            onChange={(event) => set("description", event.target.value)}
-          />
-        </label>
-        <label>
-          {text.skills}
-          <input
-            value={form.skills}
-            placeholder={text.skillsHint}
-            onChange={(event) => set("skills", event.target.value)}
-          />
-        </label>
-        {error && (
-          <p className="alert error" role="alert">
-            {error}
-          </p>
-        )}
-        <footer>
-          <button className="btn primary" type="submit" disabled={busy}>
-            {text.save}
-          </button>
-          <button className="btn" type="button" onClick={onClose} disabled={busy}>
-            {copy.common.cancel}
-          </button>
+    <Dialog
+      title={entry ? text.editTitle : text.addTitle}
+      onClose={onClose}
+      actions={
+        <>
           {entry && (
-            <button
-              className="btn destructive push-end"
-              type="button"
-              onClick={remove}
+            <DialogAction
+              icon="trash"
+              label={copy.common.delete}
+              tone="destructive"
+              onClick={() => void remove()}
               disabled={busy}
-            >
-              {copy.common.delete}
-            </button>
+            />
           )}
-        </footer>
+          <DialogAction
+            icon="save"
+            label={text.save}
+            tone="primary"
+            form={wizard.formId}
+            disabled={busy}
+          />
+        </>
+      }
+      steps={<WizardNav wizard={wizard} />}
+      error={error}
+    >
+      <form className="form" {...wizard.formProps(() => void save())}>
+        <WizardPanel wizard={wizard} id="position">
+          <div className="dual">
+            <label>
+              {text.organization}
+              <input
+                maxLength={EXPERIENCE_LIMITS.organization}
+                value={form.organization}
+                onChange={(event) => set("organization", event.target.value)}
+              />
+            </label>
+            <label>
+              {text.role}
+              <input
+                maxLength={EXPERIENCE_LIMITS.role}
+                value={form.role}
+                onChange={(event) => set("role", event.target.value)}
+              />
+            </label>
+          </div>
+          <div className="dual">
+            <label>
+              {text.start}
+              <input
+                type="month"
+                value={form.start}
+                onChange={(event) => set("start", event.target.value)}
+              />
+            </label>
+            <label>
+              {text.end}
+              <input
+                type="month"
+                value={form.end}
+                disabled={form.ongoing}
+                onChange={(event) => set("end", event.target.value)}
+              />
+            </label>
+          </div>
+          <label className="checkrow">
+            <input
+              type="checkbox"
+              checked={form.ongoing}
+              onChange={(event) => set("ongoing", event.target.checked)}
+            />
+            {text.ongoing}
+          </label>
+        </WizardPanel>
+        <WizardPanel wizard={wizard} id="work">
+          <label>
+            {text.description}
+            <textarea
+              rows={4}
+              maxLength={EXPERIENCE_LIMITS.description}
+              value={form.description}
+              onChange={(event) => set("description", event.target.value)}
+            />
+          </label>
+          <label>
+            {text.skills}
+            <input
+              value={form.skills}
+              placeholder={text.skillsHint}
+              onChange={(event) => set("skills", event.target.value)}
+            />
+          </label>
+        </WizardPanel>
       </form>
     </Dialog>
   );
