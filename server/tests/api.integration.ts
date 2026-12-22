@@ -504,8 +504,47 @@ test("experience and skills: CRUD, duplicates, foreign ids and evidence cleanup"
   assert.equal((await call("GET", api("/experience"), token)).json.data.length, 1);
 });
 
+test("experience links only the owner's skills and preserves names through edits and deletion", async () => {
+  const learner = person("alex");
+  const token = await tokenFor(learner);
+  const other = await account("sam");
+  await call("POST", api("/skills"), other, { name: "Swift" });
+  const skill = await call("POST", api("/skills"), token, {
+    name: "Kotlin Multiplatform",
+    aliases: ["KMP"],
+  });
+  const names = ["KMP", "Swift"];
+  const entry = await call("POST", api("/experience"), token, { role: "Engineer", skills: names });
+  assert.deepEqual(entry.json.data.skills, names);
+  const entries = await ownedCollection("LlmonExperience");
+  const query = { ownerId: learner.sub, _id: new Types.ObjectId(entry.json.data.id) };
+  const storedSkills = async () =>
+    (await entries.findOne(query, { projection: { "skills._id": 0 } }))?.skills;
+  const linked = [
+    { name: "KMP", key: "kmp", ref: new Types.ObjectId(skill.json.data.id) },
+    { name: "Swift", key: "swift" },
+  ];
+  assert.deepEqual(await storedSkills(), linked);
+
+  // Older entries used an array of names. Saving one upgrades it in place.
+  await entries.updateOne(query, { $set: { skills: names } });
+  const [legacy] = (await call("GET", api("/experience"), token)).json.data;
+  assert.deepEqual(legacy.skills, names);
+  const edited = await call("PUT", api(`/experience/${legacy.id}`), token, legacy);
+  assert.deepEqual(edited.json.data.skills, names);
+  assert.deepEqual(await storedSkills(), linked);
+
+  assert.equal((await call("DELETE", api(`/skills/${skill.json.data.id}`), token)).status, 200);
+  assert.deepEqual(await storedSkills(), [
+    { name: "KMP", key: "kmp" },
+    { name: "Swift", key: "swift" },
+  ]);
+  assert.deepEqual((await call("GET", api("/experience"), token)).json.data[0].skills, names);
+});
+
 test("CV import: reads in the background, saves only the reviewed selection", async () => {
-  const token = await account("pia");
+  const learner = person("pia");
+  const token = await tokenFor(learner);
   const other = await account("quinn");
   const status = await call("GET", api("/model/status"), token);
   assert.deepEqual(status.json.data, { available: true, model: "stub-model" });
@@ -551,7 +590,7 @@ test("CV import: reads in the background, saves only the reviewed selection", as
         end: experience[0].end,
         ongoing: false,
         description: experience[0].description,
-        skills: experience[0].skills,
+        skills: [...experience[0].skills, "Kotlin Multiplatform"],
       },
     ],
     skills: [{ name: "CameraX" }, { name: "camerax" }, { name: "KMP" }, { name: "Android" }],
@@ -581,6 +620,20 @@ test("CV import: reads in the background, saves only the reviewed selection", as
   );
   const kmp = profile.find((entry) => entry.id === existing.id)!;
   assert.deepEqual(kmp.sources, [{ kind: "manual" }, { kind: "cv" }]);
+  assert.deepEqual(kmp.experienceIds, [saved[0].id]);
+  const entries = await ownedCollection("LlmonExperience");
+  const stored = await entries.findOne(
+    { ownerId: learner.sub, _id: new Types.ObjectId(saved[0].id) },
+    { projection: { "skills._id": 0 } },
+  );
+  const android = profile.find((entry) => entry.name === "Android");
+  assert.ok(android);
+  assert.deepEqual(stored?.skills, [
+    { name: "Android", key: "android", ref: new Types.ObjectId(android.id) },
+    { name: "CameraX", key: "camerax", ref: new Types.ObjectId(camera.id) },
+    { name: "Kotlin", key: "kotlin" },
+    { name: "Kotlin Multiplatform", key: "kotlinmultiplatform", ref: new Types.ObjectId(kmp.id) },
+  ]);
   assert.equal(profile.length, 3);
 
   // A model that fails during the task ends it without results.

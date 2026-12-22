@@ -5,6 +5,7 @@ import {
   findSkill,
   SKILL_LIMITS,
   skillKey,
+  skillKeys,
   type CvImportApplied,
   type CvImportJob,
   type CvSuggestions,
@@ -74,17 +75,19 @@ export async function apply(account: Account, input: unknown): Promise<CvImportA
   if (profile.length + newNames.size > SKILL_LIMITS.skills) {
     throw new LlmonError(409, "skill_limit");
   }
+  const references = repository.skillReferences(profile);
   const created = await repository.createMany(
     account.id,
-    selection.experience.map((entry) => ({ ...entry, source: "cv" as const })),
+    selection.experience.map((entry) => ({
+      ...entry,
+      skills: references(entry.skills),
+      source: "cv" as const,
+    })),
   );
   /** The new entries that name a skill, as evidence for it. */
   const evidenceFor = (name: string) => {
-    const keys = new Set([skillKey(name)]);
     const existing = findSkill(profile, name);
-    for (const alias of existing?.aliases ?? []) {
-      keys.add(skillKey(alias));
-    }
+    const keys = new Set(existing ? skillKeys(existing) : [skillKey(name)]);
     return created
       .filter((entry) => entry.skills.some((skill) => keys.has(skillKey(skill))))
       .map((entry) => entry.id);
@@ -102,7 +105,7 @@ export async function apply(account: Account, input: unknown): Promise<CvImportA
     updated += 1;
   }
   for (const name of newNames.values()) {
-    await skills.create(account.id, {
+    const added = await skills.create(account.id, {
       name,
       aliases: [],
       level: "unassessed",
@@ -113,6 +116,7 @@ export async function apply(account: Account, input: unknown): Promise<CvImportA
       experienceIds: evidenceFor(name),
       sources: [{ kind: "cv" }],
     });
+    await repository.linkImportedSkill(account.id, added);
   }
   if (created.length > 0 || updated > 0 || newNames.size > 0) {
     await touchProfile(account.id);

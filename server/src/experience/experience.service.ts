@@ -8,7 +8,7 @@ import { removeCitations } from "../briefs/briefs.repository.js";
 import type { Account } from "../platform/access.js";
 import { LlmonError, notFound } from "../platform/errors.js";
 import { touchProfile } from "../profile/profileState.repository.js";
-import { removeExperience } from "../skills/skills.repository.js";
+import { list as listSkills, removeExperience } from "../skills/skills.repository.js";
 import * as repository from "./experience.repository.js";
 
 /** The learner's experience entries, newest first. */
@@ -16,19 +16,32 @@ export async function list(account: Account): Promise<Experience[]> {
   return sortExperience(await repository.list(account.id));
 }
 
+async function linkedSkills(ownerId: string, names: string[]) {
+  if (!names.length) return [];
+  const references = repository.skillReferences(await listSkills(ownerId));
+  return references(names);
+}
+
 export async function create(account: Account, input: unknown): Promise<Experience> {
   const fields = experienceInputSchema.parse(input);
   if ((await repository.count(account.id)) >= EXPERIENCE_LIMITS.entries) {
     throw new LlmonError(409, "experience_limit");
   }
-  const created = await repository.create(account.id, { ...fields, source: "manual" });
+  const created = await repository.create(account.id, {
+    ...fields,
+    skills: await linkedSkills(account.id, fields.skills),
+    source: "manual",
+  });
   await touchProfile(account.id);
   return created;
 }
 
 export async function update(account: Account, id: string, input: unknown): Promise<Experience> {
   const fields = experienceInputSchema.parse(input);
-  const updated = await repository.update(account.id, id, fields);
+  const updated = await repository.update(account.id, id, {
+    ...fields,
+    skills: await linkedSkills(account.id, fields.skills),
+  });
   if (!updated) {
     throw notFound();
   }
