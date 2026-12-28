@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { auroraStops, AURORA_STOPS, type SkillColor } from "@llmon/shared";
+import type { AuroraCue } from "./useStage";
 
 /**
  * The long side of the canvas in pixels, scaled up by the browser. It starts at the first and
@@ -14,6 +15,15 @@ const FRAME_MS = 1000 / 30 - 4;
 /** Time moves at most this far per frame, so nothing jumps after a hidden tab. */
 const MAX_STEP_SECONDS = 0.1;
 const FADE_MS = 1600;
+/** How fast the curtains flow: normally, while a surge passes and while the timer is paused. */
+const PACE = { normal: 1, surge: 1.9, paused: 0.22 } as const;
+/** The pace changes over about this many seconds, so it never jerks. */
+const PACE_SECONDS = 0.9;
+/** How long a surge takes to cross the sky, and a shooting star to burn out. */
+const SURGE_SECONDS = 4.5;
+const METEOR_SECONDS = 1.1;
+/** A shooting star passes on its own after this many seconds, at random. */
+const METEOR_PAUSE = { min: 14, max: 34 } as const;
 
 const VERTEX = `
 attribute vec2 corner;
@@ -35,6 +45,10 @@ varying vec2 uv;
 uniform float time;
 uniform float aspect;
 uniform float focus;
+/* 0 to 1 while a surge crosses the sky from left to right, else 0. */
+uniform float surge;
+/* A shooting star: where it starts, how far it leans, and 0 to 1 while it burns, else 0. */
+uniform vec4 meteor;
 uniform vec3 stops[${AURORA_STOPS}];
 
 const int STEPS = 40;
@@ -105,7 +119,10 @@ float curtain(vec2 p, float t) {
   /* Fine rays along the band, and slow patches where it brightens and dies down. */
   float rays = 0.35 + 1.3 * noise(vec2(q.x * 9.0 + t * 1.6, q.y * 2.0)) * noise(vec2(q.x * 26.0 - t * 2.2, 5.0));
   float patches = smoothstep(0.18, 0.75, noise(p * 0.42 + vec2(-t * 0.45, t * 0.2)));
-  return band * rays * (0.14 + 1.3 * patches);
+  /* Waves of light that run along the bands. */
+  float run = 0.5 + 0.5 * sin(q.x * 1.5 + 0.6 * q.y - t * 3.4);
+  float runs = 0.72 + 1.15 * run * run * run * run;
+  return band * rays * runs * (0.14 + 1.3 * patches);
 }
 
 /* Small steady stars; a few of them twinkle slowly. */
@@ -118,8 +135,21 @@ float star(vec2 p) {
   return step(0.93, pick) * smoothstep(size, 0.0, length(fract(p) - centre)) * twinkle;
 }
 
+/* A bright head with a tail that thins out behind it. */
+float shootingStar(vec2 p) {
+  vec2 way = normalize(vec2(meteor.z, -0.42));
+  vec2 from = p - vec2(meteor.x * aspect, meteor.y);
+  float along = dot(from, way) - meteor.w * 0.95;
+  float beside = abs(dot(from, vec2(-way.y, way.x)));
+  float tail = smoothstep(-0.42, 0.0, along) * step(along, 0.0);
+  float width = 0.0012 + 0.0034 * tail;
+  float line = tail * tail * smoothstep(width, 0.0, beside);
+  float head = exp(-dot(vec2(along, beside), vec2(along, beside)) * 26000.0);
+  return (line + 1.4 * head) * sin(3.1416 * meteor.w);
+}
+
 void main() {
-  float t = time * 0.11;
+  float t = time * 0.3;
   vec3 ray = normalize(vec3((uv.x - 0.5) * aspect * 1.15, 0.2 + uv.y * 0.95, 1.0));
   vec3 base = colorAt(uv.x);
   /* Warm hues turn towards violet the short way, all others up through blue. */
@@ -141,12 +171,18 @@ void main() {
     vec3 lab = turned(base, turn * smoothstep(0.02, 0.6, rise));
     light += toLinear(lab) * glow * span;
   }
-  light *= 8.5;
+  /* A surge lifts the light where it passes; it takes seconds, so nothing flashes. */
+  float away = (uv.x - (surge * 1.7 - 0.35)) * 3.2;
+  light *= 8.5 * (1.0 + 1.5 * exp(-away * away) * step(0.0001, surge));
 
   vec3 sky = mix(vec3(0.0045, 0.006, 0.013), vec3(0.0015, 0.002, 0.006), uv.y);
   sky += 0.012 * toLinear(base) * (1.0 - uv.y);
   float stars = star(vec2(uv.x * aspect, uv.y) * 46.0) + 0.6 * star(vec2(uv.x * aspect, uv.y) * 83.0 + 9.0);
   sky += vec3(0.55, 0.6, 0.7) * stars * exp(-6.0 * dot(light, vec3(0.3333)));
+
+  if (meteor.w > 0.0) {
+    sky += vec3(0.85, 0.92, 1.0) * shootingStar(vec2(uv.x * aspect, uv.y));
+  }
 
   vec3 rgb = 1.0 - exp(-(sky + light));
   rgb = mix(12.92 * rgb, 1.055 * pow(rgb, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, rgb));
@@ -193,6 +229,9 @@ function readColors(element: HTMLElement, stops: readonly SkillColor[]) {
   return [...lab, focus];
 }
 
+/** What passes over the sky: see the shader's `surge` and `meteor`. */
+type SkyEvents = { surge: number; meteor: [x: number, y: number, lean: number, burnt: number] };
+
 /** Compiles the shader and returns how to draw it, or null where the browser cannot. */
 function createPainter(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext("webgl", {
@@ -233,14 +272,18 @@ function createPainter(canvas: HTMLCanvasElement) {
   const aspect = gl.getUniformLocation(program, "aspect");
   const focus = gl.getUniformLocation(program, "focus");
   const stops = gl.getUniformLocation(program, "stops");
+  const surge = gl.getUniformLocation(program, "surge");
+  const meteor = gl.getUniformLocation(program, "meteor");
   return {
-    draw(seconds: number, colors: readonly number[]) {
+    draw(seconds: number, colors: readonly number[], events: SkyEvents) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform1f(time, seconds);
       // Narrow screens keep at least one full fold of the curtain.
       gl.uniform1f(aspect, Math.max(0.9, canvas.width / canvas.height));
       gl.uniform3fv(stops, colors.slice(0, AURORA_STOPS * 3));
       gl.uniform1f(focus, colors[AURORA_STOPS * 3] ?? 1);
+      gl.uniform1f(surge, events.surge);
+      gl.uniform4f(meteor, ...events.meteor);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     dispose() {
@@ -251,16 +294,15 @@ function createPainter(canvas: HTMLCanvasElement) {
 }
 
 /**
- * Runs the aurora on a canvas. It draws only while something moves: not when paused, not in
- * a hidden tab (the browser stops its frames) and, with reduced motion, only when the
- * colours, the theme or the size change.
+ * Runs the aurora on a canvas. It draws only while something moves: not in a hidden tab (the
+ * browser stops its frames) and, with the motion off, only when the colours, the theme or the
+ * size change.
  */
 function runAurora(canvas: HTMLCanvasElement) {
   const painter = createPainter(canvas);
   if (!painter) {
     return null;
   }
-  const stillness = window.matchMedia("(prefers-reduced-motion: reduce)");
   let stops: readonly SkillColor[] = [];
   let from: number[] = [];
   let shown: number[] = [];
@@ -268,17 +310,21 @@ function runAurora(canvas: HTMLCanvasElement) {
   let fadeStart = 0;
   let fading = false;
   let paused = false;
-  let seconds = 40; // a moment at which the curtains already hang nicely
+  let moving = false;
+  let pace: number = PACE.normal;
+  let seconds = 14; // a moment at which the curtains already hang nicely
+  const events: SkyEvents = { surge: 0, meteor: [0, 0, 0, 0] };
+  let untilMeteor: number = METEOR_PAUSE.min / 2;
   let last = 0;
   let frame = 0;
   let quality = 0;
   let drawnFrames = 0;
   let drawnMs = 0;
 
-  const draw = () => painter.draw(seconds, shown);
+  const draw = () => painter.draw(seconds, shown, events);
 
   const schedule = () => {
-    if (!frame && (fading || (!paused && !stillness.matches))) {
+    if (!frame && (fading || moving)) {
       frame = requestAnimationFrame(onFrame);
     }
   };
@@ -289,8 +335,8 @@ function runAurora(canvas: HTMLCanvasElement) {
     if (passed >= FRAME_MS) {
       last = now;
       watchPace(passed);
-      if (!paused && !stillness.matches) {
-        seconds += Math.min(passed / 1000, MAX_STEP_SECONDS);
+      if (moving) {
+        advance(Math.min(passed / 1000, MAX_STEP_SECONDS));
       }
       if (fading) {
         const progress = Math.min(1, Math.max(0, (now - fadeStart) / FADE_MS));
@@ -301,6 +347,34 @@ function runAurora(canvas: HTMLCanvasElement) {
       draw();
     }
     schedule();
+  }
+
+  /** Moves the clock, the pace and what passes over the sky on by some seconds. */
+  function advance(step: number) {
+    const wanted = events.surge > 0 ? PACE.surge : paused ? PACE.paused : PACE.normal;
+    pace += (wanted - pace) * (1 - Math.exp(-step / PACE_SECONDS));
+    seconds += step * pace;
+    if (events.surge > 0) {
+      const next = events.surge + step / SURGE_SECONDS;
+      events.surge = next < 1 ? next : 0;
+    }
+    if (events.meteor[3] > 0) {
+      const next = events.meteor[3] + step / METEOR_SECONDS;
+      events.meteor[3] = next < 1 ? next : 0;
+    } else {
+      untilMeteor -= paused ? 0 : step;
+      if (untilMeteor <= 0) {
+        sendMeteor();
+      }
+    }
+  }
+
+  /** Starts anywhere above the lower edge, since panels cover much of the sky, and falls inwards. */
+  function sendMeteor() {
+    const x = 0.12 + 0.76 * Math.random();
+    const lean = (x < 0.5 ? 1 : -1) * (0.6 + 0.6 * Math.random());
+    events.meteor = [x, 0.42 + 0.5 * Math.random(), lean, 0.001];
+    untilMeteor = METEOR_PAUSE.min + (METEOR_PAUSE.max - METEOR_PAUSE.min) * Math.random();
   }
 
   /** Lowers the canvas size when frames keep arriving late; gaps such as a hidden tab don't count. */
@@ -328,7 +402,7 @@ function runAurora(canvas: HTMLCanvasElement) {
       return;
     }
     to = next;
-    if (shown.length === 0 || stillness.matches) {
+    if (shown.length === 0 || !moving) {
       shown = next;
       fading = false;
       draw();
@@ -337,15 +411,6 @@ function runAurora(canvas: HTMLCanvasElement) {
       fadeStart = performance.now();
       fading = true;
     }
-    schedule();
-  };
-
-  const onStillness = () => {
-    if (stillness.matches && fading) {
-      fading = false;
-      shown = to;
-    }
-    draw();
     schedule();
   };
 
@@ -368,7 +433,6 @@ function runAurora(canvas: HTMLCanvasElement) {
   sizes.observe(canvas);
   const theme = new MutationObserver(recolor);
   theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
-  stillness.addEventListener("change", onStillness);
 
   return {
     setStops(next: readonly SkillColor[]) {
@@ -377,13 +441,38 @@ function runAurora(canvas: HTMLCanvasElement) {
     },
     setPaused(next: boolean) {
       paused = next;
+    },
+    /** Without motion the picture stays as it is, without anything passing over it. */
+    setMoving(next: boolean) {
+      moving = next;
+      if (!moving) {
+        events.surge = 0;
+        events.meteor[3] = 0;
+        if (fading) {
+          fading = false;
+          shown = to;
+        }
+        if (shown.length > 0) {
+          draw();
+        }
+      }
       schedule();
+    },
+    /** One at a time: a cue while the same still passes is dropped. */
+    play(kind: AuroraCue["kind"]) {
+      if (!moving) {
+        return;
+      }
+      if (kind === "surge") {
+        events.surge ||= 0.001;
+      } else if (events.meteor[3] === 0) {
+        sendMeteor();
+      }
     },
     stop() {
       cancelAnimationFrame(frame);
       sizes.disconnect();
       theme.disconnect();
-      stillness.removeEventListener("change", onStillness);
       painter.dispose();
     },
   };
@@ -391,15 +480,20 @@ function runAurora(canvas: HTMLCanvasElement) {
 
 /**
  * The background of Focus: an aurora in the goals' colours over a night sky, for the dark theme
- * (`useDarkStage`). Until it draws, and where the browser cannot draw it, a still night sky with
- * a glow in the same colours shows instead.
+ * (`useDarkStage`). It answers `cue` and holds still unless `moving` (see `useStage`). Until it
+ * draws, and where the browser cannot draw it, a night sky with a drifting glow in the same
+ * colours shows instead.
  */
 export function FocusAurora({
   colors,
-  paused,
+  paused = false,
+  moving,
+  cue,
 }: {
   colors: readonly SkillColor[];
-  paused: boolean;
+  paused?: boolean;
+  moving: boolean;
+  cue: AuroraCue | null;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const aurora = useRef<ReturnType<typeof runAurora>>(null);
@@ -434,6 +528,10 @@ export function FocusAurora({
   }, [state]);
 
   useEffect(() => {
+    aurora.current?.setMoving(moving);
+  }, [moving]);
+
+  useEffect(() => {
     aurora.current?.setStops(stops);
   }, [key]);
 
@@ -441,9 +539,15 @@ export function FocusAurora({
     aurora.current?.setPaused(paused);
   }, [paused]);
 
+  useEffect(() => {
+    if (cue) {
+      aurora.current?.play(cue.kind);
+    }
+  }, [cue]);
+
   return (
     <div
-      className={`focus-ambient ${state === "drawing" ? "is-drawn" : ""} ${paused ? "is-paused" : ""}`}
+      className={`focus-ambient ${state === "drawing" ? "is-drawn" : ""} ${paused ? "is-paused" : ""} ${moving ? "is-moving" : ""}`}
       style={{ "--focus-flow": flow } as CSSProperties}
       aria-hidden="true"
     >

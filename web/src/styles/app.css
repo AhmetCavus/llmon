@@ -2768,9 +2768,44 @@ th .skill-pick input {
   width: 100%;
   height: 100%;
 }
-/* Paused timer: the light cools and holds still until it resumes. */
+/* Without the aurora the glow drifts instead. The learner's motion choice wins over the system's. */
+.focus-ambient.is-moving::before {
+  inset: -12% -25%;
+  animation: focus-drift 16s ease-in-out infinite alternate !important;
+}
+@keyframes focus-drift {
+  from {
+    transform: translate(-14%, -4%) scale(1);
+    opacity: 0.26;
+  }
+  50% {
+    opacity: 0.5;
+  }
+  to {
+    transform: translate(14%, 5%) scale(1.15);
+    opacity: 0.32;
+  }
+}
+/* Paused timer: the light dims and slows down until it resumes. */
 .focus-ambient.is-paused {
-  filter: brightness(0.5) saturate(0.5);
+  filter: brightness(0.6) saturate(0.7);
+}
+.sound-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.sound-controls .meta {
+  margin-right: 0.3rem;
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .modal-full .dialog-head > header {
+    flex-wrap: wrap;
+  }
+  .modal-full .dialog-actions {
+    margin-left: auto;
+  }
 }
 /*
  * The header and the panels let the light through, blurred and dimmed: small text keeps a

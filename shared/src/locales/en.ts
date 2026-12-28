@@ -1070,6 +1070,23 @@ export const en = {
       timeUp: "Time is up",
       left: "Time left",
     },
+    sound: {
+      title: "Ambient sound",
+      names: {
+        waterfall: "Waterfall",
+        birds: "Birds",
+        waves: "Waves",
+        rain: "Rain",
+        calm: "Calm tones",
+      },
+      play: "Play sound",
+      pause: "Pause sound",
+      next: "Next sound",
+      mute: "Mute",
+      unmute: "Unmute",
+    },
+    motionOn: "Turn on moving background",
+    motionOff: "Turn off moving background",
     notes: {
       title: "Notes",
       add: "Add note",
@@ -1363,7 +1380,7 @@ export const en = {
         {
           title: "Cookies and storage in your browser",
           body: [
-            "llmon sets no cookies and uses no tracking. To keep you signed in, yappai's sign-in service sets necessary cookies on auth.yappai.de; llmon keeps your sign-in only in the open page's memory. llmon uses your browser's local storage for your language and theme, which are necessary for the app to work, for whether the assistant reads replies aloud, and for how you like to learn and your setup notes from the plan builder, so it can fill them in next time. Your conversation with the assistant is kept only in this browser tab (session storage) and is gone when you close it.",
+            "llmon sets no cookies and uses no tracking. To keep you signed in, yappai's sign-in service sets necessary cookies on auth.yappai.de; llmon keeps your sign-in only in the open page's memory. llmon uses your browser's local storage for your language and theme, which are necessary for the app to work, for whether the assistant reads replies aloud, for the sound, mute and motion you chose in Focus, and for how you like to learn and your setup notes from the plan builder, so it can fill them in next time. Your conversation with the assistant is kept only in this browser tab (session storage) and is gone when you close it.",
           ],
         },
         {
@@ -1465,7 +1482,7 @@ export const en = {
       lead: "llmon sets no cookies and uses no tracking. It only uses storage in your browser.",
       necessaryTitle: "Necessary",
       necessaryText:
-        "Your language and theme, the assistant's conversation in this tab and whether it reads aloud, and your plan builder preferences. Without these the app does not work.",
+        "Your language and theme, the assistant's conversation in this tab and whether it reads aloud, your sound and motion choices in Focus, and your plan builder preferences. Without these the app does not work.",
       alwaysOn: "Always on",
       trackingTitle: "Statistics and marketing",
       trackingText: "None. There is nothing to switch off.",
