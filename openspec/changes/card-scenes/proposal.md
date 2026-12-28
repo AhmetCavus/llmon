@@ -6,10 +6,10 @@ A card is two texts. Words together with a picture that carries their meaning ar
 
 ## What Changes
 
-- A card can have a memory scene: one line, such as "Peas in one pod share everything", and a small, calmly moving picture llmon draws from a fixed set of symbols.
-- "Suggest a picture" asks the model for up to 3 ideas for this card. The learner picks one, changes it, or writes and assembles their own without a model.
+- A card can have a memory scene: one line, such as "Peas in one pod share everything", and a small, calmly moving picture drawn for this card by the model.
+- "Suggest a picture" asks the model for up to 3 ideas for this card. The learner picks one, or writes an idea of their own and has it drawn. A line without a picture needs no model.
 - In the quiz the scene appears with the answer, or before it when the learner asks for a hint.
-- **Changed promise:** cards were never sent to the model. Now one card's key, description and skill name are sent when the learner presses "Suggest a picture", and only then. The privacy text says so.
+- **Changed promise:** cards were never sent to the model. Now one card's key, description and skill name, and the learner's own idea if they wrote one, are sent when the learner asks for a picture, and only then. The privacy text says so.
 
 Out of scope: generated photos or paintings, a sound per card, scenes for many cards at once, the assistant reading cards, and comparing recall with and without a scene.
 
@@ -26,6 +26,6 @@ Out of scope: generated photos or paintings, a sound per card, scenes for many c
 ## Impact
 
 - **Shared, server**: scene contract and rules, `scene` on cards, job kind `card-scene` with its prompt. No migration.
-- **Web**: scene drawing, a scene part in the card dialog, the quiz, EN/DE copy, privacy text.
+- **Web**: rendering of drawings, a scene part in the card dialog, the quiz, EN/DE copy, privacy text.
 - **Docs**: `AGENTS.md`, `README.md`.
 - **Order**: builds on `card-colors`. Deploy API and web together.
