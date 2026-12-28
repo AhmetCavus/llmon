@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import {
   filterSkills,
   fitSteps,
@@ -82,7 +82,18 @@ function StrategyLine({ goal, today }: { goal: Skill | undefined; today: string 
     <p className="strategy-line">
       <span className="tiny">{text.strategy}</span>{" "}
       <strong>{strategyTag(copy, locale, strategy)}</strong>
-      {strategy.certifications.length > 0 && <> · {strategy.certifications.join(" · ")}</>}
+      {strategy.certifications.map(({ name, url }) => (
+        <Fragment key={name}>
+          {" · "}
+          {url ? (
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              {name}
+            </a>
+          ) : (
+            name
+          )}
+        </Fragment>
+      ))}
       {strategy.description && <> · {strategy.description}</>}
       {left !== null && <> · {text.weeksLeft(left)}</>}
     </p>
@@ -255,7 +266,7 @@ export function PlanBuilderDialog({ skillId, onClose }: { skillId?: string; onCl
       } = goal;
       await session.api.updateSkill(goal.id, {
         ...fields,
-        strategy: { ...goal.strategy, certifications: [name] },
+        strategy: { ...goal.strategy, certifications: [{ name, url: "" }] },
       });
       await refresh("skills");
       notify(text.certificationAdopted(name));

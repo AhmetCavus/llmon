@@ -207,10 +207,14 @@ function compose(
   };
 }
 
-/** The strategic goal as the prompt gets it, paced from the learner's today. */
+/** The strategic goal as the prompt gets it: certifications by name, paced from today. */
 function strategyFor(skill: Skill, today: string): PlanPromptInput["strategy"] {
   return skill.strategy
-    ? { ...skill.strategy, weeksLeft: weeksLeft(skill.strategy.targetDate, today) }
+    ? {
+        ...skill.strategy,
+        certifications: skill.strategy.certifications.map(({ name }) => name),
+        weeksLeft: weeksLeft(skill.strategy.targetDate, today),
+      }
     : null;
 }
 

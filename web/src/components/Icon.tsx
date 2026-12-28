@@ -33,6 +33,7 @@ const GLYPHS = {
   plus: '<path d="M12 4v16M4 12h16"/>',
   close: '<path d="m6 6 12 12m0-12L6 18"/>',
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  external: '<path d="M14 4h6v6m0-6-9 9M18 14v6H4V6h6"/>',
   next: '<path d="m9 5 7 7-7 7"/>',
   back: '<path d="m15 5-7 7 7 7"/>',
   save: '<path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',

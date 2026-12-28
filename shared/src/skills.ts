@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { identifier, isoTimestamp } from "./contracts.js";
 import { JOB_ERRORS, JOB_STATES } from "./model.js";
-import { calendarDate } from "./plans.js";
+import { calendarDate, optionalHttpsUrl } from "./plans.js";
 
 /**
  * The learner's skill profile: current and target level, status, outcome, evidence and where
@@ -81,45 +81,60 @@ export function nextSkillColor(used: readonly SkillColor[]): SkillColor {
 export const SKILL_STRATEGY_KINDS = ["certification", "project", "requirement", "level"] as const;
 export type SkillStrategyKind = (typeof SKILL_STRATEGY_KINDS)[number];
 
-/** Certification names in the learner's order: one line each, no blanks, each once. */
-export function cleanCertifications(names: readonly string[]): string[] {
-  const seen = new Set<string>();
-  return names.flatMap((entry) => {
-    const certification = entry.replace(/\s+/g, " ").trim();
-    const key = certification.toLowerCase();
-    if (!key || seen.has(key)) {
-      return [];
+/** A certification of a strategic goal; its link is only shown and opened, never fetched. */
+export const certificationSchema = z
+  .object({
+    name: z.string().trim().max(SKILL_LIMITS.certification, "too_long"),
+    url: optionalHttpsUrl,
+  })
+  .refine(({ name, url }) => name !== "" || url === "", { path: ["name"], message: "required" });
+export type Certification = z.infer<typeof certificationSchema>;
+
+/**
+ * Certifications in the learner's order: names on one line, no blanks, each name once. The
+ * first entry of a name stays and takes a repetition's link if it has none.
+ */
+export function cleanCertifications(entries: readonly Certification[]): Certification[] {
+  const byKey = new Map<string, Certification>();
+  for (const entry of entries) {
+    const name = entry.name.replace(/\s+/g, " ").trim();
+    const key = name.toLowerCase();
+    if (key) {
+      const first = byKey.get(key);
+      byKey.set(key, { name: first?.name ?? name, url: first?.url || entry.url });
     }
-    seen.add(key);
-    return [certification];
-  });
+  }
+  return [...byKey.values()];
 }
 
 export const skillStrategySchema = z.object({
   kind: z.enum(SKILL_STRATEGY_KINDS),
   /** Only for a certification goal, the first one first; empty asks the plan to suggest one. */
   certifications: z
-    .array(z.string().trim().max(SKILL_LIMITS.certification, "too_long"))
+    .array(certificationSchema)
     .max(SKILL_LIMITS.certifications * 2, "too_many")
     .default([])
     .transform(cleanCertifications)
-    .refine((names) => names.length <= SKILL_LIMITS.certifications, "too_many"),
+    .refine((entries) => entries.length <= SKILL_LIMITS.certifications, "too_many"),
   description: z.string().trim().max(SKILL_LIMITS.strategyText, "too_long").default(""),
   targetDate: z.union([calendarDate, z.literal("")]).default(""),
 });
 export type SkillStrategy = z.infer<typeof skillStrategySchema>;
 
 /**
- * A strategic goal as it was stored. Goals saved before they could name several certifications
- * hold one `certification`; it becomes the only entry of the list.
+ * A strategic goal as it was stored. Certifications saved before they could have a link are
+ * names, and before there could be several, one name in `certification`.
  */
 export function storedStrategy(value: unknown): unknown {
   if (!value || typeof value !== "object") {
     return null;
   }
   const { certification, ...strategy } = value as Record<string, unknown>;
-  const isOlder = !("certifications" in strategy) && typeof certification === "string";
-  return isOlder ? { ...strategy, certifications: [certification] } : strategy;
+  const stored = strategy.certifications ?? (certification ? [certification] : []);
+  const certifications = (Array.isArray(stored) ? stored : []).map((entry: unknown) =>
+    typeof entry === "string" ? { name: entry, url: "" } : entry,
+  );
+  return { ...strategy, certifications };
 }
 
 /**

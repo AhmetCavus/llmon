@@ -213,7 +213,7 @@ export function SkillDialog({
         strategyKind: "certification",
         certifications: cleanCertifications([
           ...(current.strategyKind === "certification" ? current.certifications : []),
-          details.certification,
+          { name: details.certification, url: "" },
         ]).slice(0, SKILL_LIMITS.certifications),
       }));
     }
@@ -224,7 +224,7 @@ export function SkillDialog({
     outcome: form.outcome,
     aliases: form.aliases,
     milestones: form.milestones.map((row) => row.text).join(" · "),
-    certification: certifications.join(" · "),
+    certification: certifications.map(({ name }) => name).join(" · "),
   };
 
   const toggle = (id: string) =>
@@ -404,8 +404,8 @@ export function SkillDialog({
             </label>
             {form.strategyKind === "certification" && (
               <CertificationsField
-                names={form.certifications}
-                onChange={(names) => set("certifications", names)}
+                certifications={form.certifications}
+                onChange={(entries) => set("certifications", entries)}
               />
             )}
             {form.strategyKind && (

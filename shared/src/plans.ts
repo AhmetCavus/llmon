@@ -342,6 +342,24 @@ export function httpsUrl(value: unknown): string | null {
   }
 }
 
+/** A link the learner may add: an https address, or empty. */
+export const optionalHttpsUrl = z
+  .string()
+  .trim()
+  .max(PLAN_LIMITS.url, "too_long")
+  .default("")
+  .transform((value, context) => {
+    if (value === "") {
+      return "";
+    }
+    const url = httpsUrl(value);
+    if (!url) {
+      context.addIssue({ code: "custom", message: "invalid_url" });
+      return z.NEVER;
+    }
+    return url;
+  });
+
 /** One step of a planned session. */
 export const planStepSchema = z.object({
   text: z.string().trim().min(1, "required").max(PLAN_LIMITS.stepText, "too_long"),
@@ -470,22 +488,7 @@ export type SessionPostpone = z.input<typeof sessionPostponeSchema>;
  */
 export const sessionEvidenceSchema = z.object({
   note: z.string().trim().max(PLAN_LIMITS.evidenceNote, "too_long").default(""),
-  link: z
-    .string()
-    .trim()
-    .max(PLAN_LIMITS.url, "too_long")
-    .default("")
-    .transform((value, context) => {
-      if (value === "") {
-        return "";
-      }
-      const url = httpsUrl(value);
-      if (!url) {
-        context.addIssue({ code: "custom", message: "invalid_url" });
-        return z.NEVER;
-      }
-      return url;
-    }),
+  link: optionalHttpsUrl,
 });
 export type SessionEvidence = z.input<typeof sessionEvidenceSchema>;
 
@@ -914,7 +917,7 @@ export function pickWeekGoal(aim: string, modelGoal: string, fallback: string): 
  * name, one line, dropped rather than shortened when too long.
  */
 export function pickCertification(
-  strategy: { kind: string; certifications: readonly string[] } | null,
+  strategy: { kind: string; certifications: readonly unknown[] } | null,
   suggestion: string,
 ): string {
   const needsSuggestion =
