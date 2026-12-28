@@ -6,7 +6,7 @@ A card is two texts. Words together with a picture that carries their meaning ar
 
 ## What Changes
 
-- A card can have a memory scene: one line, such as "Peas in one pod share everything", and a small, calmly moving picture drawn for this card by the model.
+- A card can have a memory scene: one line, such as "Peas in one pod share everything", and a small, calmly moving picture drawn for this card by llmon's assistant.
 - "Suggest a picture" asks the model for up to 3 ideas for this card. The learner picks one, or writes an idea of their own and has it drawn. A line without a picture needs no model.
 - In the quiz the scene appears with the answer, or before it when the learner asks for a hint.
 - **Changed promise:** cards were never sent to the model. Now one card's key, description and skill name, and the learner's own idea if they wrote one, are sent when the learner asks for a picture, and only then. The privacy text says so.

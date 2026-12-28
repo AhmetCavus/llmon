@@ -2,8 +2,8 @@
 
 ## 1. Trial
 
-- [ ] 1.1 Define the scene contract, the drawing limits and `normaliseScenes` in `shared`, and the prompt. Verify with unit tests: unknown shapes, values off the grid, markup in a path, limits, repeated ideas, line only, nothing usable, instructions inside a card.
-- [ ] 1.2 Render drawings from data and run the prompt with the operator's model on ten cards the learner names, as one page to look at. Continue only if the learner would keep a picture for at least six of them.
+- [x] 1.1 Define the scene contract, the drawing limits and `normaliseScenes` in `shared`, and the prompt. Verify with unit tests: unknown shapes, values off the grid, markup in a path, limits, repeated ideas, line only, nothing usable, instructions inside a card.
+- [ ] 1.2 Render drawings from data and run the prompt with the assistant's agent on ten example cards, as one page to look at. Continue only if the learner would keep a picture for at least six of them.
 
 ## 2. Suggestions and storage
 

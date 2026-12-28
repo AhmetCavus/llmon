@@ -4,7 +4,7 @@
 
 ### Requirement: Learning cards
 
-A card SHALL have a key of up to 200 characters and a description of up to 1,000 characters, both required, and MAY be linked to one of the learner's skills and one of their experience entries. A learner SHALL be able to add, edit and delete cards, up to 2,000. Cards SHALL be visible to their learner only. They SHALL NOT be sent to the assistant, and to a model only on a request for a memory scene. Deleting a session, skill or experience entry SHALL keep its cards without that link.
+A card SHALL have a key of up to 200 characters and a description of up to 1,000 characters, both required, and MAY be linked to one of the learner's skills and one of their experience entries. A learner SHALL be able to add, edit and delete cards, up to 2,000. Cards SHALL be visible to their learner only. They SHALL NOT be part of a conversation with the assistant, and SHALL be sent to a model only on a request for a memory scene. Deleting a session, skill or experience entry SHALL keep its cards without that link.
 
 #### Scenario: Card linked to an experience
 

@@ -12,6 +12,8 @@ Model suggestions run as jobs on `modelJobs` with a schema-constrained answer, a
 
 **The model draws with shapes, as data.** A drawing is a list of up to 24 shapes on a 100 × 100 grid (circle, ellipse, rectangle, line, path) in up to 4 groups, each group with a calm motion (`still`, `breathe`, `drift`, `sway`, `circle`). So every card gets its own picture instead of one put together from a fixed set. Alternatives: a fixed symbol set is reliable, but soon looks the same and has nothing for many cards; an image service costs money, sends cards to another company and needs its own model.
 
+**The assistant's agent draws, in small steps.** Requests go to the connection `assistant` in Yappai Host, outside any conversation: one for up to 3 ideas (a line and what to draw), then one per drawing. Each answer stays within the agent's output limit, and a drawing that fails costs only itself. When the agent gets subagents (its `peers`), it can hand drawing to one of them; the requests and the checks in llmon stay the same. Until then the assistant's own model draws.
+
 **No markup from the model.** The answer is schema-constrained JSON, never SVG text. A path is accepted only when it consists of drawing commands and numbers. llmon creates the elements itself, so scripts, links, styles, images and text cannot get in.
 
 **Colours are roles, not values:** `main`, `soft`, `deep`, `light`. llmon fills them from the card's colour, so a drawing fits both themes and the aurora, and follows when the card's colour changes.
@@ -28,7 +30,7 @@ Model suggestions run as jobs on `modelJobs` with a schema-constrained answer, a
 
 **Motion follows the switch of the stage** in the quiz and the system's setting elsewhere.
 
-**A trial comes before the interface.** The first task runs the prompt on ten cards the learner names and shows the drawings on one page. If fewer than six cards get a picture they would keep, the approach or the model is reconsidered before anything else is built.
+**A trial comes before the interface.** The first task runs the prompts on ten example cards without personal data and shows the drawings on one page. If fewer than six cards get a picture they would keep, the approach or the model is reconsidered before anything else is built.
 
 ## Risks / Trade-offs
 
