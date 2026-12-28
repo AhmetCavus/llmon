@@ -458,12 +458,15 @@ test("milestones keep their identity and done date through edits and reordering"
 });
 
 test("a certification goal keeps up to five certifications in order, each once", () => {
-  const goal = (certifications: string[]) =>
-    skillStrategySchema.safeParse({ kind: "certification", certifications });
+  const goal = (names: string[]) =>
+    skillStrategySchema.safeParse({
+      kind: "certification",
+      certifications: names.map((name) => ({ name })),
+    });
   assert.deepEqual(goal([" CKA ", "", "CKS", "cka", "AWS  Developer"]).data?.certifications, [
-    "CKA",
-    "CKS",
-    "AWS Developer",
+    { name: "CKA", url: "" },
+    { name: "CKS", url: "" },
+    { name: "AWS Developer", url: "" },
   ]);
   const exams = ["A", "B", "C", "D", "E"];
   assert.equal(goal([...exams, "a", ""]).success, true, "repeats and blanks do not count");
@@ -471,14 +474,41 @@ test("a certification goal keeps up to five certifications in order, each once",
   assert.equal(goal(["x".repeat(121)]).success, false);
 });
 
-test("a goal stored with one certification reads as a list", () => {
+test("a certification may have an https link, which needs a name", () => {
+  const goal = (...certifications: { name: string; url?: string }[]) =>
+    skillStrategySchema.safeParse({ kind: "certification", certifications });
+  const url = "https://www.cncf.io/training/certification/cka/";
+  assert.deepEqual(goal({ name: "CKA", url: ` ${url} ` }).data?.certifications, [
+    { name: "CKA", url },
+  ]);
+  assert.deepEqual(
+    goal({ name: "CKA" }, { name: "cka", url }).data?.certifications,
+    [{ name: "CKA", url }],
+    "a repetition gives its link to the first entry",
+  );
+  assert.deepEqual(
+    goal({ name: "CKA", url }, { name: "cka", url: "https://example.com/" }).data?.certifications,
+    [{ name: "CKA", url }],
+  );
+  for (const bad of ["http://example.com", "example.com", "javascript:alert(1)", "https://a@b.c"]) {
+    assert.equal(goal({ name: "CKA", url: bad }).success, false, bad);
+  }
+  assert.equal(goal({ name: " ", url }).success, false, "a link without a name is refused");
+});
+
+test("certifications stored in an older shape read as entries without a link", () => {
   const read = (value: unknown) => skillStrategySchema.nullable().parse(storedStrategy(value));
   const older = { kind: "certification", description: "", targetDate: "" };
-  assert.deepEqual(read({ ...older, certification: "CKA" }), { ...older, certifications: ["CKA"] });
+  assert.deepEqual(read({ ...older, certification: "CKA" }), {
+    ...older,
+    certifications: [{ name: "CKA", url: "" }],
+  });
   assert.deepEqual(read({ ...older, certification: "" })?.certifications, []);
   assert.deepEqual(read({ ...older, certifications: ["CKA", "CKS"] })?.certifications, [
-    "CKA",
-    "CKS",
+    { name: "CKA", url: "" },
+    { name: "CKS", url: "" },
   ]);
+  const current = { ...older, certifications: [{ name: "CKA", url: "https://example.com/" }] };
+  assert.deepEqual(read(current), current);
   assert.equal(read(null), null);
 });

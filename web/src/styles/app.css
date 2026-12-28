@@ -656,6 +656,13 @@ body {
   gap: 0.35rem;
   align-items: center;
 }
+.certification-row + .certification-row {
+  margin-top: 0.4rem;
+}
+/* Below the name in every width; the first row may have no remove button beside it. */
+.certification-row .certification-link {
+  grid-column: 1;
+}
 
 .storage-settings {
   display: grid;
@@ -1467,6 +1474,9 @@ th .skill-pick input {
 }
 .strategy-line strong {
   color: var(--tertiary);
+}
+.strategy-line a {
+  color: var(--secondary);
 }
 
 /*

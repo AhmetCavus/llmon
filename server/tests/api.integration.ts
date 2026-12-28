@@ -1726,7 +1726,10 @@ test("skills: a strategic goal is set, kept by other changes and removed with nu
   const token = await account("strategist");
   const strategy = {
     kind: "certification",
-    certifications: ["HL7 FHIR R4 Proficiency", "HL7 FHIR Foundational"],
+    certifications: [
+      { name: "HL7 FHIR R4 Proficiency", url: "https://www.hl7.org/certification/" },
+      { name: "HL7 FHIR Foundational", url: "" },
+    ],
     description: "",
     targetDate: "2027-03-31",
   };
@@ -1760,21 +1763,25 @@ test("skills: a strategic goal is set, kept by other changes and removed with nu
     targetDate: "",
   });
 
-  // A goal stored before it could name several certifications is read, then saved as a list.
+  // Goals stored with one certification or with names only are read, then saved with links.
   const older = { kind: "certification", certification: "CKA", description: "", targetDate: "" };
   const stored = await ownedCollection("LlmonSkill");
   const record = { _id: new Types.ObjectId(id) };
   assert.equal((await stored.updateOne(record, { $set: { strategy: older } })).matchedCount, 1);
-  const asList = { ...strategy, certifications: ["CKA"], targetDate: "" };
+  const asList = { ...strategy, certifications: [{ name: "CKA", url: "" }], targetDate: "" };
+  assert.deepEqual(await read(), asList);
+  const named = { ...older, certification: undefined, certifications: ["CKA"] };
+  await stored.updateOne(record, { $set: { strategy: named } });
   assert.deepEqual(await read(), asList);
   await call("PUT", api(`/skills/${id}`), token, { name: "HL7 FHIR R4", strategy: asList });
   assert.deepEqual((await stored.findOne(record))!.strategy, asList);
 
-  const tooMany = Array.from({ length: 6 }, (_, index) => `Exam ${index}`);
+  const tooMany = Array.from({ length: 6 }, (_, index) => ({ name: `Exam ${index}` }));
   for (const bad of [
     { kind: "exam" },
     { kind: "project", targetDate: "soon" },
     { kind: "certification", certifications: tooMany },
+    { kind: "certification", certifications: [{ name: "CKA", url: "http://example.com" }] },
   ]) {
     assert.equal(
       (await call("PUT", api(`/skills/${id}`), token, { name: "HL7 FHIR R4", strategy: bad }))
@@ -2351,7 +2358,12 @@ test("plans: toward the strategic goal, a suggested certification and revision w
   await call("PUT", api(`/skills/${skill.id}`), token, {
     name: "AWS",
     status: "learning",
-    strategy: { kind: "certification", certifications: ["AWS Certified Cloud Practitioner"] },
+    strategy: {
+      kind: "certification",
+      certifications: [
+        { name: "AWS Certified Cloud Practitioner", url: "https://aws.example.com/exam" },
+      ],
+    },
   });
   stub.handlers.plan = () => ({
     weekGoal: "",
@@ -2363,6 +2375,18 @@ test("plans: toward the strategic goal, a suggested certification and revision w
   const named = await finished(await preview());
   assert.equal(named.preview.suggestedCertification, "");
   assert.match(lastPrompt("plan"), /Certification: AWS Certified Cloud Practitioner/);
+  assert.doesNotMatch(lastPrompt("plan"), /aws\.example\.com/, "its link stays with llmon");
+  stub.handlers.assistant = () => ({ reply: "Yes.", action: "none", target: "" });
+  const asked = await call("POST", api("/assistant"), token, {
+    message: "Which exam is my goal?",
+    view: { page: "profile" },
+    services: [],
+    context: { today },
+  });
+  assert.equal(asked.status, 200, JSON.stringify(asked.json));
+  await waitForJob(`/assistant/${asked.json.data.id}`, token);
+  assert.match(lastPrompt("assistant"), /"AWS Certified Cloud Practitioner"/);
+  assert.doesNotMatch(lastPrompt("assistant"), /aws\.example\.com/);
   assert.ok(named.preview.weekGoal.length > 0, "the template's week goal fills in");
 
   // The feedback reached the model but is stored nowhere.
