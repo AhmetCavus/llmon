@@ -2733,17 +2733,13 @@ th .skill-pick input {
 }
 
 /*
- * Focus's background, ported from ellma: an aurora in the session goal's colour waves behind the
- * panels (components/focus/FocusAurora.tsx). Until its canvas draws, and where it cannot, a
- * still gradient in the same colour (`--focus-flow`) shows.
+ * Focus's background: an aurora in the session goal's colour over a night sky, behind the panels
+ * (components/focus/FocusAurora.tsx). Focus is always dark (`useDarkStage`). Until the canvas
+ * draws, and where it cannot, a still night sky with a glow in the same colour (`--focus-flow`)
+ * shows.
  */
 .modal-full {
   isolation: isolate;
-  /* How much of the goal colour the still gradient keeps; FocusAurora's DEPTH for the canvas. */
-  --aurora-depth: 80%;
-}
-:root[data-theme="light"] .modal-full {
-  --aurora-depth: 80%;
 }
 .focus-ambient {
   position: fixed;
@@ -2751,18 +2747,17 @@ th .skill-pick input {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  transition:
-    opacity 1.2s ease,
-    filter 1.2s ease;
+  background: linear-gradient(to top, #11141c, #06080e);
+  transition: filter 1.2s ease;
 }
 .focus-ambient::before {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(to right, var(--focus-flow));
-  opacity: 0.45;
-  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 85%);
-  mask-image: linear-gradient(to bottom, #000, transparent 85%);
+  opacity: 0.38;
+  -webkit-mask-image: radial-gradient(ellipse 85% 60% at 50% 30%, #000, transparent);
+  mask-image: radial-gradient(ellipse 85% 60% at 50% 30%, #000, transparent);
 }
 .focus-ambient.is-drawn::before {
   display: none;
@@ -2775,22 +2770,33 @@ th .skill-pick input {
 }
 /* Paused timer: the light cools and holds still until it resumes. */
 .focus-ambient.is-paused {
-  opacity: 0.55;
-  filter: saturate(0.35);
+  filter: brightness(0.5) saturate(0.5);
 }
-/* The panels let the light through, blurred, so the text stays easy to read. */
+/*
+ * The header and the panels let the light through, blurred and dimmed: small text keeps a
+ * contrast of 4.5:1 over the brightest fold, in every goal colour.
+ */
+.modal-full {
+  --muted: var(--sub);
+}
+.modal-full .dialog-head,
 .modal-full .focus-session,
-.modal-full .focus-notes {
-  background: color-mix(in srgb, var(--raised) 78%, transparent);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-}
+.modal-full .focus-notes,
 .modal-full .focus-finish {
-  background: color-mix(in srgb, var(--raised) 78%, transparent);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  background: color-mix(in srgb, var(--raised) 62%, transparent);
+  -webkit-backdrop-filter: blur(18px) brightness(0.6);
+  backdrop-filter: blur(18px) brightness(0.6);
   border: 1px solid var(--line);
   border-radius: 14px;
+}
+.modal-full .dialog-head {
+  padding: 0.35rem 0.5rem 0.35rem 1rem;
+  margin-bottom: 1rem;
+}
+.modal-full .dialog-head .part {
+  margin: 0;
+}
+.modal-full .focus-finish {
   padding: 1rem;
 }
 

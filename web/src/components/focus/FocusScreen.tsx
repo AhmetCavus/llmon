@@ -4,7 +4,7 @@ import { useLearning } from "../../lib/learning";
 import { useMaterials } from "../../lib/materials";
 import { useNotice } from "../../lib/notice";
 import { dayShort, durationText } from "../../lib/plan";
-import { usePreferences } from "../../lib/preferences";
+import { useDarkStage, usePreferences } from "../../lib/preferences";
 import { navigate } from "../../lib/router";
 import { confirmAction, Dialog } from "../Dialog";
 import { GoalTag } from "../learn/GoalTag";
@@ -45,6 +45,7 @@ export function FocusScreen({ sessionId }: { sessionId: string }) {
 }
 
 function FocusLayer({ session }: { session: Session }) {
+  useDarkStage();
   const { copy, locale } = usePreferences();
   const { notify } = useNotice();
   const { session: auth, skills, today, refresh, failure } = useLearning();

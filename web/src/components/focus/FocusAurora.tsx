@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { auroraStops, AURORA_STOPS, type SkillColor } from "@llmon/shared";
 
-/** Soft light needs few pixels: the long side of the canvas, scaled up by the browser. */
-const LONG_SIDE = 640;
+/**
+ * The long side of the canvas in pixels, scaled up by the browser. It starts at the first and
+ * goes to the next when frames keep arriving late; it never goes back up, so it cannot swing.
+ */
+const LONG_SIDES = [960, 640, 420] as const;
+/** Late: this many frames in a row that took on average longer than this to arrive. */
+const LATE_FRAMES = 12;
+const LATE_MS = 60;
 /** A little under 1/30 s, so a 60 Hz screen draws every second frame. */
 const FRAME_MS = 1000 / 30 - 4;
 /** Time moves at most this far per frame, so nothing jumps after a hidden tab. */
@@ -18,18 +24,20 @@ void main() {
 }`;
 
 /*
- * Three curtains of light. Each hangs from a slowly waving lower edge, shines brightest just
- * above it and fades upwards, with fine vertical rays. The goals' colours lie side by side
- * along the curtains and are mixed in OKLab, so they meet without a grey seam.
+ * The curtains are marched: the view ray of each pixel climbs through the height of the aurora
+ * and adds up the light of `curtain`, a pattern of thin folded bands on the ground plan that is
+ * the same at every height. The vertical rays, the folds and the perspective follow from that.
+ * Light adds up in linear colour and is mapped to the screen at the end, so folds glow.
  */
 const FRAGMENT = `
 precision highp float;
 varying vec2 uv;
 uniform float time;
 uniform float aspect;
-uniform float dark;
 uniform float focus;
 uniform vec3 stops[${AURORA_STOPS}];
+
+const int STEPS = 40;
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -40,7 +48,7 @@ float hash(vec2 p) {
 float noise(vec2 p) {
   vec2 cell = floor(p);
   vec2 f = fract(p);
-  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  f = f * f * (3.0 - 2.0 * f);
   return mix(
     mix(hash(cell), hash(cell + vec2(1.0, 0.0)), f.x),
     mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), f.x),
@@ -48,78 +56,102 @@ float noise(vec2 p) {
   );
 }
 
-/*
- * Every stop weighs in by its distance: two colours blend widely, many keep their own place
- * (see focus). Opposite hues cancel out halfway, so some of the lost saturation is put back.
- */
+/* Every stop weighs in by its distance, so several goals blend into each other (see focus). */
 vec3 colorAt(float x) {
   float place = clamp(x, 0.0, 1.0) * ${AURORA_STOPS - 1}.0;
   vec3 sum = vec3(0.0);
-  float chroma = 0.0;
   float total = 0.0;
   for (int i = 0; i < ${AURORA_STOPS}; i++) {
     float away = place - float(i);
     float weight = exp(-away * away * focus);
     sum += stops[i] * weight;
-    chroma += length(stops[i].yz) * weight;
     total += weight;
   }
-  vec3 lab = sum / total;
-  float lost = chroma / total / max(length(lab.yz), 0.001);
-  lab.yz *= clamp(mix(1.0, lost, 0.5), 1.0, 1.5);
-  return lab;
+  return sum / total;
 }
 
-vec3 toScreen(vec3 lab) {
+vec3 toLinear(vec3 lab) {
   float l = lab.x + 0.3963377774 * lab.y + 0.2158037573 * lab.z;
   float m = lab.x - 0.1055613458 * lab.y - 0.0638541728 * lab.z;
   float s = lab.x - 0.0894841775 * lab.y - 1.2914855480 * lab.z;
   l = l * l * l;
   m = m * m * m;
   s = s * s * s;
-  vec3 rgb = clamp(vec3(
+  return max(vec3(
     4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
-  ), 0.0, 1.0);
-  return mix(12.92 * rgb, 1.055 * pow(rgb, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, rgb));
+  ), 0.0);
+}
+
+/* The hue turned by an angle: with height, the light changes into a neighbouring colour. */
+vec3 turned(vec3 lab, float angle) {
+  float c = cos(angle);
+  float s = sin(angle);
+  return vec3(lab.x, c * lab.y - s * lab.z, s * lab.y + c * lab.z);
+}
+
+/* How bright the curtains are above a point of the ground plan. */
+float curtain(vec2 p, float t) {
+  vec2 bend = vec2(
+    noise(p * 0.55 + vec2(t * 0.5, 3.1)),
+    noise(p * 0.55 + vec2(7.7, -t * 0.4))
+  ) - 0.5;
+  vec2 q = p + 2.3 * bend;
+  q += 0.45 * (vec2(noise(q * 1.7 - t * 0.7), noise(q * 1.7 + 11.0 + t * 0.6)) - 0.5);
+  /* The bands run where a slow wave crosses zero: across the view, folded by the bends. */
+  float wave = sin(q.y * 1.75 + 0.5 * q.x + t * 0.35);
+  float band = exp(-abs(wave) * 8.0) + 0.07 * exp(-abs(wave) * 1.8);
+  /* Fine rays along the band, and slow patches where it brightens and dies down. */
+  float rays = 0.35 + 1.3 * noise(vec2(q.x * 9.0 + t * 1.6, q.y * 2.0)) * noise(vec2(q.x * 26.0 - t * 2.2, 5.0));
+  float patches = smoothstep(0.18, 0.75, noise(p * 0.42 + vec2(-t * 0.45, t * 0.2)));
+  return band * rays * (0.14 + 1.3 * patches);
+}
+
+/* Small steady stars; a few of them twinkle slowly. */
+float star(vec2 p) {
+  vec2 cell = floor(p);
+  float pick = hash(cell);
+  vec2 centre = 0.25 + 0.5 * vec2(hash(cell + 17.0), hash(cell + 31.0));
+  float size = 0.05 + 0.07 * hash(cell + 47.0);
+  float twinkle = 0.75 + 0.25 * sin(time * (0.4 + pick) + pick * 400.0);
+  return step(0.93, pick) * smoothstep(size, 0.0, length(fract(p) - centre)) * twinkle;
 }
 
 void main() {
-  float across = uv.x * aspect;
+  float t = time * 0.11;
+  vec3 ray = normalize(vec3((uv.x - 0.5) * aspect * 1.15, 0.2 + uv.y * 0.95, 1.0));
+  vec3 base = colorAt(uv.x);
+  /* Warm hues turn towards violet the short way, all others up through blue. */
+  float warm = smoothstep(0.3, 0.6, dot(normalize(base.yz + 1e-4), vec2(0.866, 0.5)));
+  float turn = mix(1.25, -1.25, warm);
+
   vec3 light = vec3(0.0);
-  float cover = 0.0;
-  for (int i = 0; i < 3; i++) {
-    float layer = float(i);
-    float seed = layer * 17.3 + 4.0;
-    float t = time * (0.05 + 0.012 * layer);
-    /* The folds: the curtain bends sideways as well as up and down. */
-    float fold = noise(vec2(across * 1.3 + seed, t)) - 0.5;
-    float ripple = noise(vec2(across * 3.1 - t * 1.4 + seed, t * 1.7 + seed)) - 0.5;
-    float edge = 0.66 - 0.23 * layer + 0.42 * fold + 0.12 * ripple;
-    float height = uv.y - edge;
-    float along = across + 0.5 * fold + 0.16 * ripple + height * 0.12;
-    float rays = 0.6 * noise(vec2(along * 11.0 + seed, t * 2.6))
-      + 0.4 * noise(vec2(along * 27.0 - seed, t * 3.4));
-    float reach = 0.24 + 0.22 * noise(vec2(along * 2.2 + seed, t * 1.3 + 9.0));
-    float glow = smoothstep(-0.11, 0.05, height) * exp(-max(height, 0.0) / reach);
-    float strength = glow * (0.5 + 0.65 * rays) * (1.0 - 0.17 * layer);
-
-    vec3 lab = colorAt(
-      uv.x + 0.26 * fold + 0.1 * ripple + 0.22 * (height - 0.15) + 0.05 * (layer - 1.0)
-    );
-    /* Small shifts of light and hue keep a single colour alive. */
-    float turn = 0.34 * ripple + 0.1 * (layer - 1.0);
-    lab.yz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * lab.yz;
-    lab.x += 0.09 * (rays - 0.5) + mix(0.03, 0.02, dark) - 0.1 * clamp(height, 0.0, 0.6);
-
-    float alpha = clamp(strength * mix(0.62, 0.6, dark), 0.0, 1.0);
-    light = light * (1.0 - alpha) + toScreen(lab) * alpha;
-    cover = cover * (1.0 - alpha) + alpha;
+  float jitter = hash(gl_FragCoord.xy);
+  for (int i = 0; i < STEPS; i++) {
+    float rise = (float(i) + jitter) / float(STEPS);
+    rise *= rise;
+    vec2 ground = ray.xz / ray.y * (1.0 + 1.15 * rise);
+    float far = exp(-0.056 * dot(ground, ground));
+    /* A sharp lower edge, then a long fade. */
+    float fade = smoothstep(0.0, 0.035, rise) * exp(-3.6 * rise);
+    float glow = curtain(ground + vec2(t * 0.25, 0.0), t) * fade * far;
+    /* Squared steps lie closer together at the lower edge; each counts for its length. */
+    float span = 2.0 * sqrt(rise) / float(STEPS);
+    vec3 lab = turned(base, turn * smoothstep(0.02, 0.6, rise));
+    light += toLinear(lab) * glow * span;
   }
+  light *= 8.5;
+
+  vec3 sky = mix(vec3(0.0045, 0.006, 0.013), vec3(0.0015, 0.002, 0.006), uv.y);
+  sky += 0.012 * toLinear(base) * (1.0 - uv.y);
+  float stars = star(vec2(uv.x * aspect, uv.y) * 46.0) + 0.6 * star(vec2(uv.x * aspect, uv.y) * 83.0 + 9.0);
+  sky += vec3(0.55, 0.6, 0.7) * stars * exp(-6.0 * dot(light, vec3(0.3333)));
+
+  vec3 rgb = 1.0 - exp(-(sky + light));
+  rgb = mix(12.92 * rgb, 1.055 * pow(rgb, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, rgb));
   /* A touch of grain hides the steps between 8-bit shades. */
-  light += (hash(gl_FragCoord.xy) - 0.5) / 255.0 * cover;
-  gl_FragColor = vec4(clamp(light, 0.0, cover), cover);
+  gl_FragColor = vec4(rgb + (hash(gl_FragCoord.xy + 0.5) - 0.5) / 255.0, 1.0);
 }`;
 
 function colorValue(color: SkillColor): string {
@@ -142,30 +174,23 @@ function toLab(rgb: string): [number, number, number] {
   ];
 }
 
-/**
- * llmon's goal colours are pastel in the dark theme and mid-tones in the light one, too bright
- * for an aurora. The curtains take them darker and a little richer, like light in a night sky;
- * the shader itself stays as in ellma.
- */
-const DEPTH = {
-  dark: { lightness: 0.62, chroma: 1.35 },
-  light: { lightness: 0.66, chroma: 1.3 },
-} as const;
+/** The light has the goal's hue; its brightness is the curtain's, and grey goals get some colour. */
+const LIGHT = { lightness: 0.72, chroma: { min: 0.11, max: 0.19, gain: 1.35 } } as const;
 
-/** What the shader needs to know: the stops' colours in this theme, dark or not, and `focus`. */
+/** What the shader needs to know: the stops' colours, and `focus`, how narrowly each shows. */
 function readColors(element: HTMLElement, stops: readonly SkillColor[]) {
   const style = getComputedStyle(element);
-  element.style.color = "var(--bg)";
-  const dark = toLab(style.color)[0] < 0.5 ? 1 : 0;
-  const depth = dark ? DEPTH.dark : DEPTH.light;
   const lab = stops.flatMap((color) => {
     element.style.color = colorValue(color);
-    const [lightness, a, b] = toLab(style.color);
-    return [lightness * depth.lightness, a * depth.chroma, b * depth.chroma];
+    const [, a, b] = toLab(style.color);
+    const chroma = Math.max(Math.hypot(a, b), 0.001);
+    const { min, max, gain } = LIGHT.chroma;
+    const scale = Math.min(max, Math.max(min, chroma * gain)) / chroma;
+    return [LIGHT.lightness, a * scale, b * scale];
   });
   element.style.color = "";
   const focus = [0.45, 0.45, 0.8, 1.1][new Set(stops).size - 1] ?? 1.5;
-  return [...lab, dark, focus];
+  return [...lab, focus];
 }
 
 /** Compiles the shader and returns how to draw it, or null where the browser cannot. */
@@ -206,7 +231,6 @@ function createPainter(canvas: HTMLCanvasElement) {
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
   const time = gl.getUniformLocation(program, "time");
   const aspect = gl.getUniformLocation(program, "aspect");
-  const dark = gl.getUniformLocation(program, "dark");
   const focus = gl.getUniformLocation(program, "focus");
   const stops = gl.getUniformLocation(program, "stops");
   return {
@@ -216,8 +240,7 @@ function createPainter(canvas: HTMLCanvasElement) {
       // Narrow screens keep at least one full fold of the curtain.
       gl.uniform1f(aspect, Math.max(0.9, canvas.width / canvas.height));
       gl.uniform3fv(stops, colors.slice(0, AURORA_STOPS * 3));
-      gl.uniform1f(dark, colors[AURORA_STOPS * 3] ?? 0);
-      gl.uniform1f(focus, colors[AURORA_STOPS * 3 + 1] ?? 1);
+      gl.uniform1f(focus, colors[AURORA_STOPS * 3] ?? 1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     dispose() {
@@ -238,7 +261,6 @@ function runAurora(canvas: HTMLCanvasElement) {
     return null;
   }
   const stillness = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const darkness = window.matchMedia("(prefers-color-scheme: dark)");
   let stops: readonly SkillColor[] = [];
   let from: number[] = [];
   let shown: number[] = [];
@@ -249,6 +271,9 @@ function runAurora(canvas: HTMLCanvasElement) {
   let seconds = 40; // a moment at which the curtains already hang nicely
   let last = 0;
   let frame = 0;
+  let quality = 0;
+  let drawnFrames = 0;
+  let drawnMs = 0;
 
   const draw = () => painter.draw(seconds, shown);
 
@@ -263,6 +288,7 @@ function runAurora(canvas: HTMLCanvasElement) {
     const passed = now - last;
     if (passed >= FRAME_MS) {
       last = now;
+      watchPace(passed);
       if (!paused && !stillness.matches) {
         seconds += Math.min(passed / 1000, MAX_STEP_SECONDS);
       }
@@ -275,6 +301,25 @@ function runAurora(canvas: HTMLCanvasElement) {
       draw();
     }
     schedule();
+  }
+
+  /** Lowers the canvas size when frames keep arriving late; gaps such as a hidden tab don't count. */
+  function watchPace(passed: number) {
+    const isGap = passed > 1000;
+    if (isGap || quality === LONG_SIDES.length - 1) {
+      return;
+    }
+    drawnFrames += 1;
+    drawnMs += passed;
+    if (drawnFrames === LATE_FRAMES) {
+      const isLate = drawnMs / drawnFrames > LATE_MS;
+      drawnFrames = 0;
+      drawnMs = 0;
+      if (isLate) {
+        quality += 1;
+        resize();
+      }
+    }
   }
 
   const recolor = () => {
@@ -304,9 +349,9 @@ function runAurora(canvas: HTMLCanvasElement) {
     schedule();
   };
 
-  const resize = () => {
+  function resize() {
     const { clientWidth, clientHeight } = canvas;
-    const scale = Math.min(1, LONG_SIDE / Math.max(1, clientWidth, clientHeight));
+    const scale = Math.min(1, LONG_SIDES[quality]! / Math.max(1, clientWidth, clientHeight));
     const width = Math.max(1, Math.round(clientWidth * scale));
     const height = Math.max(1, Math.round(clientHeight * scale));
     if (canvas.width !== width || canvas.height !== height) {
@@ -316,14 +361,13 @@ function runAurora(canvas: HTMLCanvasElement) {
         draw();
       }
     }
-  };
+  }
 
   resize();
   const sizes = new ResizeObserver(resize);
   sizes.observe(canvas);
   const theme = new MutationObserver(recolor);
   theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
-  darkness.addEventListener("change", recolor);
   stillness.addEventListener("change", onStillness);
 
   return {
@@ -339,7 +383,6 @@ function runAurora(canvas: HTMLCanvasElement) {
       cancelAnimationFrame(frame);
       sizes.disconnect();
       theme.disconnect();
-      darkness.removeEventListener("change", recolor);
       stillness.removeEventListener("change", onStillness);
       painter.dispose();
     },
@@ -347,8 +390,9 @@ function runAurora(canvas: HTMLCanvasElement) {
 }
 
 /**
- * The background of Focus, ported from ellma: an aurora in the goals' colours. Until it draws, and where
- * the browser cannot draw it, a still gradient in the same colours shows instead.
+ * The background of Focus: an aurora in the goals' colours over a night sky, for the dark theme
+ * (`useDarkStage`). Until it draws, and where the browser cannot draw it, a still night sky with
+ * a glow in the same colours shows instead.
  */
 export function FocusAurora({
   colors,
@@ -362,10 +406,7 @@ export function FocusAurora({
   const [state, setState] = useState<"starting" | "drawing" | "failed">("starting");
   const key = colors.join(" "); // the list is new on every render
   const stops = auroraStops(colors);
-  // The still gradient deepens the colours as well (`--aurora-depth` in app.css).
-  const distinct = [...new Set(stops)].map(
-    (color) => `color-mix(in oklab, ${colorValue(color)} var(--aurora-depth), black)`,
-  );
+  const distinct = [...new Set(stops)].map(colorValue);
   const flow = (distinct.length > 1 ? distinct : [...distinct, ...distinct]).join(", ");
 
   useEffect(() => {
