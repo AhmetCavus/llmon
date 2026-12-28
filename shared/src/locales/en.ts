@@ -1111,6 +1111,9 @@ export const en = {
     count: (count: number, due: number) =>
       `${count === 1 ? "1 card" : `${count} cards`} · ${due} due`,
     dueNow: "due",
+    dueLine: (count: number) => (count === 1 ? "1 card is due" : `${count} cards are due`),
+    dueLineText: "Recalling them today keeps them in your memory for longer.",
+    allCards: "All cards",
     dueOn: (date: string) => `due ${date}`,
     limit: "You have reached the limit of 2,000 cards. Delete some to add more.",
     loading: "Loading cards…",
