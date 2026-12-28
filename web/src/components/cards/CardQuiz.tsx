@@ -1,5 +1,6 @@
 import {
   answerRound,
+  cardColor,
   isDue,
   QUIZ_HIDES,
   startRound,
@@ -7,11 +8,13 @@ import {
   type CardSide,
   type QuizHide,
   type QuizRound,
+  type SkillColor,
 } from "@llmon/shared";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useLearning } from "../../lib/learning";
 import { usePreferences } from "../../lib/preferences";
 import { Icon } from "../Icon";
+import { goalClass } from "../learn/GoalTag";
 
 export type QuizDeck = { id: string; name: string; cards: readonly Card[] };
 
@@ -26,18 +29,30 @@ const LONG_TEXT = 90;
 export function CardQuiz({
   decks,
   onAnswer,
+  onColor,
   onExit,
 }: {
   decks: readonly QuizDeck[];
   onAnswer: (id: string, knew: boolean) => Promise<void>;
+  /** The colour of the card on screen for the stage behind it; null without one. */
+  onColor: (color: SkillColor | null) => void;
   onExit: () => void;
 }) {
   const { copy } = usePreferences();
-  const { failure } = useLearning();
+  const { skills, failure } = useLearning();
   const text = copy.cards.quiz;
   const [hide, setHide] = useState<QuizHide>("description");
   const [round, setRound] = useState<QuizRound<Card> | null>(null);
   const [error, setError] = useState("");
+
+  const shownCard = round?.queue[0]?.card;
+  const color = shownCard ? cardColor(shownCard, skills) : null;
+  const latestOnColor = useRef(onColor);
+  latestOnColor.current = onColor;
+  useEffect(() => {
+    latestOnColor.current(color);
+    return () => latestOnColor.current(null);
+  }, [color]);
 
   function start(cards: readonly Card[]) {
     setError("");
@@ -67,7 +82,7 @@ export function CardQuiz({
     return (
       <>
         {problem}
-        <QuizCards round={round} onAnswer={answer} onExit={onExit} />
+        <QuizCards round={round} color={color} onAnswer={answer} onExit={onExit} />
       </>
     );
   }
@@ -202,10 +217,12 @@ function Choice<T extends string>({
  */
 function QuizCards({
   round,
+  color,
   onAnswer,
   onExit,
 }: {
   round: QuizRound<Card>;
+  color: SkillColor | null;
   onAnswer: (knew: boolean) => void;
   onExit: () => void;
 }) {
@@ -266,7 +283,7 @@ function QuizCards({
         key={turn}
         ref={button}
         type="button"
-        className={`quiz-card ${revealed ? "is-revealed" : ""}`}
+        className={`quiz-card ${revealed ? "is-revealed" : ""} ${color ? goalClass(color) : ""}`}
         onClick={() => setRevealed(true)}
       >
         {side(shown)}
@@ -304,9 +321,11 @@ function QuizResult({
   onExit: () => void;
 }) {
   const { copy } = usePreferences();
+  const { skills } = useLearning();
   const text = copy.cards.quiz;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
+  const colorOf = (card: Card) => cardColor(card, skills);
   const atOnce = round.total - round.missed.length;
   return (
     <div className="quiz-stage">
@@ -321,7 +340,7 @@ function QuizResult({
             <p>{text.missed}</p>
             <ul className="card-list">
               {round.missed.map(({ card }) => (
-                <li key={card.id}>
+                <li key={card.id} className={colorOf(card) ? goalClass(colorOf(card)!) : undefined}>
                   <div>
                     <strong>{card.term}</strong>
                     <p>{card.description}</p>

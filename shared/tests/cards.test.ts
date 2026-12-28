@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   answerRound,
+  cardColor,
   CARD_LIMITS,
   cardsCreateSchema,
   parseCards,
@@ -19,12 +20,23 @@ test("cards need a key and a description within their limits", () => {
     description: "smallest unit",
     skillId: null,
     experienceId: null,
+    color: null,
   });
+  assert.equal(create({ ...card, color: "amber" }).data?.cards[0]?.color, "amber");
+  assert.equal(create({ ...card, color: "pink" }).success, false);
   assert.equal(create().success, false);
   assert.equal(create({ ...card, term: " " }).success, false);
   assert.equal(create({ ...card, description: "" }).success, false);
   assert.equal(create({ ...card, term: "x".repeat(CARD_LIMITS.term + 1) }).success, false);
   assert.equal(create(...Array(CARD_LIMITS.batch + 1).fill(card)).success, false);
+});
+
+test("a card has its own colour, else its skill's, else none", () => {
+  const skills = [{ id: "s1", color: "violet" as const }];
+  assert.equal(cardColor({ color: null, skillId: "s1" }, skills), "violet");
+  assert.equal(cardColor({ color: "amber", skillId: "s1" }, skills), "amber");
+  assert.equal(cardColor({ color: null, skillId: "gone" }, skills), null);
+  assert.equal(cardColor({ color: null, skillId: null }, skills), null);
 });
 
 test("a known card is due after 1, 3, 7, 16 and 35 days, a missed one tomorrow", () => {

@@ -1,4 +1,4 @@
-import type { Session } from "@llmon/shared";
+import type { Session, SkillColor } from "@llmon/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCards } from "../../lib/cards";
 import { useLearning } from "../../lib/learning";
@@ -65,11 +65,14 @@ function FocusLayer({ session }: { session: Session }) {
   const [busy, setBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [quizzing, setQuizzing] = useState(false);
+  /** The colour of the quiz card on screen, which the aurora takes on. */
+  const [cardColor, setCardColor] = useState<SkillColor | null>(null);
   const [finishError, setFinishError] = useState<string | null>(null);
   const settlePages: SettlePages = useRef<SettlePages["current"]>(null);
   const closing = useRef(false);
   const text = copy.focus;
   const skill = skills.find((entry) => entry.id === session.skillId);
+  const stageColor = cardColor ?? skill?.color;
   const { cards, add: addCards, answer, reload: reloadCards } = useCards();
   const entry = useCardEntry(addCards, { sessionId: session.id, skillId: skill?.id ?? null });
   const sessionCards = cards.filter((card) => card.sessionId === session.id);
@@ -298,13 +301,18 @@ function FocusLayer({ session }: { session: Session }) {
       }
     >
       <FocusAurora
-        colors={skill ? [skill.color] : []}
+        colors={stageColor ? [stageColor] : []}
         paused={isPaused(state.timer, session.minutes)}
         moving={moving}
         cue={cue}
       />
       {quizzing ? (
-        <CardQuiz decks={decks} onAnswer={answerCard} onExit={() => setQuizzing(false)} />
+        <CardQuiz
+          decks={decks}
+          onAnswer={answerCard}
+          onColor={setCardColor}
+          onExit={() => setQuizzing(false)}
+        />
       ) : finishing ? (
         <FocusFinish
           notes={notes}

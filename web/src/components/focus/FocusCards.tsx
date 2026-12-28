@@ -1,10 +1,15 @@
-import { parseCards, type Card } from "@llmon/shared";
+import { parseCards, type Card, type SkillColor } from "@llmon/shared";
 import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import type { LearnerCards } from "../../lib/cards";
 import { useLearning } from "../../lib/learning";
 import { usePreferences } from "../../lib/preferences";
 import { CardDialog } from "../cards/CardDialog";
-import { checkCard, ExperienceSelect, type CardProblems } from "../cards/CardFields";
+import {
+  CardColorPicker,
+  checkCard,
+  ExperienceSelect,
+  type CardProblems,
+} from "../cards/CardFields";
 import { CardList } from "../cards/CardList";
 import { Icon } from "../Icon";
 
@@ -12,7 +17,7 @@ export type CardEntry = ReturnType<typeof useCardEntry>;
 
 /**
  * The card being typed in Focus. The screen owns it, so the quiz and the finish step keep it
- * and closing Focus can store it. The experience entry stays chosen for the next card.
+ * and closing Focus can store it. The experience entry and the colour stay chosen for the next card.
  */
 export function useCardEntry(
   add: LearnerCards["add"],
@@ -23,6 +28,7 @@ export function useCardEntry(
   const [term, setTerm] = useState("");
   const [description, setDescription] = useState("");
   const [experienceId, setExperienceId] = useState<string | null>(null);
+  const [color, setColor] = useState<SkillColor | null>(null);
   const [problems, setProblems] = useState<CardProblems>({});
   const [busy, setBusy] = useState(false);
   /** The last result, shown in the panel: the app's notice line is behind the full screen. */
@@ -34,7 +40,7 @@ export function useCardEntry(
     setMessage(null);
     try {
       await add(
-        cards.map((card) => ({ ...card, skillId, experienceId })),
+        cards.map((card) => ({ ...card, skillId, experienceId, color })),
         sessionId,
       );
       setMessage({ text: text.added(cards.length), failed: false });
@@ -78,6 +84,8 @@ export function useCardEntry(
     term,
     description,
     experienceId,
+    skillId,
+    color,
     problems,
     busy,
     message,
@@ -90,6 +98,7 @@ export function useCardEntry(
       setProblems((current) => ({ ...current, description: undefined }));
     },
     setExperienceId,
+    setColor,
     submit,
     paste,
     /** Stores a typed card before Focus is left; false when it would be lost. */
@@ -190,6 +199,7 @@ export function FocusCards({
           )}
         </label>
         <ExperienceSelect value={entry.experienceId} onChange={entry.setExperienceId} />
+        <CardColorPicker value={entry.color} skillId={entry.skillId} onChange={entry.setColor} />
         <div className="actionsrow">
           <button type="submit" className="btn" disabled={entry.busy}>
             <Icon name="plus" size={14} /> {text.add}

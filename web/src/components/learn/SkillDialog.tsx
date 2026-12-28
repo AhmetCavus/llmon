@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   cleanAliases,
   cleanCertifications,
-  SKILL_COLORS,
   SKILL_LEVELS,
   SKILL_LIMITS,
   SKILL_STATUSES,
@@ -25,9 +24,9 @@ import { KnowledgeField } from "../knowledge/KnowledgeField";
 import { KnowledgeSuggestions } from "../knowledge/KnowledgeSuggestions";
 import { MoveSkillDialog } from "../knowledge/MoveSkillDialog";
 import { useWizard, WizardNav, WizardPanel } from "../Wizard";
+import { ColorPicker } from "./ColorPicker";
 import { CertificationsField } from "./CertificationsField";
 import { SkillIcon } from "./ConceptIcon";
-import { goalClass } from "./GoalTag";
 import {
   MilestonesField,
   milestoneRows,
@@ -349,25 +348,12 @@ export function SkillDialog({
               ))}
             </select>
           </label>
-          <fieldset className="color-picker">
-            <legend>{text.color}</legend>
-            <div className="color-swatches">
-              {SKILL_COLORS.map((color) => (
-                <label key={color} className={`color-swatch ${goalClass(color)}`}>
-                  <input
-                    type="radio"
-                    name="skill-color"
-                    value={color}
-                    checked={form.color === color}
-                    onChange={() => set("color", color)}
-                  />
-                  <span aria-hidden="true" />
-                  <span className="sr-only">{copy.skillProfile.colors[color]}</span>
-                </label>
-              ))}
-            </div>
-            <small className="hint">{text.colorHint}</small>
-          </fieldset>
+          <ColorPicker
+            label={text.color}
+            hint={text.colorHint}
+            value={form.color}
+            onChange={(color) => set("color", color)}
+          />
         </WizardPanel>
         <WizardPanel wizard={wizard} id="goal">
           <label>

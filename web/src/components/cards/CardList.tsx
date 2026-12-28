@@ -1,9 +1,9 @@
-import { isDue, type Card } from "@llmon/shared";
+import { cardColor, isDue, type Card } from "@llmon/shared";
 import { useLearning } from "../../lib/learning";
 import { dateText } from "../../lib/plan";
 import { usePreferences } from "../../lib/preferences";
 import { Icon } from "../Icon";
-import { GoalTag } from "../learn/GoalTag";
+import { goalClass, GoalTag } from "../learn/GoalTag";
 import { experienceTitle } from "../learn/parts";
 import { skillOf } from "./CardFields";
 
@@ -24,9 +24,10 @@ export function CardList({
     <ul className="card-list">
       {cards.map((card) => {
         const skill = showSkill ? skillOf(skills, card) : null;
+        const color = cardColor(card, skills);
         const entry = experience.find(({ id }) => id === card.experienceId);
         return (
-          <li key={card.id}>
+          <li key={card.id} className={color ? goalClass(color) : undefined}>
             <div>
               <strong>{card.term}</strong>
               <p>{card.description}</p>

@@ -5,7 +5,9 @@ import {
   type CardSave,
   type Copy,
   type Skill,
+  type SkillColor,
 } from "@llmon/shared";
+import { ColorPicker } from "../learn/ColorPicker";
 import { useLearning } from "../../lib/learning";
 import { usePreferences } from "../../lib/preferences";
 import { experienceTitle } from "../learn/parts";
@@ -57,3 +59,31 @@ export function ExperienceSelect({
 
 export const skillOf = (skills: readonly Skill[], card: Pick<Card, "skillId">) =>
   skills.find((skill) => skill.id === card.skillId) ?? null;
+
+/** A card's own colour, or its skill's by default. */
+export function CardColorPicker({
+  value,
+  skillId,
+  onChange,
+}: {
+  value: SkillColor | null;
+  skillId: string | null;
+  onChange: (color: SkillColor | null) => void;
+}) {
+  const { copy } = usePreferences();
+  const { skills } = useLearning();
+  const text = copy.cards.fields;
+  const skill = skillOf(skills, { skillId });
+  return (
+    <ColorPicker
+      label={text.color}
+      value={value}
+      inherited={{
+        label: skill ? text.skillColor(skill.name) : text.noColor,
+        color: skill?.color ?? null,
+        onPick: () => onChange(null),
+      }}
+      onChange={onChange}
+    />
+  );
+}

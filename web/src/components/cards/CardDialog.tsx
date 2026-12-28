@@ -4,7 +4,7 @@ import { useLearning } from "../../lib/learning";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
 import { confirmAction, Dialog, DialogAction } from "../Dialog";
-import { checkCard, ExperienceSelect, type CardProblems } from "./CardFields";
+import { CardColorPicker, checkCard, ExperienceSelect, type CardProblems } from "./CardFields";
 
 /** Adds a card without a session, or edits or deletes one. Deleting asks first. */
 export function CardDialog({
@@ -31,6 +31,7 @@ export function CardDialog({
     description: card?.description ?? "",
     skillId: card ? card.skillId : skillId,
     experienceId: card?.experienceId ?? null,
+    color: card?.color ?? null,
   });
   const [problems, setProblems] = useState<CardProblems>({});
   const [error, setError] = useState("");
@@ -134,6 +135,11 @@ export function CardDialog({
         <ExperienceSelect
           value={form.experienceId}
           onChange={(experienceId) => setForm({ ...form, experienceId })}
+        />
+        <CardColorPicker
+          value={form.color}
+          skillId={form.skillId}
+          onChange={(color) => setForm({ ...form, color })}
         />
       </form>
     </Dialog>
