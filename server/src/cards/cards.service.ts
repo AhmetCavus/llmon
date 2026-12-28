@@ -16,8 +16,8 @@ import * as repository from "./cards.repository.js";
 
 /**
  * The learner's cards. Every session, skill and experience entry a card names must be the
- * learner's own; a stale or foreign id refuses the whole change. Cards are never sent to a
- * model or the assistant.
+ * learner's own; a stale or foreign id refuses the whole change. Only
+ * `scenes.service.ts` sends a card to the model, when its learner asks for that.
  */
 
 const invalidInput = () => new LlmonError(400, "invalid_input");
@@ -38,7 +38,7 @@ export async function create(account: Account, input: unknown): Promise<Card[]> 
   await checkLinks(account, cards);
   return repository.createMany(
     account.id,
-    cards.map((card) => ({ ...card, sessionId, box: 0, due: today })),
+    cards.map((card) => ({ ...card, scene: card.scene ?? null, sessionId, box: 0, due: today })),
   );
 }
 

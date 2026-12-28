@@ -2,22 +2,21 @@
 
 ## Why
 
-A card is two texts. Words together with a picture that carries their meaning are easier to recall than words alone, and an image idea of one's own sticks best. llmon can help to find one.
+A card is two texts. A comparison with something familiar makes an abstract one easier to recall, and one's own idea sticks best. llmon can help to find one.
 
 ## What Changes
 
-- A card can have a memory scene: one line, such as "Peas in one pod share everything", and a small, calmly moving picture drawn for this card by llmon's assistant.
-- "Suggest a picture" asks the model for up to 3 ideas for this card. The learner picks one, or writes an idea of their own and has it drawn. A line without a picture needs no model.
-- In the quiz the scene appears with the answer, or before it when the learner asks for a hint.
-- **Changed promise:** cards were never sent to the model. Now one card's key, description and skill name, and the learner's own idea if they wrote one, are sent when the learner asks for a picture, and only then. The privacy text says so.
+- A card can have a memory line, such as "Peas in one pod share everything". The learner writes it, or asks llmon's assistant for up to 3 ideas and picks and rewords one.
+- In the quiz the line appears with the answer, or before it when the learner asks for a hint.
+- **Changed promise:** cards were never sent to the model. Now one card's key, description and skill name are sent when the learner presses "Suggest ideas", and only then. The privacy text says so.
 
-Out of scope: generated photos or paintings, a sound per card, scenes for many cards at once, the assistant reading cards, and comparing recall with and without a scene.
+Out of scope: a drawing for the line. A trial with ten cards gave 14 of 18 usable drawings, of which about 4 were worth keeping, while most lines were good. It is repeated when the assistant's agent has subagents; its rules and prompts are kept on the branch `feat/card-drawings`. Also out: a sound per card, lines for many cards at once, and cards in conversations with the assistant.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `card-scenes`: the memory line and picture of a card.
+- `card-scenes`: the memory line of a card.
 
 ### Modified Capabilities
 
@@ -25,7 +24,7 @@ Out of scope: generated photos or paintings, a sound per card, scenes for many c
 
 ## Impact
 
-- **Shared, server**: scene contract and rules, `scene` on cards, job kind `card-scene` with its prompt. No migration.
-- **Web**: rendering of drawings, a scene part in the card dialog, the quiz, EN/DE copy, privacy text.
+- **Shared, server**: `scene` on cards, job kind `card-scene` with its prompt. No migration.
+- **Web**: a memory line in the card dialog, lists and the quiz, EN/DE copy, privacy text.
 - **Docs**: `AGENTS.md`, `README.md`.
 - **Order**: builds on `card-colors`. Deploy API and web together.

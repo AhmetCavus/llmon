@@ -231,14 +231,17 @@ function QuizCards({
   /** Counts the cards shown, so the same card shown twice starts hidden again. */
   const [turn, setTurn] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const [hinted, setHinted] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current?.focus({ preventScroll: true }), [turn]);
   const { card, hidden } = round.queue[0]!;
   const shown: CardSide = hidden === "term" ? "description" : "term";
   const known = round.total - round.queue.length;
+  const canHint = card.scene !== null && !revealed && !hinted;
 
   function answer(knew: boolean) {
     setRevealed(false);
+    setHinted(false);
     setTurn(turn + 1);
     onAnswer(knew);
   }
@@ -287,6 +290,9 @@ function QuizCards({
         onClick={() => setRevealed(true)}
       >
         {side(shown)}
+        {card.scene && (revealed || hinted) && (
+          <span className="scene-line">{card.scene.line}</span>
+        )}
         {revealed ? (
           <span className="quiz-answer">{side(hidden)}</span>
         ) : (
@@ -294,8 +300,21 @@ function QuizCards({
         )}
       </button>
       <span className="sr-only" aria-live="polite">
-        {revealed && card[hidden]}
+        {revealed ? card[hidden] : hinted && card.scene?.line}
       </span>
+      {canHint && (
+        <button
+          type="button"
+          className="btn quiz-hint"
+          onClick={() => {
+            setHinted(true);
+            // The button goes away; Space on the card is the next step.
+            button.current?.focus();
+          }}
+        >
+          {text.hint}
+        </button>
+      )}
       <div className="quiz-answers" hidden={!revealed}>
         <button type="button" className="btn quiz-again" onClick={() => answer(false)}>
           <Icon name="back" size={14} /> {text.again}

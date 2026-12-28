@@ -31,6 +31,7 @@ export function CardList({
             <div>
               <strong>{card.term}</strong>
               <p>{card.description}</p>
+              {card.scene && <p className="scene-line">{card.scene.line}</p>}
               <span className="material-links">
                 {skill && <GoalTag name={skill.name} color={skill.color} />}
                 {entry && <span className="edu-tag">{experienceTitle(entry)}</span>}

@@ -1,4 +1,9 @@
-import { inference, ModelError, type StructuredRequest } from "./provider.js";
+import {
+  inference,
+  ModelError,
+  type InferenceProvider,
+  type StructuredRequest,
+} from "./provider.js";
 
 /**
  * Closes JSON the model stopped writing in the middle: open strings, arrays and objects are
@@ -45,10 +50,11 @@ export function closeJson(text: string): string {
 export async function structuredAnswer(
   request: StructuredRequest,
   signal: AbortSignal,
+  provider: InferenceProvider = inference(),
 ): Promise<unknown | null> {
   let output = "";
   try {
-    for await (const delta of inference().streamStructured(request, signal)) {
+    for await (const delta of provider.streamStructured(request, signal)) {
       output += delta;
     }
   } catch (error) {

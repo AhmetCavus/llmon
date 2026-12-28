@@ -1,21 +1,7 @@
 # Tasks
 
-## 1. Trial
-
-- [x] 1.1 Define the scene contract, the drawing limits and `normaliseScenes` in `shared`, and the prompt. Verify with unit tests: unknown shapes, values off the grid, markup in a path, limits, repeated ideas, line only, nothing usable, instructions inside a card.
-- [ ] 1.2 Render drawings from data and run the prompt with the assistant's agent on ten example cards, as one page to look at. Continue only if the learner would keep a picture for at least six of them.
-
-## 2. Suggestions and storage
-
-- [ ] 2.1 Store `scene` on cards; an update without it leaves it as it is. Verify with database tests: own line, drawing, invalid drawing, removal, older cards, another account.
-- [ ] 2.2 Add the job `card-scene` (router, controller, service) with its attempt limit. Verify with a stub model: what is sent, up to 3 ideas, an own line, a change, no model, an unreadable answer, cancelling, another account.
-
-## 3. Interface
-
-- [ ] 3.1 Add the scene to the card dialog: line, suggestions, drawing an own line, changing a drawing, and the note on what is sent. Verify in the browser: line only, own idea, choose and reword, change, before the first save, no model, failure, 360 px, both themes, keyboard.
-- [ ] 3.2 Show the scene in lists and the quiz, with the hint. Verify: not on the page before it is asked for, each hidden side, motion off, contrast over the aurora.
-
-## 4. Texts and checks
-
-- [ ] 4.1 Update EN/DE copy, the privacy text, the assistant's Materials description, `AGENTS.md` and `README.md`.
-- [ ] 4.2 Run `npm run check`, `npm test`, `npm run build` and `npm run test:database`. Verify that all pass.
+- [x] 1.1 Trial: run ideas and drawings for ten example cards through the assistant's agent and decide what to build.
+- [x] 1.2 Store `scene` on cards. Verify with unit and database tests: line, too long, removal, a save without it, older cards.
+- [x] 1.3 Add the job `card-scene` (router, controller, service) with its attempt limit. Verify with a stub model: what is sent, up to 3 ideas, unreadable and truncated answers, no model, another account's skill and job. Run the ten trial cards again.
+- [x] 1.4 Add the memory line to the card dialog, lists and the quiz with its hint. Verify in the browser: own line, choose and reword, before the first save, failure, hint by keyboard, not on the page before it is asked for, 360 px, both themes.
+- [x] 1.5 Update EN/DE copy, privacy text, `AGENTS.md` and `README.md`, and run `npm run check`, `npm test`, `npm run build` and `npm run test:database`. Verify that all pass.

@@ -1,5 +1,6 @@
 import {
   CARD_LIMITS,
+  SCENE_LIMITS,
   cardSaveSchema,
   type Card,
   type CardSave,
@@ -12,7 +13,7 @@ import { useLearning } from "../../lib/learning";
 import { usePreferences } from "../../lib/preferences";
 import { experienceTitle } from "../learn/parts";
 
-export type CardProblems = Partial<Record<"term" | "description", string>>;
+export type CardProblems = Partial<Record<"term" | "description" | "scene", string>>;
 
 /** What keeps a card from being saved, worded for its fields. */
 export function checkCard(copy: Copy, card: CardSave): CardProblems {
@@ -20,6 +21,9 @@ export function checkCard(copy: Copy, card: CardSave): CardProblems {
   const problems: CardProblems = {};
   for (const issue of parsed.success ? [] : parsed.error.issues) {
     const field = issue.path[0];
+    if (field === "scene") {
+      problems.scene = copy.cards.fields.tooLong(SCENE_LIMITS.line);
+    }
     if (field === "term" || field === "description") {
       const isMissing = issue.message === "required";
       const text = copy.cards.fields;

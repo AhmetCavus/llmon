@@ -2,46 +2,32 @@
 
 ## Purpose
 
-Memory scenes: a line and a simple picture drawn for the card that translate a learning card into something familiar, so it is easier to recall.
+Memory lines: a comparison with something familiar that makes a learning card easier to recall.
 
 ## ADDED Requirements
 
-### Requirement: Memory scene
+### Requirement: Memory line
 
-A card SHALL be able to have one memory scene: a line of up to 120 characters and optionally a drawing. The drawing SHALL be made for that card from simple shapes in the card's colour, with a calm motion. The learner SHALL be able to write and change the line, remove the drawing and remove the scene without a model.
+A card SHALL be able to have one memory line of up to 120 characters. The learner SHALL be able to write, change and remove it without a model. Card lists SHALL show it.
 
-#### Scenario: Line without a model
+#### Scenario: Own line without a model
 
 - **WHEN** no model is available and the learner writes "Peas in one pod share everything"
-- **THEN** the card is saved with that line and without a drawing
+- **THEN** the card is saved with that line
 
-#### Scenario: Colour follows
+#### Scenario: Card changed elsewhere
 
-- **WHEN** the learner changes the card's colour from violet to amber
-- **THEN** its drawing turns amber
+- **WHEN** a card with a memory line is saved by a request that does not mention the line
+- **THEN** the line stays
 
-### Requirement: Drawings are data
+### Requirement: Suggested lines
 
-llmon SHALL accept a drawing only as a limited list of known shapes with numbers, colour roles and known motions, and SHALL create the picture itself. It SHALL NOT show markup, text, links, styles or images from a model. Invalid shapes SHALL be left out, and a drawing without enough valid shapes SHALL be dropped.
+On request llmon SHALL suggest up to 3 memory lines for the card in the dialog, also before it is saved. A suggestion SHALL change the card only when the learner chooses it and saves the card, and it SHALL stay editable. Suggestions that are not chosen SHALL NOT be stored.
 
-#### Scenario: Markup in an answer
+#### Scenario: Choose and reword
 
-- **WHEN** a path in the model's answer contains anything but drawing commands and numbers
-- **THEN** that shape is left out and nothing of it reaches the page
-
-### Requirement: Suggested scenes
-
-On request llmon SHALL suggest up to 3 scenes with drawings for the card in the dialog, also before it is saved. The learner SHALL be able to have a line of their own drawn and to ask for a change to a drawing in up to 200 characters. A suggestion SHALL change the card only when the learner chooses it and saves the card. Suggestions that are not chosen and the learner's wishes SHALL NOT be stored.
-
-#### Scenario: Choose one
-
-- **WHEN** the learner chooses the second of three ideas, rewords its line and saves
-- **THEN** the card has that drawing with the learner's wording, and the other ideas are gone
-
-#### Scenario: Own idea
-
-- **WHEN** the learner writes "Peas in one pod share everything" and asks for a drawing
-- **THEN** llmon suggests drawings of that line and keeps the learner's wording
+- **WHEN** the learner chooses the second of three ideas, rewords it and saves
+- **THEN** the card has the learner's wording, and the other ideas are gone
 
 #### Scenario: No usable idea
 
@@ -50,23 +36,23 @@ On request llmon SHALL suggest up to 3 scenes with drawings for the card in the 
 
 ### Requirement: What the model receives
 
-A request for suggestions SHALL send only the card's key and description, the name of its skill, and the learner's own line or wish with the drawing it is about, as data between tags. The dialog SHALL say so beside the button before it is pressed. Nothing about a card SHALL be sent without that request.
+A request for suggestions SHALL send only the card's key and description and the name of its skill, as data between tags. The dialog SHALL say so beside the button before it is pressed. Nothing about a card SHALL be sent without that request.
 
 #### Scenario: Only this card
 
-- **WHEN** a learner with 50 cards asks for a picture for one of them
-- **THEN** the model receives that card's key, description and skill name, and the learner's wish if there is one, and nothing about the others
+- **WHEN** a learner with 50 cards asks for ideas for one of them
+- **THEN** the model receives that card's key, description and skill name and nothing about the others
 
-### Requirement: Scene in the quiz
+### Requirement: Memory line in the quiz
 
-The quiz SHALL show a card's scene together with the revealed side. Before that it SHALL offer a hint on cards that have a scene, which shows the scene without the hidden side. Using a hint SHALL NOT change when the card is due. The scene SHALL hold still when the motion is off.
+The quiz SHALL show a card's memory line together with the revealed side. Before that it SHALL offer a hint on cards that have a line, which shows the line without the hidden side. Using a hint SHALL NOT change when the card is due.
 
 #### Scenario: Hint
 
-- **WHEN** the learner asks for a hint on a card with a scene
-- **THEN** the scene appears and the hidden side stays hidden until it is revealed
+- **WHEN** the learner asks for a hint
+- **THEN** the memory line appears and the hidden side stays hidden until it is revealed
 
 #### Scenario: Not given away
 
-- **WHEN** a card with a scene is shown and nothing was asked for yet
-- **THEN** neither the hidden side nor the scene is on the page
+- **WHEN** a card with a memory line is shown and nothing was asked for yet
+- **THEN** neither the hidden side nor the line is on the page
