@@ -13,6 +13,7 @@ import {
   type RequirementInput,
 } from "../briefs.js";
 import { assistantJobSchema, type AssistantInput } from "../assistant.js";
+import { cardSchema, type CardReview, type CardSave, type CardsCreate } from "../cards.js";
 import { cvImportAppliedSchema, cvImportJobSchema, type CvImportApply } from "../cvImport.js";
 import { experienceSchema, type ExperienceInput } from "../experience.js";
 import {
@@ -426,6 +427,29 @@ export class LlmonApi {
   /** Adds skills and roles to several materials at once. */
   assignMaterials(input: MaterialAssign) {
     return this.call("post", "/materials/assign", materialsAssignedSchema, input);
+  }
+
+  /** All of the learner's learning cards, newest first. */
+  cards() {
+    return this.call("get", "/cards", z.array(cardSchema));
+  }
+
+  /** Adds cards, all or none. */
+  createCards(input: CardsCreate) {
+    return this.call("post", "/cards", z.array(cardSchema), input);
+  }
+
+  updateCard(id: string, input: CardSave) {
+    return this.call("put", `/cards/${id}`, cardSchema, input);
+  }
+
+  deleteCard(id: string) {
+    return this.call("delete", `/cards/${id}`, removedSchema);
+  }
+
+  /** Stores one quiz answer; the card comes back with its next date. */
+  reviewCard(id: string, input: CardReview) {
+    return this.call("post", `/cards/${id}/review`, cardSchema, input);
   }
 
   private async call<T>(

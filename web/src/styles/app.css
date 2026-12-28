@@ -2782,7 +2782,10 @@ th .skill-pick input {
 .modal-full .dialog-head,
 .modal-full .focus-session,
 .modal-full .focus-notes,
-.modal-full .focus-finish {
+.modal-full .focus-finish,
+.modal-full .quiz-panel,
+.modal-full .quiz-card,
+.modal-full .quiz-progress {
   background: color-mix(in srgb, var(--raised) 62%, transparent);
   -webkit-backdrop-filter: blur(18px) brightness(0.6);
   backdrop-filter: blur(18px) brightness(0.6);
@@ -2798,6 +2801,182 @@ th .skill-pick input {
 }
 .modal-full .focus-finish {
   padding: 1rem;
+}
+
+/* Learning cards: the form and list in Focus and Materials, and the quiz on the dark stage. */
+.focus-side {
+  display: grid;
+  gap: 1.2rem;
+}
+.card-entry {
+  gap: 0.6rem;
+}
+.card-entry .hint {
+  flex: 1 1 12rem;
+}
+.card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.card-list li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 0.65rem 0;
+}
+.card-list li > div {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.card-list p {
+  color: var(--sub);
+  font-size: 0.88rem;
+  white-space: pre-line;
+}
+.card-list .material-links {
+  align-items: center;
+}
+.quiz-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  min-height: calc(100dvh - 9rem);
+  outline: 0;
+}
+.quiz-panel {
+  display: grid;
+  gap: 1rem;
+  width: min(560px, 100%);
+  padding: 1.3rem;
+}
+.quiz-panel h3 {
+  font-size: 1.35rem;
+  outline: 0;
+}
+.quiz-choice {
+  display: grid;
+  gap: 0.4rem;
+}
+.quiz-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: min(620px, 100%);
+  padding: 0.4rem 0.5rem 0.4rem 0.9rem;
+  font-size: 0.88rem;
+}
+.quiz-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 9px;
+  background: var(--line);
+  overflow: hidden;
+}
+.quiz-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--positive);
+  transition: width 0.4s ease;
+}
+.quiz-card {
+  display: grid;
+  align-content: center;
+  gap: 1.3rem;
+  width: min(620px, 100%);
+  min-height: min(340px, 50dvh);
+  padding: 2rem 1.6rem;
+  text-align: center;
+  color: var(--ink);
+  animation: quiz-deal 0.35s ease-out;
+}
+.modal-full .quiz-card {
+  border-radius: 24px;
+  box-shadow: 0 24px 60px #0006;
+}
+.modal-full .quiz-card:not(.is-revealed):hover {
+  border-color: var(--secondary-edge);
+}
+.quiz-card.is-revealed {
+  cursor: default;
+}
+.quiz-side {
+  display: grid;
+  gap: 0.5rem;
+}
+.quiz-side small {
+  color: var(--sub);
+  font-size: 0.78rem;
+}
+.quiz-text {
+  font-size: 1.6rem;
+  font-weight: 640;
+  line-height: 1.3;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.quiz-text.is-long {
+  font-size: 1.05rem;
+  font-weight: 450;
+  line-height: 1.55;
+}
+.quiz-answer,
+.quiz-prompt {
+  border-top: 1px solid var(--line);
+  padding-top: 1.3rem;
+}
+.quiz-prompt {
+  color: var(--secondary);
+}
+.quiz-answer {
+  animation: quiz-reveal 0.3s ease-out;
+}
+/* Hidden answers keep their place, so the card does not jump when it is revealed. */
+.quiz-answers,
+.quiz-answers[hidden] {
+  display: flex !important;
+  gap: 0.8rem;
+}
+.quiz-answers[hidden] {
+  visibility: hidden;
+}
+.quiz-answers .btn {
+  min-width: 9rem;
+  min-height: 46px;
+}
+.quiz-answers .quiz-again {
+  background: var(--panel);
+}
+.quiz-keys {
+  padding: 0.2rem 0.8rem;
+  border-radius: 99px;
+  color: var(--sub);
+  background: var(--panel);
+  font-size: 0.8rem;
+}
+@media (hover: none) {
+  .quiz-keys {
+    display: none;
+  }
+}
+@keyframes quiz-deal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+}
+@keyframes quiz-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 /*

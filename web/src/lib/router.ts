@@ -78,6 +78,7 @@ export {
   focusPath,
   focusSessionOf,
   materialsFiltersOf,
+  materialsPageOf,
   materialsPath,
   legacyPath,
   PROFILE_PAGES,

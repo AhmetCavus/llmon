@@ -1061,6 +1061,11 @@ test("a deletion event removes the learner's experience, skills, briefs and prof
     height: 10,
   });
   assert.equal(page.status, 200, JSON.stringify(page.json));
+  const card = await call("POST", api("/cards"), token, {
+    today,
+    cards: [{ term: "StateFlow", description: "Holds the latest value" }],
+  });
+  assert.equal(card.status, 200, JSON.stringify(card.json));
   const doc = await call("POST", api(`/skills/${kotlin.id}/docs`), token, {
     label: "Guide",
     text: "Notes",
@@ -1090,6 +1095,7 @@ test("a deletion event removes the learner's experience, skills, briefs and prof
     "role",
     "material",
     "materialpage",
+    "card",
     "skilldoc",
     "knowledge",
   ]) {
@@ -3370,6 +3376,123 @@ async function roleWith(token: string, name: string, skillId: string) {
   assert.equal(role.status, 200, JSON.stringify(role.json));
   return role.json.data.role.id as string;
 }
+
+test("cards: created together, edited, answered on a schedule and kept on deletions", async () => {
+  const token = await account("cardmaker");
+  const other = await account("cardthief");
+  const kubernetes = await learningSkill(token, "Kubernetes");
+  const helm = await learningSkill(token, "Helm");
+  const foreignSkill = await learningSkill(other, "Go");
+  const addExperience = async (who: string) =>
+    (await call("POST", api("/experience"), who, { role: "DevOps Engineer" })).json.data
+      .id as string;
+  const experienceId = await addExperience(token);
+  const foreignExperience = await addExperience(other);
+  const { today, week } = thisWeek();
+  const addSession = async (start: string, skillId: string) =>
+    (
+      await call("POST", api("/sessions"), token, {
+        today,
+        skillId,
+        ...draft(week[0]!, start, 60, `Session ${start}`),
+      })
+    ).json.data.id as string;
+  const sessionId = await addSession("09:00", kubernetes);
+  const card = (term: string, links: object = {}) => ({
+    term,
+    description: "What it is",
+    ...links,
+  });
+  const add = (body: object, who = token) => call("POST", api("/cards"), who, { today, ...body });
+  const list = async (who = token) => (await call("GET", api("/cards"), who)).json.data as any[];
+
+  const created = await add({
+    sessionId,
+    cards: [card(" Pod ", { skillId: kubernetes, experienceId }), card("Node", { skillId: helm })],
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.json));
+  const [pod, node] = created.json.data;
+  assert.deepEqual(
+    [pod.term, pod.sessionId, pod.skillId, pod.experienceId, pod.box, pod.due],
+    ["Pod", sessionId, kubernetes, experienceId, 0, today],
+  );
+  assert.deepEqual(
+    (await list()).map((entry) => entry.term),
+    ["Node", "Pod"],
+    "newest first",
+  );
+  assert.deepEqual(await list(other), []);
+
+  // All or none, with own links only and a plausible date.
+  for (const bad of [
+    { cards: [] },
+    { cards: [card("ok"), card(" ")] },
+    { cards: [card("ok"), card("x", { skillId: foreignSkill })] },
+    { cards: [card("x", { experienceId: foreignExperience })] },
+    { cards: [card("x")], sessionId: new Types.ObjectId().toHexString() },
+    { cards: [card("x")], today: "2020-01-01" },
+  ]) {
+    assert.equal((await add(bad)).status, 400, JSON.stringify(bad));
+  }
+  assert.equal((await add({ sessionId, cards: [card("x")] }, other)).status, 400);
+  assert.equal((await list()).length, 2);
+
+  // An answer sets the next date; a second one on the same day changes nothing or starts over.
+  const answer = (knew: boolean, who = token) =>
+    call("POST", api(`/cards/${pod.id}/review`), who, { today, knew });
+  const known = (await answer(true)).json.data;
+  assert.deepEqual([known.box, known.due], [1, addDays(today, 1)]);
+  assert.equal((await answer(true)).json.data.box, 1);
+  assert.equal((await answer(false)).json.data.box, 0);
+  assert.equal((await answer(true)).json.data.due, addDays(today, 1));
+  assert.equal((await answer(true, other)).status, 404);
+
+  // An edit keeps the session and the schedule.
+  const path = api(`/cards/${pod.id}`);
+  const edited = await call("PUT", path, token, card("Pods", { skillId: helm, experienceId }));
+  assert.equal(edited.status, 200, JSON.stringify(edited.json));
+  assert.deepEqual(
+    [edited.json.data.term, edited.json.data.sessionId, edited.json.data.due],
+    ["Pods", sessionId, addDays(today, 1)],
+  );
+  assert.equal((await call("PUT", path, token, card("x", { skillId: foreignSkill }))).status, 400);
+  assert.equal((await call("PUT", path, other, card("x"))).status, 404);
+  assert.equal((await call("DELETE", path, other)).status, 404);
+
+  // Deleting what a card names only removes the link.
+  const podNow = async () => (await list()).find((entry) => entry.id === pod.id);
+  assert.equal((await call("DELETE", api(`/sessions/${sessionId}`), token)).status, 200);
+  assert.equal((await podNow()).sessionId, null);
+  assert.equal((await call("DELETE", api(`/experience/${experienceId}`), token)).status, 200);
+  assert.equal((await podNow()).experienceId, null);
+  const helmSession = await addSession("11:00", helm);
+  await add({ sessionId: helmSession, cards: [card("Chart", { skillId: helm })] });
+  assert.equal((await call("DELETE", api(`/skills/${helm}`), token)).status, 200);
+  const left = await list();
+  assert.equal(left.length, 3);
+  assert.ok(left.every((entry) => entry.skillId === null && entry.sessionId === null));
+  assert.equal((await call("DELETE", api(`/cards/${node.id}`), token)).status, 200);
+  assert.equal((await list()).length, 2);
+
+  // The limit counts the whole request.
+  const ownerId = (await call("GET", api("/account"), token)).json.data.id;
+  const stored = await ownedCollection("LlmonCard");
+  const at = new Date();
+  await stored.insertMany(
+    Array.from({ length: 1997 }, () => ({
+      ownerId,
+      term: "k",
+      description: "d",
+      box: 0,
+      due: today,
+      createdAt: at,
+      updatedAt: at,
+    })),
+  );
+  const over = await add({ cards: [card("a"), card("b")] });
+  assert.deepEqual([over.status, over.json.error], [409, "card_limit"]);
+  assert.equal((await add({ cards: [card("a")] })).status, 200);
+});
 
 test("knowledge: CRUD, unique names, other accounts and the limit", async () => {
   const token = await account("nina");

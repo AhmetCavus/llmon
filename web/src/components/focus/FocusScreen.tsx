@@ -1,11 +1,13 @@
 import type { Session } from "@llmon/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useCards } from "../../lib/cards";
 import { useLearning } from "../../lib/learning";
 import { useMaterials } from "../../lib/materials";
 import { useNotice } from "../../lib/notice";
 import { dayShort, durationText } from "../../lib/plan";
 import { useDarkStage, usePreferences } from "../../lib/preferences";
 import { navigate } from "../../lib/router";
+import { CardQuiz, type QuizDeck } from "../cards/CardQuiz";
 import { confirmAction, Dialog } from "../Dialog";
 import { GoalTag } from "../learn/GoalTag";
 import {
@@ -16,6 +18,7 @@ import {
   type MaterialProblems,
 } from "../materials/MaterialFields";
 import { FocusAurora } from "./FocusAurora";
+import { FocusCards, useCardEntry } from "./FocusCards";
 import { FocusFinish, type FinishChoice } from "./FocusFinish";
 import type { SettlePages } from "./FocusNotePages";
 import { FocusNotes } from "./FocusNotes";
@@ -56,11 +59,27 @@ function FocusLayer({ session }: { session: Session }) {
   const [problems, setProblems] = useState<MaterialProblems>({});
   const [busy, setBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const [quizzing, setQuizzing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
   const settlePages: SettlePages = useRef<SettlePages["current"]>(null);
   const closing = useRef(false);
   const text = copy.focus;
   const skill = skills.find((entry) => entry.id === session.skillId);
+  const { cards, add: addCards, answer, reload: reloadCards } = useCards();
+  const entry = useCardEntry(addCards, { sessionId: session.id, skillId: skill?.id ?? null });
+  const sessionCards = cards.filter((card) => card.sessionId === session.id);
+  const decks: QuizDeck[] = [
+    { id: "session", name: copy.cards.quiz.sessionDeck, cards: sessionCards },
+    ...(skill
+      ? [
+          {
+            id: "skill",
+            name: skill.name,
+            cards: cards.filter((card) => card.skillId === skill.id),
+          },
+        ]
+      : []),
+  ];
   const notes = materials.filter((material) => material.sessionId === session.id);
   const stored = notes.find((note) => note.id === selectedId) ?? null;
   const dirty = Boolean(draft && stored && !sameDraft(draft, draftOf(stored)));
@@ -153,21 +172,40 @@ function FocusLayer({ session }: { session: Session }) {
     }
   }
 
-  // Closing saves the open note and waits for its pages; only what cannot be saved asks first.
+  /** Stores the open note and a typed card before Focus is left. */
+  async function settleAll(): Promise<boolean> {
+    const isNoteKept = await settle();
+    const isCardKept = await entry.settle();
+    return isNoteKept && isCardKept;
+  }
+
+  // Closing saves the open note with its pages and a typed card; only what cannot be saved asks
+  // first. During a quiz it only ends the quiz.
   async function close() {
+    if (quizzing) {
+      setQuizzing(false);
+      return;
+    }
     if (closing.current) {
       return;
     }
     closing.current = true;
-    const isKept = await settle();
+    const isKept = await settleAll();
     if (isKept || confirmAction(text.notes.unsaved)) {
       navigate(EDUCATION);
     }
     closing.current = false;
   }
 
-  async function openFinish() {
+  // The quiz takes the place of the notes, so the open one is stored first.
+  async function openQuiz() {
     if (await settle()) {
+      setQuizzing(true);
+    }
+  }
+
+  async function openFinish() {
+    if (await settleAll()) {
       setFinishError(null);
       setFinishing(true);
     }
@@ -217,7 +255,9 @@ function FocusLayer({ session }: { session: Session }) {
         colors={skill ? [skill.color] : []}
         paused={isPaused(state.timer, session.minutes)}
       />
-      {finishing ? (
+      {quizzing ? (
+        <CardQuiz decks={decks} onAnswer={answer} onExit={() => setQuizzing(false)} />
+      ) : finishing ? (
         <FocusFinish
           notes={notes}
           skillId={skill ? skill.id : null}
@@ -283,25 +323,34 @@ function FocusLayer({ session }: { session: Session }) {
               )}
               <FocusTimer minutes={session.minutes} value={state.timer} onChange={setTimer} />
             </section>
-            <FocusNotes
-              notes={notes}
-              selectedId={selectedId}
-              draft={draft}
-              problems={problems}
-              knownTags={tags}
-              busy={busy}
-              dirty={dirty}
-              onAdd={() => void add()}
-              onSelect={(id) => void select(id)}
-              onChange={(next, changed) => {
-                setDraft(next);
-                setProblems((current) => ({ ...current, [changed]: undefined }));
-              }}
-              onSave={() => void saveDraft(true)}
-              onDelete={() => void remove()}
-              onPagesSaved={reload}
-              settlePages={settlePages}
-            />
+            <div className="focus-side">
+              <FocusNotes
+                notes={notes}
+                selectedId={selectedId}
+                draft={draft}
+                problems={problems}
+                knownTags={tags}
+                busy={busy}
+                dirty={dirty}
+                onAdd={() => void add()}
+                onSelect={(id) => void select(id)}
+                onChange={(next, changed) => {
+                  setDraft(next);
+                  setProblems((current) => ({ ...current, [changed]: undefined }));
+                }}
+                onSave={() => void saveDraft(true)}
+                onDelete={() => void remove()}
+                onPagesSaved={reload}
+                settlePages={settlePages}
+              />
+              <FocusCards
+                cards={sessionCards}
+                entry={entry}
+                canQuiz={!busy && decks.some((deck) => deck.cards.length > 0)}
+                onQuiz={() => void openQuiz()}
+                onChanged={reloadCards}
+              />
+            </div>
           </div>
           <footer className="actionsrow focus-footer">
             <button

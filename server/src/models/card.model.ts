@@ -1,0 +1,32 @@
+import { createCollection, Provider } from "yappio";
+
+/**
+ * A learning card (see the shared `cards.ts`). `sessionId` is the session whose Focus it was
+ * made in; deleting a session, skill or experience entry only removes its id here.
+ */
+export type CardRecord = {
+  ownerId: string;
+  term: string;
+  description: string;
+  sessionId: string | null;
+  skillId: string | null;
+  experienceId: string | null;
+  /** How often in a row the card was known when due, and the local date it is due again. */
+  box: number;
+  due: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export default createCollection<CardRecord>("LlmonCard").withSchema({
+  ownerId: { ...Provider.String, required: true, index: true },
+  term: { ...Provider.String, required: true },
+  description: { ...Provider.String, required: true },
+  sessionId: { ...Provider.String, default: null },
+  skillId: { ...Provider.String, default: null },
+  experienceId: { ...Provider.String, default: null },
+  box: { ...Provider.Number, default: 0 },
+  due: { ...Provider.String, required: true },
+  createdAt: { ...Provider.Date, required: true },
+  updatedAt: { ...Provider.Date, required: true },
+});
