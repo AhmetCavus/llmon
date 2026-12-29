@@ -17,12 +17,21 @@ Starting or resuming the timer SHALL play a short chime, and the timer reaching 
 
 ### Requirement: Ambient sound
 
-Focus SHALL offer the ambient sounds waterfall, birds, waves, rain, calm tones, campfire, monsoon forest (rain with the animals of the forest), summer night, aurora, calm lake and mountains (with the calls of eagles and hawks). Animal calls and crackles SHALL stay in the background and never startle: no sound SHALL exceed the common peak. The chosen one SHALL fade in when the timer starts or resumes and fade out when it is paused, reset or finished. It SHALL loop without a gap, go on in a hidden tab and end when Focus is closed. The sounds SHALL come from llmon itself without a request to another service.
+Focus SHALL offer the ambient sounds waterfall, birds, waves, rain, calm tones, campfire, monsoon forest (rain with the animals of the forest), summer night, aurora, calm lake and mountains (with the calls of eagles and hawks). The chosen one SHALL fade in when the timer starts or resumes and fade out when it is paused, reset or finished. It SHALL loop without a gap, go on in a hidden tab and end when Focus is closed. The sounds SHALL come from llmon itself without a request to another service.
 
 #### Scenario: Start and pause
 
 - **WHEN** the learner starts the timer and later pauses it
 - **THEN** the ambient sound fades in with the start and out with the pause
+
+### Requirement: Calm single sounds
+
+Single sounds inside an ambient sound, such as animal calls, thunder and crackling wood, SHALL stay in the background and SHALL NOT startle: no ambient sound SHALL exceed the common peak.
+
+#### Scenario: A hawk calls
+
+- **WHEN** the mountains play and a hawk calls
+- **THEN** the call is heard within the wind, at no more than the common peak
 
 ### Requirement: Sound controls
 
