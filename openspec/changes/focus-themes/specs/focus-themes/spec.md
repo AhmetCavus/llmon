@@ -53,12 +53,12 @@ The forest SHALL show falling rain, trees with swaying leaves, and birds that fl
 
 ### Requirement: Deep sea
 
-The deep sea SHALL show moving light and water, sea life, and a camera that glides along the reef.
+The deep sea SHALL feel endless: open water without a seabed or a reef, a swarm of fish that never ends, more sea life in the distance, and a camera that glides forward without stopping, also where the film starts again.
 
 #### Scenario: Gliding
 
 - **WHEN** the learner watches the deep sea for some seconds
-- **THEN** the view of the reef has moved
+- **THEN** the camera has moved on and new fish have come out of the blue, and it never stops or turns back
 
 ### Requirement: Campfire
 
@@ -82,6 +82,20 @@ The header of Focus and the quiz SHALL name the current background and offer a b
 
 - **WHEN** the learner switches to the campfire in Focus and presses next sound afterwards
 - **THEN** the sound of a campfire plays with it, and then another sound while the campfire stays
+
+### Requirement: Recorded sounds
+
+The monsoon forest and the deep sea SHALL each have a sound of natural recordings instead of a computed one: rain, birds and distant thunder, and calm water below the surface with distant whales. They SHALL loop without a gap, keep the common peak and come from llmon itself. They SHALL NOT be part of the public repository. A missing one SHALL NOT be offered, and its background SHALL start rain or waves instead.
+
+#### Scenario: Deep sea
+
+- **WHEN** the learner switches to the deep sea in Focus
+- **THEN** the sound "Deep sea" plays, not the waves of a beach
+
+#### Scenario: No recordings
+
+- **WHEN** llmon is built without the recordings and the learner chose the monsoon forest before
+- **THEN** another sound plays, and next sound skips the missing ones
 
 ### Requirement: Backgrounds answer the learner
 

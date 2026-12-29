@@ -8,3 +8,6 @@
 - [x] 2.2 Replace the drawn scenes with `FocusFilm` and offer only the places whose film exists. Verify the cycle, a reload, motion off, reduced motion, a film that fails, a build without films, 360 px in German and the contrast at the peak of a surge.
 - [x] 2.3 Start the matching sound with a background. Verify all five, mute and next sound alone.
 - [x] 2.4 Update the copy, `AGENTS.md` and `README.md`, and run all checks again. Verify that `FocusAurora.tsx` is unchanged.
+- [x] 3.1 Replace the film of the deep sea with an endless swarm. Verify the sheet of frames, the seam, the brightness and the contrast at the peak of a surge.
+- [x] 3.2 Play recordings for the monsoon forest and the deep sea and remove the computed monsoon. Verify level, peak, seam, the switch with each background, mute, and a build without the files.
+- [x] 3.3 Update the copy, `AGENTS.md` and `README.md`, and run all checks again.

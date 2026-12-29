@@ -10,7 +10,7 @@ The aurora is one WebGL shader with its own runner (`FocusAurora`). `useStage` h
 
 ## Decisions
 
-**Every place is a film.** The first version drew the four places with shaders. The learner found them unrealistic, like games of the nineties, and more shader work would not change that. Each place is now a ten-second film in 1080p, generated from a chosen still that is both its first and its last frame. The seam that is left is blended into the file itself, so the browser only loops one muted video. The aurora keeps its shader.
+**Every place is a film.** The first version drew the four places with shaders. The learner found them unrealistic, like games of the nineties, and more shader work would not change that. Each place is now a film of ten seconds (the deep sea twenty) in 1080p, generated from a chosen still that is both its first and its last frame. The seam that is left is blended into the file itself, so the browser only loops one muted video. The aurora keeps its shader.
 
 **Films stay out of the repository.** The repository is public and under the AGPL, which lets anybody use its files commercially; the terms of the video model do not clearly allow to pass that on. The films lie in `web/src/assets/films/`, ignored by git and copied by the Docker build like any other file. `import.meta.glob` finds those that exist while building, so a place without its film is not offered and nothing breaks without them. The build gives them fingerprinted names, so browsers keep them.
 
@@ -20,7 +20,11 @@ The aurora is one WebGL shader with its own runner (`FocusAurora`). `useStage` h
 
 **Cues are light.** A film cannot send a hawk on request. `surge` is a slow swell of its light over some seconds, `meteor` a smaller one. While the timer is paused the film dims but keeps its speed: a slower film of 24 frames a second would stutter.
 
-**Place and sound go together.** Next background in Focus also chooses and starts the matching sound: aurora, eagle mountains, forest monsoon, waves for the deep sea, and campfire. Mute is respected, and next sound changes the sound alone.
+**Place and sound go together.** Next background in Focus also chooses and starts the matching sound: aurora, eagle mountains, forest monsoon, deep sea and campfire. Mute is respected, and next sound changes the sound alone.
+
+**Two sounds are recordings.** The computed monsoon sounded artificial: rain and animals have more detail than noise and tones can give. The forest and the deep sea are now mixed from generated recordings in layers (rain, birds, thunder; deep water, passing fish, whales). `recordings.ts` finds the files as `films.ts` does, and `renderLoop` blends the end into the start and sets the level as for every other sound. They are treated like the films: ignored by git, not offered when missing.
+
+**The deep sea never arrives.** The first film passed a reef and had to come back. In open water nothing marks a place, so a camera that only glides forward through a swarm can end where it began.
 
 **Scenes keep their natural colours.** Only the aurora takes the goal's colour; a pink forest would not read as a forest.
 
