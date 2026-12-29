@@ -144,6 +144,9 @@ const CHORDS = [
   [82.41, 164.81, 207.65, 246.94, 369.99],
 ] as const;
 
+/** The loop holds the row of chords twice. */
+const CHORD_SECONDS = LOOP_SECONDS / (CHORDS.length * 2);
+
 export const calm: Scene = (context, out) => {
   const hall = space(context, 4);
   chain(hall, gain(context, 0.12), out);
@@ -151,7 +154,7 @@ export const calm: Scene = (context, out) => {
   warm.connect(out);
   warm.connect(hall);
   sway(context, warm.frequency, 23, 260);
-  const each = LOOP_SECONDS / CHORDS.length;
+  const each = CHORD_SECONDS;
   // One more than fits, so the seam blends the first chord with itself.
   for (let index = 0; index * each < LENGTH; index += 1) {
     const at = index * each;

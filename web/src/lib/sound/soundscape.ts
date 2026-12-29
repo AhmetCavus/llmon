@@ -1,4 +1,6 @@
+import { playCalls } from "./callPlayer";
 import { renderLoop, type AmbientSound } from "./loops";
+import { isRecorded, loadCalls } from "./recordings";
 
 export type Chime = "start" | "done";
 
@@ -24,6 +26,21 @@ const OVERTONES = [
   { ratio: 5.4, share: 0.1 },
 ] as const;
 
+interface Prepared {
+  sound: AmbientSound;
+  loop: AudioBuffer;
+  /** The single calls over the loop; only recordings have them. */
+  calls: AudioBuffer | null;
+}
+
+async function prepare(sound: AmbientSound): Promise<Prepared> {
+  const [loop, calls] = await Promise.all([
+    renderLoop(sound),
+    isRecorded(sound) ? loadCalls(sound) : null,
+  ]);
+  return { sound, loop, calls };
+}
+
 /**
  * Plays Focus's sounds: one ambient loop at a time, blended into the next, and the chimes over
  * it. Create it on a click, since browsers keep a page silent until then.
@@ -33,8 +50,12 @@ export function createSoundscape(muted: boolean) {
   const master = context.createGain();
   master.gain.value = muted ? 0 : 1;
   master.connect(context.destination);
-  let current: { source: AudioBufferSourceNode; level: GainNode } | null = null;
-  let last: { sound: AmbientSound; loop: AudioBuffer } | null = null;
+  let current: {
+    source: AudioBufferSourceNode;
+    level: GainNode;
+    endCalls: ((at: number) => void) | null;
+  } | null = null;
+  let last: Prepared | null = null;
   /** Counts the requests, so a loop that is ready too late is dropped. */
   let request = 0;
 
@@ -53,7 +74,9 @@ export function createSoundscape(muted: boolean) {
   function silence() {
     if (current) {
       fade(current.level.gain, 0, FADE_OUT_SECONDS);
-      current.source.stop(context.currentTime + FADE_OUT_SECONDS * 1.5);
+      const end = context.currentTime + FADE_OUT_SECONDS * 1.5;
+      current.source.stop(end);
+      current.endCalls?.(end);
       current = null;
     }
   }
@@ -63,21 +86,25 @@ export function createSoundscape(muted: boolean) {
     async play(sound: AmbientSound): Promise<void> {
       const mine = ++request;
       wake();
-      const loop = last?.sound === sound ? last.loop : await renderLoop(sound);
+      const prepared = last?.sound === sound ? last : await prepare(sound);
       if (mine !== request) {
         return;
       }
-      last = { sound, loop };
+      last = prepared;
       silence();
       const source = context.createBufferSource();
-      source.buffer = loop;
+      source.buffer = prepared.loop;
       source.loop = true;
       const level = context.createGain();
       level.gain.value = 0;
       source.connect(level).connect(master);
       source.start();
       fade(level.gain, 1, FADE_IN_SECONDS);
-      current = { source, level };
+      const endCalls =
+        prepared.calls && isRecorded(sound)
+          ? playCalls(context, prepared.calls, sound, level)
+          : null;
+      current = { source, level, endCalls };
     },
     stop() {
       request += 1;
@@ -108,6 +135,7 @@ export function createSoundscape(muted: boolean) {
     /** Fades everything out and gives the audio device back. */
     dispose() {
       request += 1;
+      silence();
       fade(master.gain, 0, 0.4);
       window.setTimeout(() => void context.close(), 500);
     },

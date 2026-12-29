@@ -1,6 +1,6 @@
 import * as nature from "./natureScenes";
-import { LENGTH, LOOP_SECONDS, RATE, SEAM_SECONDS, type Scene } from "./nodes";
-import { hasRecording, isRecorded, loadRecording, type RecordedSound } from "./recordings";
+import { LENGTH, RATE, SEAM_SECONDS, type Scene } from "./nodes";
+import { hasRecording, isRecorded, loadBackground, type RecordedSound } from "./recordings";
 import * as basic from "./scenes";
 
 /**
@@ -51,7 +51,7 @@ const SCENES: Record<Exclude<AmbientSound, RecordedSound>, Scene> = { ...basic, 
 async function render(sound: AmbientSound): Promise<AudioBuffer> {
   const context = new OfflineAudioContext(2, RATE * LENGTH, RATE);
   if (isRecorded(sound)) {
-    return loadRecording(sound, context);
+    return loadBackground(sound, context);
   }
   SCENES[sound](context, context.destination);
   return context.startRendering();
@@ -60,12 +60,12 @@ async function render(sound: AmbientSound): Promise<AudioBuffer> {
 /** Prepares a sound as a loop without a gap, at its level. */
 export async function renderLoop(sound: AmbientSound): Promise<AudioBuffer> {
   const rendered = await render(sound);
+  const seam = RATE * SEAM_SECONDS;
   const loop = new AudioBuffer({
-    length: RATE * LOOP_SECONDS,
+    length: rendered.length - seam,
     numberOfChannels: 2,
     sampleRate: RATE,
   });
-  const seam = RATE * SEAM_SECONDS;
   let energy = 0;
   let peak = 0;
   for (let side = 0; side < 2; side += 1) {
