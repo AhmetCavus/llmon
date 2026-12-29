@@ -25,5 +25,5 @@ The aurora is one WebGL shader with one clock. The timer counts in `FocusTimer`,
 ## Risks / Trade-offs
 
 - [Browsers block sound before the first click] → After a reload with a running timer the sound waits for Play.
-- [Generated birds sound less natural than recordings] → Accepted for now; see above.
+- [Generated animals (birds, frogs, eagles, owls) sound less natural than recordings] → Accepted for now; see above.
 - [A brighter surge lowers contrast] → The contrast is measured at the peak of a surge.
