@@ -22,9 +22,11 @@ The aurora is one WebGL shader with its own runner (`FocusAurora`). `useStage` h
 
 **Place and sound go together.** Next background in Focus also chooses and starts the matching sound: aurora, eagle mountains, forest monsoon, deep sea and campfire. Mute is respected, and next sound changes the sound alone.
 
-**Four sounds are recordings.** The computed ones sounded artificial: rain, fire and animals have more detail than noise and tones can give. They are mixed from generated recordings and treated like the films: ignored by git, not offered when missing.
+**Three sounds are recordings.** The computed campfire and monsoon sounded artificial: rain and fire have more detail than noise and tones can give. The computed eagle mountains were liked better than a recording and stay as they were. They are mixed from generated recordings and treated like the films: ignored by git, not offered when missing.
 
-**A background and single calls.** A loop of one minute was noticed as a loop, above all by its animals. Each recording is now a background of two and a half minutes without anything that stands out, and a sheet of about ten calls. `callPlayer.ts` plays them at random times with small changes of pitch, loudness and side, planned two and a half minutes ahead because hidden tabs slow timers down. One very long file would only repeat later and need far more memory. The loops of the computed sounds are two minutes long now.
+**A background and single calls.** A loop of one minute was noticed as a loop, above all by its animals. Each recording is now a background of two and a half minutes without anything that stands out, and a sheet of about ten calls. `callPlayer.ts` plays them at random times with small changes of pitch, loudness and side, planned two and a half minutes ahead because hidden tabs slow timers down. One very long file would only repeat later and need far more memory.
+
+**Computed sounds never end.** A loop of five minutes took nine seconds to compute. Instead the first minute plays as soon as it is ready, and while a part plays the next one is computed and blended in (`partPlayer.ts`). The end of a part starts the next computation, because hidden tabs slow timers down. All parts get the factor of the first, so the wind stays equally loud.
 
 The deep sea has no calls. Its first mix, with passing fish and whales, sounded like a modem: thin chirping tones between 1 and 4 kHz. It is only deep, muffled water now.
 

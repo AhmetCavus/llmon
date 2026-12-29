@@ -85,7 +85,7 @@ The header of Focus and the quiz SHALL name the current background and offer a b
 
 ### Requirement: Recorded sounds
 
-The campfire, the monsoon forest, the deep sea and the eagle mountains SHALL each have a sound of natural recordings instead of a computed one. They SHALL loop without a gap, keep the common peak and come from llmon itself. They SHALL NOT be part of the public repository. A missing one SHALL NOT be offered, and its background SHALL start a computed sound instead.
+The campfire, the monsoon forest and the deep sea SHALL each have a sound of natural recordings instead of a computed one. They SHALL loop without a gap, keep the common peak and come from llmon itself. They SHALL NOT be part of the public repository. A missing one SHALL NOT be offered, and its background SHALL start a computed sound instead.
 
 #### Scenario: Deep sea
 
@@ -99,7 +99,7 @@ The campfire, the monsoon forest, the deep sea and the eagle mountains SHALL eac
 
 ### Requirement: Sounds without a pattern
 
-No ambient sound SHALL repeat within less than two minutes. In the recorded ones, single sounds, such as calls of animals, thunder and cracking wood, SHALL come at random times over a longer background, never the same one twice in a row, also in a hidden tab, and SHALL end with the sound.
+A computed sound SHALL go on without an end and without repeating: each minute is newly made and blended into the one before, equally loud. In the recorded ones, single sounds, such as calls of animals, thunder and cracking wood, SHALL come at random times over a background of at least two minutes, never the same one twice in a row. Both SHALL work in a hidden tab and SHALL end with the sound.
 
 #### Scenario: A long session
 

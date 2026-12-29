@@ -11,5 +11,6 @@
 - [x] 3.1 Let the film of the deep sea glide only forward. Verify the frames between the original ones, the melt, the brightness and the contrast at the peak of a surge.
 - [x] 3.2 Play recordings for the monsoon forest and the deep sea and remove the computed monsoon. Verify level, peak, seam, the switch with each background, mute, and a build without the files.
 - [x] 3.3 Update the copy, `AGENTS.md` and `README.md`, and run all checks again.
-- [x] 4.1 Mix long backgrounds and sheets of calls for the four recorded sounds, play the calls at random and remove the computed campfire and mountains. Verify level, peak and seam of every sound, the times of the calls, pause, mute, closing, a hidden tab's timers and a build without the files.
+- [x] 4.1 Mix long backgrounds and sheets of calls for the recorded sounds, play the calls at random and remove the computed campfire. Verify level, peak and seam of every sound, the times of the calls, pause, mute, closing, a hidden tab's timers and a build without the files.
 - [x] 4.2 Update `AGENTS.md` and `README.md` and run all checks again.
+- [x] 4.3 Bring back the computed eagle mountains and play computed sounds as endless new parts. Verify that the scene is unchanged, and the level over the change of parts, the time until each sound starts, and stopping.
