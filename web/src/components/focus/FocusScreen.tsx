@@ -18,7 +18,7 @@ import {
   type MaterialDraft,
   type MaterialProblems,
 } from "../materials/MaterialFields";
-import { FocusAurora } from "./FocusAurora";
+import { FocusBackdrop } from "./FocusBackdrop";
 import { FocusCards, useCardEntry } from "./FocusCards";
 import { FocusFinish, type FinishChoice } from "./FocusFinish";
 import type { SettlePages } from "./FocusNotePages";
@@ -26,7 +26,8 @@ import { FocusNotes } from "./FocusNotes";
 import { FocusTimer } from "./FocusTimer";
 import { isPaused, useFocusState, useTimerEnd, type FocusTimerState } from "./focusState";
 import { SoundControls } from "./SoundControls";
-import { MotionAction, useStage } from "./useStage";
+import { StageControls } from "./StageControls";
+import { useStage } from "./useStage";
 
 const EDUCATION = "/education";
 /** A timer that ended longer ago, such as before a reload, ends without its chime. */
@@ -92,12 +93,13 @@ function FocusLayer({ session }: { session: Session }) {
   const stored = notes.find((note) => note.id === selectedId) ?? null;
   const dirty = Boolean(draft && stored && !sameDraft(draft, draftOf(stored)));
   const sound = useFocusSound();
-  const { cue, signal, moving, toggleMotion } = useStage();
+  const stage = useStage();
+  const { signal } = stage;
   const setTimer = useCallback(
     (timer: FocusTimerState) => setState((current) => ({ ...current, timer })),
     [setState],
   );
-  /** The learner started, resumed, paused or reset the timer: sound and aurora follow. */
+  /** The learner started, resumed, paused or reset the timer: sound and background follow. */
   function changeTimer(timer: FocusTimerState) {
     setTimer(timer);
     if (timer.endsAt === null) {
@@ -296,15 +298,14 @@ function FocusLayer({ session }: { session: Session }) {
       actions={
         <>
           <SoundControls sound={sound} />
-          <MotionAction moving={moving} onToggle={toggleMotion} />
+          <StageControls stage={stage} />
         </>
       }
     >
-      <FocusAurora
-        colors={stageColor ? [stageColor] : []}
+      <FocusBackdrop
+        stage={stage}
+        color={stageColor ?? null}
         paused={isPaused(state.timer, session.minutes)}
-        moving={moving}
-        cue={cue}
       />
       {quizzing ? (
         <CardQuiz

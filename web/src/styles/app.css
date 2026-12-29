@@ -2795,24 +2795,57 @@ th .skill-pick input {
     opacity: 0.32;
   }
 }
+/* The other backgrounds (FocusScene.tsx): the colours of their glow, and a soft start. */
+.focus-ambient[class*="scene-"] canvas {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.focus-ambient[class*="scene-"].is-drawn canvas {
+  opacity: 1;
+}
+.scene-mountains {
+  --focus-flow: #6d4a6a, #d98a4e, #6d4a6a;
+  background: linear-gradient(to top, #2a2740, #1c1a33);
+}
+.scene-monsoon {
+  --focus-flow: #1f5a3f, #7fa893, #1f5a3f;
+  background: linear-gradient(to top, #0a1a12, #10281d);
+}
+.scene-deepSea {
+  --focus-flow: #0e5a78, #2f9db5, #0e5a78;
+  background: linear-gradient(to top, #03121f, #06304a);
+}
+.scene-campfire {
+  --focus-flow: #3a1a08, #e07a22, #3a1a08;
+  background: linear-gradient(to top, #1a0d05, #070811);
+}
 /* Paused timer: the light dims and slows down until it resumes. */
 .focus-ambient.is-paused {
   filter: brightness(0.6) saturate(0.7);
 }
-.sound-controls {
+.sound-controls,
+.stage-controls {
   display: flex;
   align-items: center;
   gap: 0.3rem;
 }
-.sound-controls .meta {
+.sound-controls .meta,
+.stage-controls .meta {
   margin-right: 0.3rem;
   white-space: nowrap;
+}
+/* Muting stands in a row of controls, unlike deleting. */
+.sound-controls .dialog-action {
+  margin-right: 0;
 }
 @media (max-width: 720px) {
   .modal-full .dialog-head > header {
     flex-wrap: wrap;
   }
   .modal-full .dialog-actions {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     margin-left: auto;
   }
 }
@@ -2822,6 +2855,11 @@ th .skill-pick input {
  */
 .modal-full {
   --muted: var(--sub);
+  --behind: 0.6;
+}
+/* The sun and the fire are brighter than the aurora. */
+.modal-full:has(.focus-ambient[class*="scene-"]) {
+  --behind: 0.45;
 }
 .modal-full .dialog-head,
 .modal-full .focus-session,
@@ -2831,8 +2869,8 @@ th .skill-pick input {
 .modal-full .quiz-card,
 .modal-full .quiz-progress {
   background: color-mix(in srgb, var(--raised) 62%, transparent);
-  -webkit-backdrop-filter: blur(18px) brightness(0.6);
-  backdrop-filter: blur(18px) brightness(0.6);
+  -webkit-backdrop-filter: blur(18px) brightness(var(--behind));
+  backdrop-filter: blur(18px) brightness(var(--behind));
   border: 1px solid var(--line);
   border-radius: 14px;
 }

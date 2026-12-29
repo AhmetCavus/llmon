@@ -14,12 +14,14 @@ export function SoundControls({ sound }: { sound: FocusSound }) {
       <DialogAction
         icon={sound.playing ? "pause" : "play"}
         label={sound.playing ? text.pause : text.play}
+        tone="primary"
         onClick={sound.toggle}
       />
-      <DialogAction icon="skip" label={text.next} onClick={sound.next} />
+      <DialogAction icon="skip" label={text.next} tone="secondary" onClick={sound.next} />
       <DialogAction
         icon={sound.muted ? "speakerOff" : "speaker"}
         label={sound.muted ? text.unmute : text.mute}
+        tone="destructive"
         onClick={sound.toggleMuted}
       />
     </div>

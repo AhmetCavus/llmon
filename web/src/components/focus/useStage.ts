@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
-import { usePreferences } from "../../lib/preferences";
 import { readStored, writeStored } from "../../lib/storage";
-import { DialogAction } from "../Dialog";
+import { FOCUS_THEMES, type FocusTheme } from "./themes";
 
 const MOTION_KEY = "llmon-focus-motion";
+const THEME_KEY = "llmon-focus-theme";
 
-/** What the aurora answers: a surge of light for the timer, a shooting star for a step or card. */
+/**
+ * What the background answers: a surge of light for the timer, and a shooting star for a step or
+ * a card. The other themes answer with a swell of their light and a visitor.
+ */
 export type AuroraCue = { kind: "surge" | "meteor"; id: number };
 
 /**
- * The state of the dark stage behind Focus and the quiz: the last cue for the aurora, and
- * whether it moves. The learner's choice counts, before it the system's reduced motion.
+ * The state of the dark stage behind Focus and the quiz: the theme, the last cue for
+ * it, and whether it moves. The learner's choice counts, before it the system's reduced motion.
  */
 export function useStage() {
+  const [theme, setTheme] = useState<FocusTheme>(
+    () => FOCUS_THEMES.find((name) => name === readStored(THEME_KEY)) ?? "aurora",
+  );
   const [cue, setCue] = useState<AuroraCue | null>(null);
   const [chosen, setChosen] = useState(() => readStored(MOTION_KEY));
   const [isReduced, setReduced] = useState(
@@ -34,17 +40,12 @@ export function useStage() {
     setChosen(next);
     writeStored(MOTION_KEY, next);
   };
-  return { cue, signal, moving, toggleMotion };
-}
-
-/** Turns the motion of the aurora on or off, in the header of Focus and the quiz. */
-export function MotionAction({ moving, onToggle }: { moving: boolean; onToggle: () => void }) {
-  const { copy } = usePreferences();
-  return (
-    <DialogAction
-      icon={moving ? "motion" : "motionOff"}
-      label={moving ? copy.focus.motionOff : copy.focus.motionOn}
-      onClick={onToggle}
-    />
-  );
+  const nextTheme = () => {
+    const following = FOCUS_THEMES[(FOCUS_THEMES.indexOf(theme) + 1) % FOCUS_THEMES.length]!;
+    setTheme(following);
+    writeStored(THEME_KEY, following);
+    // What the last theme answered is over; the next one must not repeat it.
+    setCue(null);
+  };
+  return { theme, nextTheme, cue, signal, moving, toggleMotion };
 }

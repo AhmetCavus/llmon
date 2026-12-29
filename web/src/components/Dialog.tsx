@@ -124,7 +124,7 @@ export function DialogAction({
   icon: IconName;
   label: string;
   /** The button's role colour; outlined without one. */
-  tone?: "primary" | "destructive";
+  tone?: "primary" | "secondary" | "tertiary" | "success" | "destructive";
   /** The id of the form this action submits, instead of `onClick`. */
   form?: string;
   onClick?: () => void;
