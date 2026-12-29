@@ -4,3 +4,7 @@
 - [x] 1.2 Add the switch with its name to Focus and the quiz and remember the choice. Verify next through all five and back, a reload, and the header at 360 px in German.
 - [x] 1.3 Colour the control buttons. Verify both states of each and the icon contrast.
 - [x] 1.4 Update the copy, the storage texts, `AGENTS.md` and `README.md`, and run `npm run check`, `npm test`, `npm run build` and `npm run test:database`. Verify that all pass and that `FocusAurora.tsx` is unchanged.
+- [ ] 2.1 Generate the four films, blend their seams and store them outside git. Verify the seam, the brightness over the loop and every frame sheet by eye.
+- [ ] 2.2 Replace the drawn scenes with `FocusFilm` and offer only the places whose film exists. Verify the cycle, a reload, motion off, reduced motion, a film that fails, a build without films, 360 px in German and the contrast at the peak of a surge.
+- [ ] 2.3 Start the matching sound with a background. Verify all five, mute and next sound alone.
+- [ ] 2.4 Update the copy, `AGENTS.md` and `README.md`, and run all checks again. Verify that `FocusAurora.tsx` is unchanged.
