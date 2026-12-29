@@ -2795,13 +2795,29 @@ th .skill-pick input {
     opacity: 0.32;
   }
 }
-/* The other backgrounds (FocusScene.tsx): the colours of their glow, and a soft start. */
-.focus-ambient[class*="scene-"] canvas {
+/* The other backgrounds (FocusFilm.tsx): a film over its still, a soft start, and the colours of the glow without them. */
+.film,
+.film > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.film {
   opacity: 0;
   transition: opacity 0.9s ease;
 }
-.focus-ambient[class*="scene-"].is-drawn canvas {
+.is-drawn .film {
   opacity: 1;
+}
+.stage-name {
+  display: grid;
+  justify-items: end;
+  line-height: 1.25;
+}
+.stage-name small {
+  font-size: 0.7rem;
 }
 .scene-mountains {
   --focus-flow: #6d4a6a, #d98a4e, #6d4a6a;

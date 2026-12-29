@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { readStored, writeStored } from "../../lib/storage";
-import { FOCUS_THEMES, type FocusTheme } from "./themes";
+import { OFFERED_THEMES } from "./films";
+import type { FocusTheme } from "./themes";
 
 const MOTION_KEY = "llmon-focus-motion";
 const THEME_KEY = "llmon-focus-theme";
 
 /**
  * What the background answers: a surge of light for the timer, and a shooting star for a step or
- * a card. The other themes answer with a swell of their light and a visitor.
+ * a card. The films answer with a larger and a smaller swell of their light.
  */
 export type AuroraCue = { kind: "surge" | "meteor"; id: number };
 
@@ -17,7 +18,7 @@ export type AuroraCue = { kind: "surge" | "meteor"; id: number };
  */
 export function useStage() {
   const [theme, setTheme] = useState<FocusTheme>(
-    () => FOCUS_THEMES.find((name) => name === readStored(THEME_KEY)) ?? "aurora",
+    () => OFFERED_THEMES.find((name) => name === readStored(THEME_KEY)) ?? "aurora",
   );
   const [cue, setCue] = useState<AuroraCue | null>(null);
   const [chosen, setChosen] = useState(() => readStored(MOTION_KEY));
@@ -40,12 +41,14 @@ export function useStage() {
     setChosen(next);
     writeStored(MOTION_KEY, next);
   };
+  /** Switches to the next background and says which one it is. */
   const nextTheme = () => {
-    const following = FOCUS_THEMES[(FOCUS_THEMES.indexOf(theme) + 1) % FOCUS_THEMES.length]!;
+    const following = OFFERED_THEMES[(OFFERED_THEMES.indexOf(theme) + 1) % OFFERED_THEMES.length]!;
     setTheme(following);
     writeStored(THEME_KEY, following);
     // What the last theme answered is over; the next one must not repeat it.
     setCue(null);
+    return following;
   };
   return { theme, nextTheme, cue, signal, moving, toggleMotion };
 }

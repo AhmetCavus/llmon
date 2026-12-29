@@ -53,6 +53,16 @@ export function useFocusSound() {
     scape.current?.stop();
   }, []);
 
+  /** Changes to this sound, remembers it and plays it. */
+  const choose = useCallback(
+    (name: AmbientSound) => {
+      setSound(name);
+      writeStored(SOUND_KEY, name);
+      play(name);
+    },
+    [play],
+  );
+
   const chime = useCallback(
     (kind: "start" | "done") => {
       if (canSound()) {
@@ -89,16 +99,12 @@ export function useFocusSound() {
         mute(false);
         play(sound);
       },
-      next: () => {
-        const following =
-          AMBIENT_SOUNDS[(AMBIENT_SOUNDS.indexOf(sound) + 1) % AMBIENT_SOUNDS.length]!;
-        setSound(following);
-        writeStored(SOUND_KEY, following);
-        play(following);
-      },
+      choose,
+      next: () =>
+        choose(AMBIENT_SOUNDS[(AMBIENT_SOUNDS.indexOf(sound) + 1) % AMBIENT_SOUNDS.length]!),
       toggleMuted: () => mute(!muted),
     }),
-    [chime, mute, muted, play, playing, sound, stop],
+    [chime, choose, mute, muted, play, playing, sound, stop],
   );
 }
 export type FocusSound = ReturnType<typeof useFocusSound>;

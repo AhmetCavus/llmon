@@ -1153,6 +1153,7 @@ export const de: Copy = {
         campfire: "Lagerfeuer",
       },
       next: "Nächster Hintergrund",
+      credit: "Generiert von Kling AI",
     },
     motionOn: "Bewegten Hintergrund einschalten",
     motionOff: "Bewegten Hintergrund ausschalten",
