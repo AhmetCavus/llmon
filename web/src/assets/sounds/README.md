@@ -1,9 +1,9 @@
 # Recorded sounds of Focus
 
-Four ambient sounds are files here: `campfire`, `monsoon`, `deepSea` and `mountains`.
+Three ambient sounds are files here: `campfire`, `monsoon` and `deepSea`.
 
 - `<name>.mp3`: the background, about two and a half minutes in stereo. llmon blends the last four seconds into the first ones, so it needs no seamless end.
-- `<name>-calls.mp3`, for all but the deep sea: single calls in places of equal length, each starting shortly after its place begins. The length of a place is `slot` in `web/src/lib/sound/callPlayer.ts`: 3 seconds for the campfire, 9 for the monsoon and 8 for the mountains.
+- `<name>-calls.mp3`, for all but the deep sea: single calls in places of equal length, each starting shortly after its place begins. The length of a place is `slot` in `web/src/lib/sound/callPlayer.ts`: 3 seconds for the campfire and 9 for the monsoon.
 
 All other sounds are computed in the browser.
 

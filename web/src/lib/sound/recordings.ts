@@ -6,10 +6,10 @@ import { RATE } from "./nodes";
  * They are not in the public repository (see `assets/sounds/README.md`), so any of them
  * can be missing.
  */
-export const RECORDED_SOUNDS = ["campfire", "monsoon", "deepSea", "mountains"] as const;
+export const RECORDED_SOUNDS = ["campfire", "monsoon", "deepSea"] as const;
 export type RecordedSound = (typeof RECORDED_SOUNDS)[number];
 /** Those with single calls; the deep sea is only water. */
-export const CALLING_SOUNDS = ["campfire", "monsoon", "mountains"] as const;
+export const CALLING_SOUNDS = ["campfire", "monsoon"] as const;
 export type CallingSound = (typeof CALLING_SOUNDS)[number];
 
 const FILES = import.meta.glob<string>("../../assets/sounds/*.mp3", {

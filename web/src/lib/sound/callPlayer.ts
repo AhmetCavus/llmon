@@ -13,7 +13,6 @@ interface CallPlan {
 const PLANS: Record<CallingSound, CallPlan> = {
   campfire: { slot: 3, pause: [1, 9], level: 0.16 },
   monsoon: { slot: 9, pause: [2, 16], level: 0.1 },
-  mountains: { slot: 8, pause: [7, 30], level: 0.11 },
 };
 /** The peak of every call on a sheet. */
 const SHEET_PEAK = 0.8;

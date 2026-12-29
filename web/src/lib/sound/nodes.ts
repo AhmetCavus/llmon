@@ -1,7 +1,7 @@
 /** Building blocks of the ambient sounds. */
 export const RATE = 32_000;
-export const LOOP_SECONDS = 120;
-/** Rendered beyond the loop's end and blended into its start. */
+export const LOOP_SECONDS = 60;
+/** Rendered beyond the end of a part and blended into the start of what follows. */
 export const SEAM_SECONDS = 4;
 export const LENGTH = LOOP_SECONDS + SEAM_SECONDS;
 

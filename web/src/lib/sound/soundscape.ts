@@ -1,6 +1,7 @@
 import { playCalls } from "./callPlayer";
-import { renderLoop, type AmbientSound } from "./loops";
-import { hasCalls, loadCalls } from "./recordings";
+import { partMaker, recordedLoop, type AmbientSound } from "./loops";
+import { playParts } from "./partPlayer";
+import { hasCalls, isRecorded, loadCalls } from "./recordings";
 
 export type Chime = "start" | "done";
 
@@ -26,23 +27,41 @@ const OVERTONES = [
   { ratio: 5.4, share: 0.1 },
 ] as const;
 
+/** A sound that is ready to play: `start` plays it into a node and returns what ends it. */
 interface Prepared {
   sound: AmbientSound;
-  loop: AudioBuffer;
-  /** The single calls over the loop; only some recordings have them. */
-  calls: AudioBuffer | null;
+  start: (context: AudioContext, out: AudioNode) => (at: number) => void;
 }
 
 async function prepare(sound: AmbientSound): Promise<Prepared> {
+  if (!isRecorded(sound)) {
+    const compute = partMaker(sound);
+    const first = await compute();
+    return { sound, start: (context, out) => playParts(context, first, compute, out) };
+  }
   const [loop, calls] = await Promise.all([
-    renderLoop(sound),
+    recordedLoop(sound),
     hasCalls(sound) ? loadCalls(sound) : null,
   ]);
-  return { sound, loop, calls };
+  return {
+    sound,
+    start: (context, out) => {
+      const source = context.createBufferSource();
+      source.buffer = loop;
+      source.loop = true;
+      source.connect(out);
+      source.start();
+      const endCalls = calls && hasCalls(sound) ? playCalls(context, calls, sound, out) : null;
+      return (at) => {
+        source.stop(at);
+        endCalls?.(at);
+      };
+    },
+  };
 }
 
 /**
- * Plays Focus's sounds: one ambient loop at a time, blended into the next, and the chimes over
+ * Plays Focus's sounds: one ambient sound at a time, blended into the next, and the chimes over
  * it. Create it on a click, since browsers keep a page silent until then.
  */
 export function createSoundscape(muted: boolean) {
@@ -50,11 +69,7 @@ export function createSoundscape(muted: boolean) {
   const master = context.createGain();
   master.gain.value = muted ? 0 : 1;
   master.connect(context.destination);
-  let current: {
-    source: AudioBufferSourceNode;
-    level: GainNode;
-    endCalls: ((at: number) => void) | null;
-  } | null = null;
+  let current: { level: GainNode; end: (at: number) => void } | null = null;
   let last: Prepared | null = null;
   /** Counts the requests, so a loop that is ready too late is dropped. */
   let request = 0;
@@ -74,9 +89,7 @@ export function createSoundscape(muted: boolean) {
   function silence() {
     if (current) {
       fade(current.level.gain, 0, FADE_OUT_SECONDS);
-      const end = context.currentTime + FADE_OUT_SECONDS * 1.5;
-      current.source.stop(end);
-      current.endCalls?.(end);
+      current.end(context.currentTime + FADE_OUT_SECONDS * 1.5);
       current = null;
     }
   }
@@ -92,17 +105,11 @@ export function createSoundscape(muted: boolean) {
       }
       last = prepared;
       silence();
-      const source = context.createBufferSource();
-      source.buffer = prepared.loop;
-      source.loop = true;
       const level = context.createGain();
       level.gain.value = 0;
-      source.connect(level).connect(master);
-      source.start();
+      level.connect(master);
       fade(level.gain, 1, FADE_IN_SECONDS);
-      const endCalls =
-        prepared.calls && hasCalls(sound) ? playCalls(context, prepared.calls, sound, level) : null;
-      current = { source, level, endCalls };
+      current = { level, end: prepared.start(context, level) };
     },
     stop() {
       request += 1;

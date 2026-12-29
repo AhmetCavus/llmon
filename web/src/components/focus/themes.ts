@@ -16,7 +16,6 @@ const THEME_SOUNDS: Record<FocusTheme, AmbientSound> = {
 };
 /** What plays instead when this build lacks the recording. */
 const STAND_INS: Partial<Record<AmbientSound, AmbientSound>> = {
-  mountains: "birds",
   monsoon: "rain",
   deepSea: "waves",
   campfire: "summerNight",

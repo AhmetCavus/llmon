@@ -193,3 +193,70 @@ export const lake: Scene = (context, out) => {
     chirp(context, loon, at + 2.25, 0.9, [870, 640, 600], 0.7);
   });
 };
+
+/** The scream of a hawk: a long falling note, made hoarse by a fast tremble. */
+function scream(context: OfflineAudioContext, out: AudioNode, at: number, pitch: number) {
+  const seconds = between(1.1, 1.6);
+  const steps = 160;
+  const glide = Array.from({ length: steps }, (_, step) => {
+    const part = step / (steps - 1);
+    const fall = part < 0.12 ? 0.8 + part * 1.9 : 1.03 - (part - 0.12) * 0.42;
+    return pitch * fall * between(0.975, 1.025);
+  });
+  chirp(context, out, at, seconds, glide, 0.5);
+  chirp(
+    context,
+    out,
+    at,
+    seconds,
+    glide.map((step) => step * 1.5),
+    0.12,
+  );
+  chirp(
+    context,
+    out,
+    at,
+    seconds,
+    glide.map((step) => step * 2),
+    0.16,
+  );
+}
+
+/** High mountains: wind around the peaks, and eagles and hawks that echo from the walls. */
+export const mountains: Scene = (context, out) => {
+  chain(noise(context, "brown"), filter(context, "lowpass", 260), gain(context, 0.28), out);
+  for (const [side, tone, seconds] of [
+    [-0.6, 420, 13],
+    [0.6, 620, 17.7],
+  ] as const) {
+    const gust = gain(context, 0.12);
+    const whistle = filter(context, "bandpass", tone, 1.6);
+    chain(noise(context, "white"), whistle, gust, pan(context, side), out);
+    sway(context, whistle.frequency, seconds, tone * 0.35);
+    sway(context, gust.gain, seconds * 0.8, 0.07);
+    sway(context, gust.gain, seconds * 0.29, 0.03);
+  }
+  const air = space(context, 3.5);
+  chain(air, gain(context, 0.22), out);
+  // The opposite wall answers a moment later, softer and duller.
+  const wall = context.createDelay(1);
+  wall.delayTime.value = 0.62;
+  chain(air, wall, filter(context, "lowpass", 2400), gain(context, 0.16), out);
+
+  // An eagle: a row of high, thin whistles that sinks.
+  const eagle = place(context, out, air, -0.35, 0.13, 0.5);
+  nowAndThen(between(3, 7), 13, 20, (at) => {
+    const pitch = between(2300, 2600);
+    const notes = Math.round(between(5, 8));
+    for (let count = 0; count < notes; count += 1) {
+      const height = pitch * (1.08 - count * 0.03);
+      const time = at + count * between(0.2, 0.24);
+      chirp(context, eagle, time, 0.15, [height * 0.86, height * 1.12, height * 0.82], 0.75);
+    }
+  });
+  // Two hawks, one much farther away.
+  const hawk = place(context, out, air, 0.4, 0.15, 0.5);
+  nowAndThen(between(9, 13), 17, 25, (at) => scream(context, hawk, at, between(2500, 2800)));
+  const farHawk = place(context, out, air, 0.75, 0.03, 0.26);
+  nowAndThen(between(15, 20), 19, 28, (at) => scream(context, farHawk, at, between(2700, 3000)));
+};
