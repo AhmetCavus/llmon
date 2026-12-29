@@ -9,7 +9,7 @@ The aurora moves so slowly that it reads as a still picture, and it stands compl
 - The aurora flows about three times as fast, with waves of light running along the curtains and a shooting star now and then.
 - It answers the learner: starting the timer and reaching its end send a surge of light across the sky; a ticked step or a known card sends a shooting star.
 - A button in Focus and the quiz turns the motion on or off. Until it is used, the system's reduced motion setting decides.
-- Starting the timer plays a short chime and an ambient sound: waterfall, birds, waves, rain or calm tones, with play/pause, next and mute. The end of the timer has a chime too.
+- Starting the timer plays a short chime and an ambient sound: waterfall, birds, waves, rain, calm tones, a campfire, monsoon rain in a forest with its animals, a summer night, the aurora, a calm lake or mountains with eagles and hawks, with play/pause, next and mute. The end of the timer has a chime too.
 
 Out of scope: recorded sounds, a volume control (the system has one), sounds in the quiz outside Focus.
 
