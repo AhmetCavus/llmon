@@ -17,7 +17,7 @@ Starting or resuming the timer SHALL play a short chime, and the timer reaching 
 
 ### Requirement: Ambient sound
 
-Focus SHALL offer the ambient sounds waterfall, birds, waves, rain and calm tones. The chosen one SHALL fade in when the timer starts or resumes and fade out when it is paused, reset or finished. It SHALL loop without a gap, go on in a hidden tab and end when Focus is closed. The sounds SHALL come from llmon itself without a request to another service.
+Focus SHALL offer the ambient sounds waterfall, birds, waves, rain, calm tones, campfire, monsoon forest (rain with the animals of the forest), summer night, aurora, calm lake and mountains (with the calls of eagles and hawks). Animal calls and crackles SHALL stay in the background and never startle: no sound SHALL exceed the common peak. The chosen one SHALL fade in when the timer starts or resumes and fade out when it is paused, reset or finished. It SHALL loop without a gap, go on in a hidden tab and end when Focus is closed. The sounds SHALL come from llmon itself without a request to another service.
 
 #### Scenario: Start and pause
 
@@ -37,3 +37,8 @@ Focus SHALL offer play/pause, next and mute, with the name of the current sound,
 
 - **WHEN** the waterfall plays and the learner presses next
 - **THEN** it blends into the birds, and the next focus starts with the birds
+
+#### Scenario: Last sound
+
+- **WHEN** the last sound plays and the learner presses next
+- **THEN** the first one follows
