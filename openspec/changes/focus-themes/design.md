@@ -26,6 +26,8 @@ The aurora is one WebGL shader with its own runner (`FocusAurora`). `useStage` h
 
 **A background and single calls.** A loop of one minute was noticed as a loop, above all by its animals. Each recording is now a background of two and a half minutes without anything that stands out, and a sheet of about ten calls. `callPlayer.ts` plays them at random times with small changes of pitch, loudness and side, planned two and a half minutes ahead because hidden tabs slow timers down. One very long file would only repeat later and need far more memory. The loops of the computed sounds are two minutes long now.
 
+The deep sea has no calls. Its first mix, with passing fish and whales, sounded like a modem: thin chirping tones between 1 and 4 kHz. It is only deep, muffled water now.
+
 **The deep sea only goes forward.** The generated film glided along the reef for five seconds and then back, because it had to end on its first frame. Only its way forward is used, slowed down with frames computed in between, and its end melts into its beginning over two and a half seconds. A film of an endless swarm was tried and rejected: it lost the reef, the light and the variety.
 
 **Scenes keep their natural colours.** Only the aurora takes the goal's colour; a pink forest would not read as a forest.

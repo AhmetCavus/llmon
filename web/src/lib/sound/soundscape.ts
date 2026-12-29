@@ -1,6 +1,6 @@
 import { playCalls } from "./callPlayer";
 import { renderLoop, type AmbientSound } from "./loops";
-import { isRecorded, loadCalls } from "./recordings";
+import { hasCalls, loadCalls } from "./recordings";
 
 export type Chime = "start" | "done";
 
@@ -29,14 +29,14 @@ const OVERTONES = [
 interface Prepared {
   sound: AmbientSound;
   loop: AudioBuffer;
-  /** The single calls over the loop; only recordings have them. */
+  /** The single calls over the loop; only some recordings have them. */
   calls: AudioBuffer | null;
 }
 
 async function prepare(sound: AmbientSound): Promise<Prepared> {
   const [loop, calls] = await Promise.all([
     renderLoop(sound),
-    isRecorded(sound) ? loadCalls(sound) : null,
+    hasCalls(sound) ? loadCalls(sound) : null,
   ]);
   return { sound, loop, calls };
 }
@@ -101,9 +101,7 @@ export function createSoundscape(muted: boolean) {
       source.start();
       fade(level.gain, 1, FADE_IN_SECONDS);
       const endCalls =
-        prepared.calls && isRecorded(sound)
-          ? playCalls(context, prepared.calls, sound, level)
-          : null;
+        prepared.calls && hasCalls(sound) ? playCalls(context, prepared.calls, sound, level) : null;
       current = { source, level, endCalls };
     },
     stop() {

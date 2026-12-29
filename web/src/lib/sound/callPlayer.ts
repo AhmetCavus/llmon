@@ -1,5 +1,5 @@
 import { between } from "./nodes";
-import type { RecordedSound } from "./recordings";
+import type { CallingSound } from "./recordings";
 
 interface CallPlan {
   /** The length of one call's place on the sheet, in seconds. */
@@ -10,10 +10,9 @@ interface CallPlan {
   level: number;
 }
 
-const PLANS: Record<RecordedSound, CallPlan> = {
+const PLANS: Record<CallingSound, CallPlan> = {
   campfire: { slot: 3, pause: [1, 9], level: 0.16 },
   monsoon: { slot: 9, pause: [2, 16], level: 0.1 },
-  deepSea: { slot: 12, pause: [8, 34], level: 0.12 },
   mountains: { slot: 8, pause: [7, 30], level: 0.11 },
 };
 /** The peak of every call on a sheet. */
@@ -29,7 +28,7 @@ const PLAN_EVERY_MS = 30_000;
 export function playCalls(
   context: AudioContext,
   sheet: AudioBuffer,
-  name: RecordedSound,
+  name: CallingSound,
   out: AudioNode,
 ): (at: number) => void {
   const { slot, pause, level } = PLANS[name];

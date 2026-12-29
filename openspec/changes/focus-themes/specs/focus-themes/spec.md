@@ -90,7 +90,7 @@ The campfire, the monsoon forest, the deep sea and the eagle mountains SHALL eac
 #### Scenario: Deep sea
 
 - **WHEN** the learner switches to the deep sea in Focus
-- **THEN** the sound "Deep sea" plays, not the waves of a beach
+- **THEN** the sound "Deep sea" plays: deep, muffled water without beeps, chirps or the waves of a beach
 
 #### Scenario: No recordings
 
@@ -99,7 +99,7 @@ The campfire, the monsoon forest, the deep sea and the eagle mountains SHALL eac
 
 ### Requirement: Sounds without a pattern
 
-No ambient sound SHALL repeat within less than two minutes. In the recorded ones the single sounds, such as calls of animals, thunder and cracking wood, SHALL come at random times over a longer background, never the same one twice in a row, also in a hidden tab, and SHALL end with the sound.
+No ambient sound SHALL repeat within less than two minutes. In the recorded ones, single sounds, such as calls of animals, thunder and cracking wood, SHALL come at random times over a longer background, never the same one twice in a row, also in a hidden tab, and SHALL end with the sound.
 
 #### Scenario: A long session
 
