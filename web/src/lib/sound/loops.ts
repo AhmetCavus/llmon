@@ -1,11 +1,12 @@
 import * as nature from "./natureScenes";
 import { LENGTH, LOOP_SECONDS, RATE, SEAM_SECONDS, type Scene } from "./nodes";
+import { hasRecording, isRecorded, loadRecording, type RecordedSound } from "./recordings";
 import * as basic from "./scenes";
 
 /**
- * The ambient sounds of Focus, made in the browser: no files, no licences and no requests.
- * Each is rendered once, off the main thread, into a loop whose end is blended into its start,
- * so playing it needs a single node and no timers (hidden tabs slow those down).
+ * The ambient sounds of Focus. Most are made in the browser; those of `recordings.ts` are files
+ * of llmon. Each is turned once, off the main thread, into a loop whose end is blended into its
+ * start, so playing it needs a single node and no timers (hidden tabs slow those down).
  */
 export const AMBIENT_SOUNDS = [
   "waterfall",
@@ -15,12 +16,18 @@ export const AMBIENT_SOUNDS = [
   "calm",
   "campfire",
   "monsoon",
+  "deepSea",
   "summerNight",
   "aurora",
   "lake",
   "mountains",
 ] as const;
 export type AmbientSound = (typeof AMBIENT_SOUNDS)[number];
+
+/** The sounds this build can play: a recording can be missing. */
+export const OFFERED_SOUNDS = AMBIENT_SOUNDS.filter(
+  (sound) => !isRecorded(sound) || hasRecording(sound),
+);
 
 /** How loud each loop is on average, and the peak none may exceed. Scenes with single calls leave pauses. */
 const LEVELS: Record<AmbientSound, number> = {
@@ -31,6 +38,7 @@ const LEVELS: Record<AmbientSound, number> = {
   calm: 0.06,
   campfire: 0.045,
   monsoon: 0.055,
+  deepSea: 0.06,
   summerNight: 0.03,
   aurora: 0.05,
   lake: 0.045,
@@ -38,13 +46,20 @@ const LEVELS: Record<AmbientSound, number> = {
 };
 const PEAK = 0.6;
 
-const SCENES: Record<AmbientSound, Scene> = { ...basic, ...nature };
+const SCENES: Record<Exclude<AmbientSound, RecordedSound>, Scene> = { ...basic, ...nature };
 
-/** Renders a sound as a loop without a gap, at its level. */
-export async function renderLoop(sound: AmbientSound): Promise<AudioBuffer> {
+async function render(sound: AmbientSound): Promise<AudioBuffer> {
   const context = new OfflineAudioContext(2, RATE * LENGTH, RATE);
+  if (isRecorded(sound)) {
+    return loadRecording(sound, context);
+  }
   SCENES[sound](context, context.destination);
-  const rendered = await context.startRendering();
+  return context.startRendering();
+}
+
+/** Prepares a sound as a loop without a gap, at its level. */
+export async function renderLoop(sound: AmbientSound): Promise<AudioBuffer> {
+  const rendered = await render(sound);
   const loop = new AudioBuffer({
     length: RATE * LOOP_SECONDS,
     numberOfChannels: 2,

@@ -27,7 +27,7 @@ import { FocusTimer } from "./FocusTimer";
 import { isPaused, useFocusState, useTimerEnd, type FocusTimerState } from "./focusState";
 import { SoundControls } from "./SoundControls";
 import { StageControls } from "./StageControls";
-import { THEME_SOUNDS } from "./themes";
+import { soundOf } from "./themes";
 import { useStage } from "./useStage";
 
 const EDUCATION = "/education";
@@ -299,7 +299,7 @@ function FocusLayer({ session }: { session: Session }) {
       actions={
         <>
           <SoundControls sound={sound} />
-          <StageControls stage={stage} onTheme={(theme) => sound.choose(THEME_SOUNDS[theme])} />
+          <StageControls stage={stage} onTheme={(theme) => sound.choose(soundOf(theme))} />
         </>
       }
     >

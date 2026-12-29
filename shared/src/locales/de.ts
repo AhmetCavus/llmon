@@ -1132,6 +1132,7 @@ export const de: Copy = {
         calm: "Ruhige Töne",
         campfire: "Lagerfeuer",
         monsoon: "Monsunwald",
+        deepSea: "Tiefsee",
         summerNight: "Sommernacht",
         aurora: "Polarlicht",
         lake: "Stiller See",

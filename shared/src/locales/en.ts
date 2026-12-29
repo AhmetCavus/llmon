@@ -1080,6 +1080,7 @@ export const en = {
         calm: "Calm tones",
         campfire: "Campfire",
         monsoon: "Forest monsoon",
+        deepSea: "Deep sea",
         summerNight: "Summer night",
         aurora: "Aurora",
         lake: "Calm lake",
