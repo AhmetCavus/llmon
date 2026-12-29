@@ -53,12 +53,12 @@ The forest SHALL show falling rain, trees with swaying leaves, and birds that fl
 
 ### Requirement: Deep sea
 
-The deep sea SHALL feel endless: open water without a seabed or a reef, a swarm of fish that never ends, more sea life in the distance, and a camera that glides forward without stopping, also where the film starts again.
+The deep sea SHALL show a reef in moving light from the surface, a school of fish, a manta ray and jellyfish, and a camera that glides forward along the reef without ever moving back.
 
 #### Scenario: Gliding
 
 - **WHEN** the learner watches the deep sea for some seconds
-- **THEN** the camera has moved on and new fish have come out of the blue, and it never stops or turns back
+- **THEN** the camera has moved on along the reef, and where the film starts again the picture melts into its beginning while the camera goes on forward
 
 ### Requirement: Campfire
 
@@ -85,7 +85,7 @@ The header of Focus and the quiz SHALL name the current background and offer a b
 
 ### Requirement: Recorded sounds
 
-The monsoon forest and the deep sea SHALL each have a sound of natural recordings instead of a computed one: rain, birds and distant thunder, and calm water below the surface with distant whales. They SHALL loop without a gap, keep the common peak and come from llmon itself. They SHALL NOT be part of the public repository. A missing one SHALL NOT be offered, and its background SHALL start rain or waves instead.
+The campfire, the monsoon forest, the deep sea and the eagle mountains SHALL each have a sound of natural recordings instead of a computed one. They SHALL loop without a gap, keep the common peak and come from llmon itself. They SHALL NOT be part of the public repository. A missing one SHALL NOT be offered, and its background SHALL start a computed sound instead.
 
 #### Scenario: Deep sea
 
@@ -96,6 +96,15 @@ The monsoon forest and the deep sea SHALL each have a sound of natural recording
 
 - **WHEN** llmon is built without the recordings and the learner chose the monsoon forest before
 - **THEN** another sound plays, and next sound skips the missing ones
+
+### Requirement: Sounds without a pattern
+
+No ambient sound SHALL repeat within less than two minutes. In the recorded ones the single sounds, such as calls of animals, thunder and cracking wood, SHALL come at random times over a longer background, never the same one twice in a row, also in a hidden tab, and SHALL end with the sound.
+
+#### Scenario: A long session
+
+- **WHEN** the learner works for an hour with the eagle mountains
+- **THEN** the eagles and hawks call at irregular times and in changing order
 
 ### Requirement: Backgrounds answer the learner
 
