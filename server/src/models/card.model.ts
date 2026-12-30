@@ -1,4 +1,4 @@
-import type { CardQuestion, CardScene, SkillColor } from "@llmon/shared";
+import type { CardScene, SkillColor } from "@llmon/shared";
 import { createCollection, Provider } from "yappio";
 
 /**
@@ -16,9 +16,7 @@ export type CardRecord = {
   color: SkillColor | null;
   /** The memory line; missing on cards from before it. */
   scene: CardScene | null;
-  /** Asked by the quiz; missing on cards from before questions. */
-  questions: CardQuestion[];
-  /** How often in a row the card (all of its questions) was known when due, and the local date it is due again. */
+  /** How often in a row the card was known when due, and the local date it is due again. */
   box: number;
   due: string;
   createdAt: Date;
@@ -34,7 +32,6 @@ export default createCollection<CardRecord>("LlmonCard").withSchema({
   experienceId: { ...Provider.String, default: null },
   color: { ...Provider.String, default: null },
   scene: { type: Object, default: null },
-  questions: { ...Provider.Mixed, default: [] },
   box: { ...Provider.Number, default: 0 },
   due: { ...Provider.String, required: true },
   createdAt: { ...Provider.Date, required: true },

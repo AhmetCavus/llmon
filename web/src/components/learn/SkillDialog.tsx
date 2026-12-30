@@ -16,6 +16,7 @@ import {
 import { useSelectedConcept } from "../../lib/conceptMotion";
 import { useKnowledgeLinks } from "../../lib/knowledgeLinks";
 import { useLearning } from "../../lib/learning";
+import { useSkillQuestions } from "../../lib/skillQuestions";
 import { useSkillDocs } from "../../lib/skillDocs";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
@@ -36,14 +37,16 @@ import {
 import { experienceTitle, names, period } from "./parts";
 import { SkillDetailsPanel, type DetailPart } from "./SkillDetailsPanel";
 import { SkillDocsField } from "./SkillDocsField";
+import { SkillQuestionsField } from "./SkillQuestionsField";
+import { QuizScreen } from "../practice/PracticeScreen";
 
 /**
  * Add, edit or review a skill, as the design kit's skill modal. A skill that needs review
  * opens with a notice asking the learner to confirm their level or defer it. The optional
  * strategic goal is what the goal's weekly plans work toward; milestones are the steps toward
  * the target. Documentation is stored after the skill, entry by entry: when one fails, the
- * dialog stays open on the stored skill; its knowledge follows in the same way. "Suggest details"
- * fills parts of the form only when the learner accepts them. The inputs are divided into four
+ * dialog stays open on the stored skill; its knowledge and questions follow in the same way. "Suggest details"
+ * fills parts of the form only when the learner accepts them. The inputs are divided into five
  * steps (`useWizard`).
  */
 export function SkillDialog({
@@ -65,6 +68,8 @@ export function SkillDialog({
   const skill = opened ?? created;
   const docs = useSkillDocs(opened?.id ?? null);
   const links = useKnowledgeLinks("skill", opened?.id ?? null);
+  const questions = useSkillQuestions(opened?.id ?? null);
+  const [quizzing, setQuizzing] = useState(false);
   useSelectedConcept(opened?.id ?? null);
   const [moving, setMoving] = useState(false);
   const review = skill?.status === "needs_review";
@@ -96,6 +101,7 @@ export function SkillDialog({
       { id: "basics", title: text.steps.basics },
       { id: "goal", title: text.steps.goal },
       { id: "knowledge", title: text.steps.knowledge },
+      { id: "questions", title: text.steps.questions },
       { id: "evidence", title: text.steps.evidence },
     ],
     isNew: !skill,
@@ -107,6 +113,11 @@ export function SkillDialog({
     if (!docs.check()) {
       setError(copy.skillProfile.docs.checkEntries);
       wizard.open("knowledge");
+      return;
+    }
+    if (!questions.check()) {
+      setError(copy.questions.checkEntries);
+      wizard.open("questions");
       return;
     }
     setBusy(true);
@@ -149,6 +160,10 @@ export function SkillDialog({
         await links.save(saved.id);
       } catch (failed) {
         problems.push(copy.knowledge.field.notStored(failure(failed)));
+      }
+      const unsaved = await questions.save(saved.id);
+      if (unsaved > 0) {
+        problems.push(copy.questions.notStored(unsaved));
       }
       await refresh("skills", "briefs", "knowledge");
       if (problems.length > 0) {
@@ -431,6 +446,9 @@ export function SkillDialog({
           </KnowledgeField>
           <SkillDocsField docs={docs} />
         </WizardPanel>
+        <WizardPanel wizard={wizard} id="questions">
+          <SkillQuestionsField questions={questions} onQuiz={() => setQuizzing(true)} />
+        </WizardPanel>
         <WizardPanel wizard={wizard} id="evidence">
           <fieldset className="checklist">
             <legend>{text.experience}</legend>
@@ -461,6 +479,14 @@ export function SkillDialog({
           </label>
         </WizardPanel>
       </form>
+      {quizzing && skill && (
+        <QuizScreen
+          color={skill.color}
+          decks={[{ id: "skill", name: skill.name, items: questions.stored }]}
+          onAnswer={questions.answer}
+          onExit={() => setQuizzing(false)}
+        />
+      )}
       {moving && skill && (
         <MoveSkillDialog skill={skill} onClose={() => setMoving(false)} onMoved={onClose} />
       )}

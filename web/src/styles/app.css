@@ -2881,9 +2881,9 @@ th .skill-pick input {
 .modal-full .focus-session,
 .modal-full .focus-notes,
 .modal-full .focus-finish,
-.modal-full .quiz-panel,
-.modal-full .quiz-card,
-.modal-full .quiz-progress {
+.modal-full .practice-panel,
+.modal-full .practice-card,
+.modal-full .practice-progress {
   background: color-mix(in srgb, var(--raised) 62%, transparent);
   -webkit-backdrop-filter: blur(18px) brightness(var(--behind));
   backdrop-filter: blur(18px) brightness(var(--behind));
@@ -2901,7 +2901,7 @@ th .skill-pick input {
   padding: 1rem;
 }
 
-/* Learning cards: the form and list in Focus and Materials, and the quiz on the dark stage. */
+/* Learning cards and questions: forms and lists, and practising them on the dark stage. */
 .focus-side {
   display: grid;
   gap: 1.2rem;
@@ -3069,7 +3069,7 @@ th .skill-pick input {
     padding-top: 0.6rem;
   }
 }
-.quiz-stage {
+.practice-stage {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3078,21 +3078,21 @@ th .skill-pick input {
   min-height: calc(100dvh - 9rem);
   outline: 0;
 }
-.quiz-panel {
+.practice-panel {
   display: grid;
   gap: 1rem;
   width: min(560px, 100%);
   padding: 1.3rem;
 }
-.quiz-panel h3 {
+.practice-panel h3 {
   font-size: 1.35rem;
   outline: 0;
 }
-.quiz-choice {
+.practice-choice {
   display: grid;
   gap: 0.4rem;
 }
-.quiz-progress {
+.practice-progress {
   display: flex;
   align-items: center;
   gap: 0.8rem;
@@ -3100,21 +3100,21 @@ th .skill-pick input {
   padding: 0.4rem 0.5rem 0.4rem 0.9rem;
   font-size: 0.88rem;
 }
-.quiz-bar {
+.practice-bar {
   flex: 1;
   height: 5px;
   border-radius: 9px;
   background: var(--line);
   overflow: hidden;
 }
-.quiz-bar span {
+.practice-bar span {
   display: block;
   height: 100%;
   border-radius: inherit;
   background: var(--positive);
   transition: width 0.4s ease;
 }
-.quiz-card {
+.practice-card {
   display: grid;
   align-content: center;
   gap: 1.3rem;
@@ -3123,69 +3123,56 @@ th .skill-pick input {
   padding: 2rem 1.6rem;
   text-align: center;
   color: var(--ink);
-  animation: quiz-deal 0.35s ease-out;
+  animation: practice-deal 0.35s ease-out;
 }
-.modal-full .quiz-card {
+.modal-full .practice-card {
   border-radius: 24px;
   box-shadow: 0 24px 60px #0006;
 }
-.modal-full .quiz-card[class*="goal-"] {
+.modal-full .practice-card[class*="goal-"] {
   border-color: color-mix(in srgb, var(--goal) 55%, transparent);
   box-shadow:
     inset 0 5px 0 var(--goal),
     0 24px 60px #0006;
 }
-.modal-full .quiz-card:not(.is-revealed):hover {
+.modal-full .practice-card:not(.is-revealed):hover {
   border-color: var(--secondary-edge);
 }
-.quiz-card.is-revealed {
+.practice-card.is-revealed {
   cursor: default;
 }
-.quiz-side {
+.practice-side {
   display: grid;
   gap: 0.5rem;
 }
-.quiz-side small {
+.practice-side small {
   color: var(--sub);
   font-size: 0.78rem;
 }
-.quiz-text {
+.practice-text {
   font-size: 1.6rem;
   font-weight: 640;
   line-height: 1.3;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.quiz-text.is-long {
+.practice-text.is-long {
   font-size: 1.05rem;
   font-weight: 450;
   line-height: 1.55;
 }
-.quiz-answer,
-.quiz-prompt {
+.practice-answer,
+.practice-prompt {
   border-top: 1px solid var(--line);
   padding-top: 1.3rem;
 }
-.quiz-prompt {
+.practice-prompt {
   color: var(--secondary);
 }
-.quiz-answer {
-  animation: quiz-reveal 0.3s ease-out;
+.practice-answer {
+  animation: practice-reveal 0.3s ease-out;
 }
-.quiz-explanation {
-  display: grid;
-  gap: 0.25rem;
-  margin-top: 1rem;
-  color: var(--sub);
-  font-size: 0.95rem;
-  line-height: 1.5;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-.quiz-explanation strong {
-  color: var(--ink);
-}
-.quiz-card.is-choice {
+.practice-card.is-choice {
   border: 1px solid var(--line);
   outline: 0;
 }
@@ -3266,29 +3253,29 @@ th .skill-pick input {
   }
 }
 /* Hidden answers keep their place, so the card does not jump when it is revealed. */
-.quiz-answers,
-.quiz-answers[hidden] {
+.practice-answers,
+.practice-answers[hidden] {
   display: flex !important;
   gap: 0.8rem;
 }
-.quiz-answers[hidden] {
+.practice-answers[hidden] {
   visibility: hidden;
 }
-.quiz-answers .btn {
+.practice-answers .btn {
   min-width: 9rem;
   min-height: 46px;
 }
 /* The hint takes the place the answers will have, so nothing moves. */
-.quiz-hint {
+.practice-hint {
   min-height: 46px;
   margin-bottom: calc(-46px - 1.1rem);
   background: var(--panel);
   z-index: 1;
 }
-.quiz-answers .quiz-again {
+.practice-answers .practice-again {
   background: var(--panel);
 }
-.quiz-keys {
+.practice-keys {
   padding: 0.2rem 0.8rem;
   border-radius: 99px;
   color: var(--sub);
@@ -3296,17 +3283,17 @@ th .skill-pick input {
   font-size: 0.8rem;
 }
 @media (hover: none) {
-  .quiz-keys {
+  .practice-keys {
     display: none;
   }
 }
-@keyframes quiz-deal {
+@keyframes practice-deal {
   from {
     opacity: 0;
     transform: translateY(18px) scale(0.97);
   }
 }
-@keyframes quiz-reveal {
+@keyframes practice-reveal {
   from {
     opacity: 0;
     transform: translateY(8px);

@@ -227,7 +227,7 @@ export const de: Copy = {
     },
     materials: {
       title: "Materialien",
-      lead: "Deine Notizen und Lernkarten, aus dem Fokus und eigene.",
+      lead: "Deine Notizen, Lernkarten und Fragen, aus dem Fokus und eigene.",
       emptyTitle: "Noch keine Materialien",
       emptyText:
         "Notizen, die du im Fokus zu einer Einheit schreibst, erscheinen hier. Du kannst auch hier eine Notiz hinzufügen.",
@@ -347,7 +347,13 @@ export const de: Copy = {
       roleRemoved: "Rolle (gelöscht)",
     },
     dialog: {
-      steps: { basics: "Grundlagen", goal: "Ziel", knowledge: "Wissen", evidence: "Nachweise" },
+      steps: {
+        basics: "Grundlagen",
+        goal: "Ziel",
+        knowledge: "Wissen",
+        questions: "Q&A",
+        evidence: "Nachweise",
+      },
       addTitle: "Fähigkeit hinzufügen",
       editTitle: "Fähigkeit bearbeiten",
       reviewTitle: "Nachweise prüfen",
@@ -1167,7 +1173,7 @@ export const de: Copy = {
       saved: "Notiz gespeichert.",
       deleted: "Notiz gelöscht.",
       unsaved:
-        "Eine Notiz oder Karte konnte nicht gespeichert werden. Fokus trotzdem schließen und sie verwerfen?",
+        "Eine Notiz, Karte oder Frage konnte nicht gespeichert werden. Fokus trotzdem schließen und sie verwerfen?",
       list: "Notizen dieser Einheit",
     },
     finish: {
@@ -1200,18 +1206,16 @@ export const de: Copy = {
       "Weiter mit Enter. Füge Zeilen wie „Begriff – Beschreibung“ ein, um mehrere anzulegen.",
     count: (count: number, due: number) =>
       `${count === 1 ? "1 Karte" : `${count} Karten`} · ${due} fällig`,
-    dueNow: "fällig",
     dueLine: (count: number) =>
       count === 1 ? "1 Karte ist fällig" : `${count} Karten sind fällig`,
     dueLineText: "Rufst du sie heute ab, behältst du sie länger im Gedächtnis.",
-    allCards: "Alle Karten",
-    dueOn: (date: string) => `fällig am ${date}`,
+    showPage: "Alle Karten",
     limit: "Du hast die Grenze von 2.000 Karten erreicht. Lösche welche, um neue anzulegen.",
     loading: "Karten werden geladen …",
     noMatch: "Keine Karten zu dieser Fähigkeit.",
     emptyTitle: "Noch keine Karten",
     emptyText:
-      "Eine Karte hat einen Begriff und eine Beschreibung, die du dir merken willst. Lege Karten im Fokus an oder füge hier eine hinzu, gib ihr Fragen, wenn du magst, und frage dich dann ab.",
+      "Eine Karte hat einen Begriff und eine Beschreibung, die du dir merken willst. Lege Karten im Fokus an oder füge hier eine hinzu und lerne sie dann.",
     fields: {
       term: "Begriff",
       termPlaceholder: "z. B. StatefulSet",
@@ -1227,11 +1231,73 @@ export const de: Copy = {
       required: { term: "Gib einen Begriff ein.", description: "Gib eine Beschreibung ein." },
       tooLong: (max: number) => `Höchstens ${max} Zeichen.`,
     },
-    steps: { card: "Karte", questions: "Fragen", links: "Zuordnung" },
-    questions: {
-      hint: "Das Quiz stellt diese Fragen, statt Begriff oder Beschreibung zu zeigen. Markiere jede Antwort als richtig oder falsch. Gibt es nur richtige, deckst du sie auf und beurteilst dich selbst.",
-      count: (count: number) => (count === 1 ? "1 Frage" : `${count} Fragen`),
-      add: "Frage hinzufügen",
+    steps: { card: "Karte", links: "Zuordnung" },
+    scene: {
+      title: "Merksatz (optional)",
+      placeholder: "z. B. Erbsen in einer Schote teilen sich alles",
+      suggest: "Ideen vorschlagen",
+      suggestHint:
+        "Sendet Begriff, Beschreibung und Fähigkeit dieser Karte an den Assistenten. Die eigene Idee bleibt oft am besten hängen.",
+      suggesting: "Suche nach Vergleichen …",
+      needsCard: "Gib zuerst einen Begriff und eine Beschreibung ein.",
+      check: "Wähle eine aus und formuliere sie um, wenn du magst. Prüfe, ob der Vergleich stimmt.",
+      none: "Diesmal keine passende Idee. Versuch es noch einmal oder schreib deine eigene.",
+    },
+    learn: {
+      open: "Lernen",
+      title: "Karten lernen",
+      deck: "Karten",
+      sessionDeck: "Diese Einheit",
+      dueHint:
+        "Eine gewusste Karte kommt nach 1, 3, 7, 16 und 35 Tagen wieder, eine nicht gewusste morgen.",
+      allHint: "Karten, die nicht fällig sind, behalten ihr Datum, wenn du sie weißt.",
+      hide: "Verdecken",
+      hides: { description: "Beschreibung", term: "Begriff", mixed: "Gemischt" },
+      start: (count: number) =>
+        count === 1 ? "Mit 1 Karte starten" : `Mit ${count} Karten starten`,
+      end: "Lernen beenden",
+      reveal: { description: "Beschreibung zeigen", term: "Begriff zeigen" },
+      revealKeys: "Die Leertaste zeigt die verdeckte Seite",
+      allKnown: "Du hast jede Karte gewusst. Gut gemacht!",
+    },
+  },
+
+  /** Questions and answers of a skill, and the quiz that asks them. */
+  questions: {
+    title: "Q&A",
+    add: "Frage hinzufügen",
+    edit: "Frage bearbeiten",
+    editQuestion: (question: string) => `Frage „${question}“ bearbeiten`,
+    save: "Frage speichern",
+    delete: "Frage löschen",
+    deleteConfirm: "Diese Frage mit ihren Antworten löschen?",
+    saved: "Frage gespeichert.",
+    deleted: "Frage gelöscht.",
+    added: "Frage hinzugefügt.",
+    entryHint: "Weiter zur nächsten Antwort mit Enter.",
+    hint: "Markiere jede Antwort als richtig oder falsch; das Quiz prüft deine Wahl. Gibt es nur richtige, deckst du sie auf und beurteilst dich selbst.",
+    count: (count: number, due: number) =>
+      `${count === 1 ? "1 Frage" : `${count} Fragen`} · ${due} fällig`,
+    dueLine: (count: number) =>
+      count === 1 ? "1 Frage ist fällig" : `${count} Fragen sind fällig`,
+    dueLineText: "Ein kurzes Quiz zeigt dir heute, was du noch weißt.",
+    showPage: "Alle Fragen",
+    showAll: (count: number) => `Alle ${count} zeigen`,
+    limit: "Du hast die Grenze von 5.000 Fragen erreicht. Lösche welche, um neue anzulegen.",
+    loading: "Fragen werden geladen …",
+    loadFailed: "Die Fragen konnten nicht geladen werden.",
+    retry: "Noch einmal versuchen",
+    noMatch: "Keine Fragen zu dieser Fähigkeit.",
+    emptyTitle: "Noch keine Fragen",
+    emptyText:
+      "Sammle Fragen zu deinen Fähigkeiten, jede mit beliebig vielen richtigen und falschen Antworten. Füge sie hier, im Fokus oder in der Fähigkeit selbst hinzu und starte dann das Quiz.",
+    checkEntries: "Prüfe die markierte Frage.",
+    notStored: (count: number) =>
+      count === 1
+        ? "1 Änderung an den Fragen wurde nicht gespeichert. Speichere noch einmal, um es erneut zu versuchen."
+        : `${count} Änderungen an den Fragen wurden nicht gespeichert. Speichere noch einmal, um es erneut zu versuchen.`,
+    quizStored: "Das Quiz stellt die zuletzt gespeicherten Fragen.",
+    fields: {
       untitled: (position: number) => `Frage ${position}`,
       summary: (answers: number, correct: number) =>
         `${answers === 1 ? "1 Antwort" : `${answers} Antworten`}, ${correct} richtig`,
@@ -1247,42 +1313,19 @@ export const de: Copy = {
       removeAnswer: (position: number) => `Antwort ${position} entfernen`,
       needsText: "Gib die Frage ein.",
       needsCorrect: "Füge mindestens eine Antwort hinzu und markiere sie als richtig.",
-    },
-    scene: {
-      title: "Merksatz (optional)",
-      placeholder: "z. B. Erbsen in einer Schote teilen sich alles",
-      suggest: "Ideen vorschlagen",
-      suggestHint:
-        "Sendet Begriff, Beschreibung und Fähigkeit dieser Karte an den Assistenten. Die eigene Idee bleibt oft am besten hängen.",
-      suggesting: "Suche nach Vergleichen …",
-      needsCard: "Gib zuerst einen Begriff und eine Beschreibung ein.",
-      check: "Wähle eine aus und formuliere sie um, wenn du magst. Prüfe, ob der Vergleich stimmt.",
-      none: "Diesmal keine passende Idee. Versuch es noch einmal oder schreib deine eigene.",
+      tooLong: (max: number) => `Höchstens ${max} Zeichen.`,
     },
     quiz: {
       open: "Quiz starten",
-      hint: "Hinweis",
       title: "Quiz",
-      deck: "Karten",
-      sessionDeck: "Diese Einheit",
-      which: "Wie viele",
-      due: "Fällige",
-      all: "Alle",
-      withCount: (name: string, count: number) => `${name} (${count})`,
+      deck: "Fragen",
       dueHint:
-        "Eine gewusste Karte kommt nach 1, 3, 7, 16 und 35 Tagen wieder, eine nicht gewusste morgen.",
-      allHint: "Karten, die nicht fällig sind, behalten ihr Datum, wenn du sie weißt.",
-      hide: "Verdecken",
-      hides: { description: "Beschreibung", term: "Begriff", mixed: "Gemischt" },
+        "Eine gewusste Frage kommt nach 1, 3, 7, 16 und 35 Tagen wieder, eine nicht gewusste morgen.",
+      allHint: "Fragen, die nicht fällig sind, behalten ihr Datum, wenn du sie weißt.",
       start: (count: number) =>
-        count === 1 ? "Mit 1 Karte starten" : `Mit ${count} Karten starten`,
-      progress: (known: number, total: number) => `${known} von ${total} gewusst`,
+        count === 1 ? "Mit 1 Frage starten" : `Mit ${count} Fragen starten`,
       end: "Quiz beenden",
-      reveal: { description: "Beschreibung zeigen", term: "Begriff zeigen" },
-      revealKeys: "Die Leertaste zeigt die verdeckte Seite",
-      hideOthers: "Verdecken bei Karten ohne Fragen",
-      severalHint:
-        "Eine Karte mit mehreren Fragen stellt jedes Mal eine und kommt am nächsten Tag wieder, bis du alle gewusst hast.",
+      allKnown: "Du hast jede Antwort gewusst. Gut gemacht!",
       question: "Frage",
       answer: (count: number) => (count === 1 ? "Antwort" : "Antworten"),
       revealAnswer: "Antwort zeigen",
@@ -1297,23 +1340,34 @@ export const de: Copy = {
       wrongPick: "Deine Wahl, falsch",
       goOn: "Weiter",
       goOnKeys: "Weiter mit Enter oder →",
-      again: "Noch einmal",
-      knew: "Gewusst",
-      answerKeys: "← Noch einmal · Gewusst →",
-      result: (known: number, total: number) => `${known} von ${total} auf Anhieb gewusst`,
-      allKnown: "Du hast jede Karte gewusst. Gut gemacht!",
-      missed: "Diese brauchten mehr als einen Versuch und sind morgen wieder fällig:",
-      repeat: "Nicht gewusste wiederholen",
-      newRound: "Neue Runde",
-      done: "Fertig",
-      notStored: (term: string, reason: string) =>
-        `Deine Antwort zu „${term}“ wurde nicht gespeichert. ${reason}`,
     },
+  },
+
+  /** Shared by learning cards and the quiz. */
+  practice: {
+    which: "Wie viele",
+    due: "Fällige",
+    all: "Alle",
+    withCount: (name: string, count: number) => `${name} (${count})`,
+    dueNow: "fällig",
+    dueOn: (date: string) => `fällig am ${date}`,
+    progress: (known: number, total: number) => `${known} von ${total} gewusst`,
+    hint: "Hinweis",
+    again: "Noch einmal",
+    knew: "Gewusst",
+    answerKeys: "← Noch einmal · Gewusst →",
+    result: (known: number, total: number) => `${known} von ${total} auf Anhieb gewusst`,
+    missed: "Diese brauchten mehr als einen Versuch und sind morgen wieder fällig:",
+    repeat: "Nicht gewusste wiederholen",
+    newRound: "Neue Runde",
+    done: "Fertig",
+    notStored: (name: string, reason: string) =>
+      `Deine Antwort zu „${name}“ wurde nicht gespeichert. ${reason}`,
   },
 
   materials: {
     pagesLabel: "Seiten der Materialien",
-    pageNames: { notes: "Notizen", cards: "Karten" },
+    pageNames: { notes: "Notizen", cards: "Karten", questions: "Q&A" },
     add: "Notiz hinzufügen",
     upload: "Handschriftliche Notiz hochladen",
     pages: {
@@ -1496,7 +1550,7 @@ export const de: Copy = {
           body: [
             "Dein yappai-Konto, mit dem du dich bei llmon und den anderen Apps von yappai anmeldest: Vorname, E-Mail-Adresse und ein gehashtes Passwort. Der Anmeldedienst von yappai (auth.yappai.de) bewahrt es auf demselben Server auf; llmon selbst speichert nur die Kennung deines Kontos zu deinen Inhalten.",
             "Wenn du in deinem yappai-Konto die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel deiner Authenticator-App verschlüsselt und deine Ersatzcodes nur als Fingerabdrücke. Wenn du ein Zurücksetzen anforderst: einen Fingerabdruck des Links, bis er benutzt wurde oder nach 30 Minuten abläuft. Beides bewahrt der Anmeldedienst auf.",
-            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierungen mit den Links, die du hinzufügst, Beschreibung, Zieldatum), Farben, Meilensteinen (Text, ob und wann erledigt), Nachweisnotizen und Quellen, die Dokumentation, die du zu einer Fähigkeit aufbewahrst (Bezeichnung und Text), die Rollen, die du hast oder anstrebst, mit ihren Anforderungen (Fähigkeit, Kategorie, Zielniveau, ob Pflicht, Herkunft und mit welcher deiner Fähigkeiten sie verknüpft sind), das Wissen, das du festhältst (Name, Art, Stand, Notiz und die Fähigkeiten und Rollen, zu denen es gehört), die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst), die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung), sowie die Notizen, die du im Fokus oder in den Materialien schreibst (Bezeichnung, Text, Schlagwörter, die Bilder der Seiten, die du hinzufügst, die Einheit, in der sie entstanden sind, und die Fähigkeiten und Rollen, denen du sie zuordnest). Dein Browser erstellt diese Bilder aus deinen Fotos und PDF-Dateien; die Dateien selbst und Angaben wie der Aufnahmeort werden nicht hochgeladen. Außerdem kannst du Lernkarten aufbewahren (Begriff, Beschreibung, Farbe, die Einheit, die Fähigkeit und der Erfahrungseintrag, zu denen sie gehören, wie oft in Folge du sie gewusst hast und wann sie wieder fällig sind). Zu einer Karte kannst du einen Merksatz hinzufügen und Fragen mit Antworten, die du als richtig oder falsch markierst; llmon merkt sich, wie deine letzte Antwort auf jede ausfiel. Notizen und ihre Seiten werden nie an das Sprachmodell gesendet, Begriff, Beschreibung und Fähigkeit einer Lernkarte nur, wenn du dir Ideen für ihren Merksatz vorschlagen lässt, ihre Fragen nie.",
+            "Deine Lerninhalte: die Erfahrungseinträge (Organisation, Rolle, Zeitraum, Beschreibung, Fähigkeiten), die du hinzufügst oder aus einem Lebenslauf-Import behältst, deine Fähigkeiten mit Niveau, Zielen, strategischen Zielen (Art, Zertifizierungen mit den Links, die du hinzufügst, Beschreibung, Zieldatum), Farben, Meilensteinen (Text, ob und wann erledigt), Nachweisnotizen und Quellen, die Dokumentation, die du zu einer Fähigkeit aufbewahrst (Bezeichnung und Text), die Rollen, die du hast oder anstrebst, mit ihren Anforderungen (Fähigkeit, Kategorie, Zielniveau, ob Pflicht, Herkunft und mit welcher deiner Fähigkeiten sie verknüpft sind), das Wissen, das du festhältst (Name, Art, Stand, Notiz und die Fähigkeiten und Rollen, zu denen es gehört), die Projektbeschreibungen, die du hinzufügst, mit ihren Anforderungen, Vergleichsergebnissen und deinen Entscheidungen, die Lerneinheiten in deinem Lernplan (Titel, was sie zeigen, Tag, Uhrzeit, Dauer, Priorität, ob sie erledigt sind, und die Nachweisnotiz und den Link, die du einer erledigten Einheit hinzufügst), die Lernressourcen und Zertifikate, die du aus den Vorschlägen eines Plans behältst (Titel, Anbieter, Link und Begründung), sowie die Notizen, die du im Fokus oder in den Materialien schreibst (Bezeichnung, Text, Schlagwörter, die Bilder der Seiten, die du hinzufügst, die Einheit, in der sie entstanden sind, und die Fähigkeiten und Rollen, denen du sie zuordnest). Dein Browser erstellt diese Bilder aus deinen Fotos und PDF-Dateien; die Dateien selbst und Angaben wie der Aufnahmeort werden nicht hochgeladen. Außerdem kannst du Lernkarten aufbewahren (Begriff, Beschreibung, Farbe, die Einheit, die Fähigkeit und der Erfahrungseintrag, zu denen sie gehören, wie oft in Folge du sie gewusst hast und wann sie wieder fällig sind). Zu einer Karte kannst du einen Merksatz hinzufügen. Du kannst auch Fragen aufbewahren, mit Antworten, die du als richtig oder falsch markierst (mit der Fähigkeit, zu der sie gehören, wie oft in Folge du sie gewusst hast und wann sie wieder fällig sind). Notizen und ihre Seiten werden nie an das Sprachmodell gesendet, Begriff, Beschreibung und Fähigkeit einer Lernkarte nur, wenn du dir Ideen für ihren Merksatz vorschlagen lässt, und deine Fragen und Antworten nie.",
             "Eine Lebenslauf-Datei, die du wählst, wird in deinem Browser gelesen und nie hochgeladen; nur ihr Text geht zum Lesen an llmon. llmon behält diesen Text nicht: Gespeichert werden nur die Einträge und Fähigkeiten, die du behalten willst. Links in einer Projektbeschreibung und in vorgeschlagenen Ressourcen werden als Text gespeichert und von llmon nie geöffnet oder geprüft.",
             "Wir nutzen diese Daten nur, um dir llmon bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Es gibt keine Werbung, keine Analyse und kein Profiling.",
           ],
@@ -1754,10 +1808,12 @@ export const de: Copy = {
         ],
       },
       {
-        title: "Kartenquiz",
+        title: "Karten lernen und Quiz",
         list: [
-          { combo: "Leertaste", label: "Verdeckte Seite zeigen" },
+          { combo: "Leertaste", label: "Verdeckte Seite oder Antwort zeigen" },
           { combo: "→ / ←", label: "Gewusst / Noch einmal" },
+          { combo: "1–9", label: "Antwort auswählen" },
+          { combo: "Enter", label: "Antwort prüfen, weiter" },
         ],
       },
     ],

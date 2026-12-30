@@ -1,13 +1,10 @@
-import { randomUUID } from "node:crypto";
 import {
-  answeredCard,
   CARD_LIMITS,
-  cardReviewSchema,
   cardSaveSchema,
   cardsCreateSchema,
   isPlausibleToday,
-  nextQuestions,
-  reviewedCard,
+  reviewed,
+  reviewSchema,
   type Card,
 } from "@llmon/shared";
 import * as experience from "../experience/experience.repository.js";
@@ -44,7 +41,6 @@ export async function create(account: Account, input: unknown): Promise<Card[]> 
     cards.map((card) => ({
       ...card,
       scene: card.scene ?? null,
-      questions: nextQuestions([], card.questions ?? [], randomUUID),
       sessionId,
       box: 0,
       due: today,
@@ -52,15 +48,11 @@ export async function create(account: Account, input: unknown): Promise<Card[]> 
   );
 }
 
-/** Changes a card's text, questions and links; its session and schedule stay. */
+/** Changes a card's text and links; its session and schedule stay. */
 export async function update(account: Account, id: string, input: unknown): Promise<Card> {
-  const { questions, ...fields } = cardSaveSchema.parse(input);
-  const card = found(await repository.find(account.id, id));
+  const fields = cardSaveSchema.parse(input);
   await checkLinks(account, [fields]);
-  const changed = questions && {
-    questions: nextQuestions(card.questions, questions, randomUUID),
-  };
-  return found(await repository.update(account.id, id, { ...fields, ...changed }));
+  return found(await repository.update(account.id, id, fields));
 }
 
 export async function remove(account: Account, id: string): Promise<{ id: string }> {
@@ -70,20 +62,12 @@ export async function remove(account: Account, id: string): Promise<{ id: string
   return { id };
 }
 
-/** Stores one quiz answer: when the card is due again, and how its question went. */
+/** Stores one answer: when the card is due again. */
 export async function review(account: Account, id: string, input: unknown): Promise<Card> {
-  const { today, knew, questionId } = cardReviewSchema.parse(input);
+  const { today, knew } = reviewSchema.parse(input);
   checkToday(today);
   const card = found(await repository.find(account.id, id));
-  if (questionId === null) {
-    return found(await repository.review(account.id, id, reviewedCard(card, knew, today), []));
-  }
-  if (!card.questions.some((question) => question.id === questionId)) {
-    throw invalidInput();
-  }
-  const { questions, ...schedule } = answeredCard(card, questionId, knew, today);
-  const changed = questions.filter(({ state }, index) => state !== card.questions[index]!.state);
-  return found(await repository.review(account.id, id, schedule, changed));
+  return found(await repository.review(account.id, id, reviewed(card, knew, today)));
 }
 
 function found(card: Card | null): Card {

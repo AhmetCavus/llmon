@@ -61,8 +61,40 @@ export function ExperienceSelect({
   );
 }
 
-export const skillOf = (skills: readonly Skill[], card: Pick<Card, "skillId">) =>
-  skills.find((skill) => skill.id === card.skillId) ?? null;
+export const skillOf = (skills: readonly Skill[], { skillId }: Pick<Card, "skillId">) =>
+  skills.find((skill) => skill.id === skillId) ?? null;
+
+/** The skill a card or question belongs to, or none. */
+export function SkillSelect({
+  value,
+  onChange,
+  ...field
+}: {
+  value: string | null;
+  onChange: (id: string | null) => void;
+  "data-key"?: string;
+}) {
+  const { copy, locale } = usePreferences();
+  const { skills } = useLearning();
+  const byName = [...skills].sort((a, b) => a.name.localeCompare(b.name, locale));
+  return (
+    <label>
+      {copy.cards.fields.skill}
+      <select
+        {...field}
+        value={value ?? ""}
+        onChange={(event) => onChange(event.target.value || null)}
+      >
+        <option value="">{copy.cards.fields.noSkill}</option>
+        {byName.map((skill) => (
+          <option key={skill.id} value={skill.id}>
+            {skill.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 /** A card's own colour, or its skill's by default. */
 export function CardColorPicker({

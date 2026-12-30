@@ -35,11 +35,10 @@ export function CardList({
               <span className="material-links">
                 {skill && <GoalTag name={skill.name} color={skill.color} />}
                 {entry && <span className="edu-tag">{experienceTitle(entry)}</span>}
-                {card.questions.length > 0 && (
-                  <span className="edu-tag">{text.questions.count(card.questions.length)}</span>
-                )}
                 <small className="meta">
-                  {isDue(card, today) ? text.dueNow : text.dueOn(dateText(locale, card.due))}
+                  {isDue(card, today)
+                    ? copy.practice.dueNow
+                    : copy.practice.dueOn(dateText(locale, card.due))}
                 </small>
               </span>
             </div>

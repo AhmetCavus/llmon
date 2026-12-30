@@ -16,7 +16,7 @@ import { Icon } from "../Icon";
 export type CardEntry = ReturnType<typeof useCardEntry>;
 
 /**
- * The card being typed in Focus. The screen owns it, so the quiz and the finish step keep it
+ * The card being typed in Focus. The screen owns it, so learning, the quiz and the finish step keep it
  * and closing Focus can store it. The experience entry and the colour stay chosen for the next card.
  */
 export function useCardEntry(
@@ -110,14 +110,14 @@ export function useCardEntry(
 export function FocusCards({
   cards,
   entry,
-  canQuiz,
-  onQuiz,
+  canLearn,
+  onLearn,
   onChanged,
 }: {
   cards: readonly Card[];
   entry: CardEntry;
-  canQuiz: boolean;
-  onQuiz: () => void;
+  canLearn: boolean;
+  onLearn: () => void;
   onChanged: () => Promise<void>;
 }) {
   const { copy } = usePreferences();
@@ -148,8 +148,8 @@ export function FocusCards({
     <section className="focus-notes focus-cards" aria-labelledby="focus-cards-title">
       <div className="part">
         <h3 id="focus-cards-title">{text.title}</h3>
-        <button type="button" className="btn secondary" onClick={onQuiz} disabled={!canQuiz}>
-          <Icon name="play" size={14} /> {text.quiz.open}
+        <button type="button" className="btn secondary" onClick={onLearn} disabled={!canLearn}>
+          <Icon name="play" size={14} /> {text.learn.open}
         </button>
       </div>
       <form

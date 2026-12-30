@@ -18,13 +18,17 @@ import {
   useRoute,
 } from "../lib/router";
 import { CardsPage } from "./CardsPage";
+import { QuestionsPage } from "./QuestionsPage";
 
 type Open = { kind: "add" } | { kind: "upload" } | { kind: "edit"; material: Material } | null;
 
-/** Materials: the learner's notes and, on a page of their own, their learning cards. */
+/** Materials: the learner's notes, learning cards and questions, each on a page of its own. */
 export function MaterialsPage() {
   const page = materialsPageOf(useRoute().query);
-  return page === "cards" ? <CardsPage /> : <NotesPage />;
+  if (page === "cards") {
+    return <CardsPage />;
+  }
+  return page === "questions" ? <QuestionsPage /> : <NotesPage />;
 }
 
 /**

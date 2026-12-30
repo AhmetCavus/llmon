@@ -1,4 +1,5 @@
-import { cardSchema, type Card, type CardQuestion } from "@llmon/shared";
+import { cardSchema, type Answer, type Card, type Schedule } from "@llmon/shared";
+import type { Types } from "mongoose";
 import CardModel, { type CardRecord } from "../models/card.model.js";
 import { ownedRecord } from "../platform/owned.js";
 
@@ -15,7 +16,6 @@ function toCard(record: Stored): Card {
     experienceId: record.experienceId ?? null,
     color: record.color ?? null,
     scene: record.scene ?? null,
-    questions: record.questions ?? [],
     box: record.box ?? 0,
     due: record.due,
     createdAt: record.createdAt.toISOString(),
@@ -73,29 +73,9 @@ export async function update(
   return record ? toCard(record) : null;
 }
 
-/**
- * Stores a quiz answer: the schedule and the states of `questions`, nothing else, so an answer
- * cannot undo an edit made at the same time.
- */
-export async function review(
-  ownerId: string,
-  id: string,
-  schedule: Pick<Card, "box" | "due">,
-  questions: readonly Pick<CardQuestion, "id" | "state">[],
-): Promise<Card | null> {
-  const states = questions.map(({ state }, index) => [`questions.$[q${index}].state`, state]);
-  const record = await CardModel.model
-    .findOneAndUpdate(
-      ownedRecord(ownerId, id),
-      { $set: { ...schedule, ...Object.fromEntries(states), updatedAt: new Date() } },
-      {
-        new: true,
-        arrayFilters: questions.map((question, index) => ({ [`q${index}.id`]: question.id })),
-      },
-    )
-    .lean<Stored | null>();
-  return record ? toCard(record) : null;
-}
+/** Stores when a card is due and nothing else, so an answer cannot undo an edit made meanwhile. */
+export const review = (ownerId: string, id: string, { box, due }: Schedule): Promise<Card | null> =>
+  update(ownerId, id, { box, due });
 
 export async function remove(ownerId: string, id: string): Promise<boolean> {
   const result = await CardModel.model.deleteOne(ownedRecord(ownerId, id));
@@ -124,4 +104,19 @@ export async function unlinkSkill(ownerId: string, skillId: string): Promise<voi
 /** The cards of a deleted experience entry stay, without the link. */
 export async function unlinkExperience(ownerId: string, experienceId: string): Promise<void> {
   await CardModel.model.updateMany({ ownerId, experienceId }, { $set: { experienceId: null } });
+}
+
+/** A question as cards held it before questions became records of their own. */
+export type CardQuestion = { id: string; text: string; answers: Answer[] };
+type CardWithQuestions = Pick<CardRecord, "ownerId" | "skillId" | "createdAt"> & {
+  _id: Types.ObjectId;
+  questions: CardQuestion[];
+};
+
+/** Every learner's cards that still hold questions. The model no longer knows the field. */
+export const withQuestions = () =>
+  CardModel.model.collection.find<CardWithQuestions>({ "questions.0": { $exists: true } });
+
+export async function dropQuestions(id: Types.ObjectId): Promise<void> {
+  await CardModel.model.collection.updateOne({ _id: id }, { $unset: { questions: "" } });
 }
