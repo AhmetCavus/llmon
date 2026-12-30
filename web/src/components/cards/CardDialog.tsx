@@ -1,13 +1,18 @@
 import type { Card, CardSave } from "@llmon/shared";
-import { useId, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useLearning } from "../../lib/learning";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
 import { confirmAction, Dialog, DialogAction } from "../Dialog";
+import { useWizard, WizardNav, WizardPanel } from "../Wizard";
 import { CardColorPicker, checkCard, ExperienceSelect, type CardProblems } from "./CardFields";
+import { QuestionsField, questionProblem, questionRows, savedQuestions } from "./QuestionsField";
 import { SceneField } from "./SceneField";
 
-/** Adds a card without a session, or edits or deletes one. Deleting asks first. */
+/**
+ * Adds a card without a session, or edits or deletes one: its texts, its questions and where
+ * it belongs. Deleting asks first.
+ */
 export function CardDialog({
   card,
   skillId = null,
@@ -26,7 +31,6 @@ export function CardDialog({
   const { notify } = useNotice();
   const { session, skills, failure } = useLearning();
   const text = copy.cards;
-  const formId = useId();
   const [form, setForm] = useState({
     term: card?.term ?? "",
     description: card?.description ?? "",
@@ -35,9 +39,20 @@ export function CardDialog({
     color: card?.color ?? null,
   });
   const [line, setLine] = useState(card?.scene?.line ?? "");
+  const [questions, setQuestions] = useState(() => questionRows(card?.questions ?? []));
+  const [openQuestion, setOpenQuestion] = useState<string | null>(null);
+  const [showProblems, setShowProblems] = useState(false);
   const [problems, setProblems] = useState<CardProblems>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const wizard = useWizard({
+    steps: [
+      { id: "card", title: text.steps.card },
+      { id: "questions", title: text.steps.questions },
+      { id: "links", title: text.steps.links },
+    ],
+    isNew: !card,
+  });
   const bySkillName = [...skills].sort((a, b) => a.name.localeCompare(b.name, locale));
 
   /** Runs a change and closes; when it fails, the dialog stays open and says why. */
@@ -55,14 +70,22 @@ export function CardDialog({
     }
   }
 
-  function save(event: FormEvent) {
-    event.preventDefault();
-    const saved = { ...form, scene: line.trim() ? { line } : null };
-    const found = checkCard(copy, saved);
+  function save() {
+    const texts = { ...form, scene: line.trim() ? { line } : null };
+    const found = checkCard(copy, texts);
     setProblems(found);
     if (Object.keys(found).length > 0) {
+      wizard.open("card");
       return;
     }
+    const unfinished = questions.find((row) => questionProblem(copy, row));
+    setShowProblems(Boolean(unfinished));
+    if (unfinished) {
+      setOpenQuestion(unfinished.key);
+      wizard.open("questions");
+      return;
+    }
+    const saved = { ...texts, questions: savedQuestions(questions) };
     void run(
       async () => (card ? session.api.updateCard(card.id, saved) : onAdd?.(saved)),
       card ? text.saved : text.added(1),
@@ -87,6 +110,7 @@ export function CardDialog({
   return (
     <Dialog
       title={card ? text.edit : text.add}
+      wide
       onClose={onClose}
       actions={
         <>
@@ -103,56 +127,70 @@ export function CardDialog({
             icon="save"
             label={text.save}
             tone="primary"
-            form={formId}
+            form={wizard.formId}
             disabled={busy}
           />
         </>
       }
+      steps={<WizardNav wizard={wizard} />}
       error={error}
     >
-      <form id={formId} className="form" onSubmit={save} noValidate>
-        <label>
-          {text.fields.term}
-          <input {...field("term")} />
-          {problems.term && <small className="danger">{problems.term}</small>}
-        </label>
-        <label>
-          {text.fields.description}
-          <textarea rows={5} {...field("description")} />
-          {problems.description && <small className="danger">{problems.description}</small>}
-        </label>
-        <SceneField
-          card={form}
-          value={line}
-          problem={problems.scene}
-          onChange={(next) => {
-            setLine(next);
-            setProblems({ ...problems, scene: undefined });
-          }}
-        />
-        <label>
-          {text.fields.skill}
-          <select
-            value={form.skillId ?? ""}
-            onChange={(event) => setForm({ ...form, skillId: event.target.value || null })}
-          >
-            <option value="">{text.fields.noSkill}</option>
-            {bySkillName.map((skill) => (
-              <option key={skill.id} value={skill.id}>
-                {skill.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <ExperienceSelect
-          value={form.experienceId}
-          onChange={(experienceId) => setForm({ ...form, experienceId })}
-        />
-        <CardColorPicker
-          value={form.color}
-          skillId={form.skillId}
-          onChange={(color) => setForm({ ...form, color })}
-        />
+      <form className="form" {...wizard.formProps(save)}>
+        <WizardPanel wizard={wizard} id="card">
+          <label>
+            {text.fields.term}
+            <input {...field("term")} />
+            {problems.term && <small className="danger">{problems.term}</small>}
+          </label>
+          <label>
+            {text.fields.description}
+            <textarea rows={5} {...field("description")} />
+            {problems.description && <small className="danger">{problems.description}</small>}
+          </label>
+          <SceneField
+            card={form}
+            value={line}
+            problem={problems.scene}
+            onChange={(next) => {
+              setLine(next);
+              setProblems({ ...problems, scene: undefined });
+            }}
+          />
+        </WizardPanel>
+        <WizardPanel wizard={wizard} id="questions">
+          <QuestionsField
+            rows={questions}
+            openKey={openQuestion}
+            showProblems={showProblems}
+            onOpen={setOpenQuestion}
+            onChange={setQuestions}
+          />
+        </WizardPanel>
+        <WizardPanel wizard={wizard} id="links">
+          <label>
+            {text.fields.skill}
+            <select
+              value={form.skillId ?? ""}
+              onChange={(event) => setForm({ ...form, skillId: event.target.value || null })}
+            >
+              <option value="">{text.fields.noSkill}</option>
+              {bySkillName.map((skill) => (
+                <option key={skill.id} value={skill.id}>
+                  {skill.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <ExperienceSelect
+            value={form.experienceId}
+            onChange={(experienceId) => setForm({ ...form, experienceId })}
+          />
+          <CardColorPicker
+            value={form.color}
+            skillId={form.skillId}
+            onChange={(color) => setForm({ ...form, color })}
+          />
+        </WizardPanel>
       </form>
     </Dialog>
   );

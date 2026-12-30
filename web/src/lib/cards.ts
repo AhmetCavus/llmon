@@ -10,7 +10,7 @@ export type LearnerCards = {
   reload: () => Promise<void>;
   add: (cards: CardSave[], sessionId?: string | null) => Promise<void>;
   /** Stores a quiz answer, one after the other, so two for one card keep their order. */
-  answer: (id: string, knew: boolean) => Promise<void>;
+  answer: (id: string, knew: boolean, questionId: string | null) => Promise<void>;
 };
 
 /** The learner's cards, loaded where they are shown (Focus and Materials), like materials. */
@@ -44,9 +44,9 @@ export function useCards(): LearnerCards {
   );
 
   const answer = useCallback(
-    (id: string, knew: boolean) => {
+    (id: string, knew: boolean, questionId: string | null) => {
       const stored = answers.current.then(async () => {
-        const next = await session.api.reviewCard(id, { today, knew });
+        const next = await session.api.reviewCard(id, { today, knew, questionId });
         setCards((current) => current.map((card) => (card.id === id ? next : card)));
       });
       // A failed answer must not hold back the ones after it.

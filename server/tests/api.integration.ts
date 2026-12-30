@@ -3432,6 +3432,82 @@ test("cards: a memory line is kept, set and removed, and ideas need a request", 
   assert.deepEqual([failed.state, failed.error], ["failed", "unreadable"]);
 });
 
+test("cards: questions are kept, asked in turn and answered without undoing an edit", async () => {
+  const token = await account("asker");
+  const other = await account("askthief");
+  const { today } = thisWeek();
+  const text = { term: "Pod", description: "Smallest unit" };
+  const ask = (name: string) => ({
+    text: name,
+    answers: [
+      { text: "Right", correct: true },
+      { text: "Wrong", correct: false },
+    ],
+  });
+  const add = (questions: object[]) =>
+    call("POST", api("/cards"), token, { today, cards: [{ ...text, questions }] });
+  const created = await add([ask("One?"), ask("Two?")]);
+  assert.equal(created.status, 200, JSON.stringify(created.json));
+  const [card] = created.json.data;
+  const [one, two] = card.questions;
+  assert.deepEqual([one.text, one.state, one.answers.length], ["One?", "open", 2]);
+  assert.notEqual(one.id, two.id);
+  assert.equal((await add([{ text: "None?", answers: [] }])).status, 400);
+
+  const path = api(`/cards/${card.id}`);
+  const review = (questionId: string | null, knew: boolean, who = token) =>
+    call("POST", `${path}/review`, who, { today, knew, questionId });
+  const states = (json: any) => json.data.questions.map((entry: any) => entry.state);
+  assert.equal((await review("unknown", true)).status, 400);
+  assert.equal((await review(one.id, true, other)).status, 404);
+  const first = await review(one.id, true);
+  assert.deepEqual([first.json.data.box, states(first.json)], [0, ["known", "open"]]);
+  assert.ok(first.json.data.due > today);
+
+  // The quiz's answer changes the state only, an edit keeps it, and a save without questions
+  // leaves them alone.
+  const reworded = await call("PUT", path, token, {
+    ...text,
+    questions: [
+      { ...ask("Two, reworded?"), id: two.id },
+      { ...ask("One?"), id: one.id },
+      ask("Three?"),
+    ],
+  });
+  assert.deepEqual(states(reworded.json), ["open", "known", "open"]);
+  assert.equal(reworded.json.data.questions[0].id, two.id);
+  assert.equal((await call("PUT", path, token, text)).json.data.questions.length, 3);
+  const missed = await review(two.id, false);
+  assert.deepEqual(states(missed.json), ["missed", "known", "open"]);
+  assert.equal(missed.json.data.questions[0].text, "Two, reworded?");
+
+  // The last known question of a due card moves it up and opens all again.
+  const stored = await ownedCollection("LlmonCard");
+  const id = new Types.ObjectId(card.id as string);
+  await stored.updateOne(
+    { _id: id },
+    { $set: { due: today, "questions.0.state": "known", "questions.2.state": "open" } },
+  );
+  const third = reworded.json.data.questions[2].id;
+  const done = await review(third, true);
+  assert.deepEqual([done.json.data.box, states(done.json)], [1, ["open", "open", "open"]]);
+  assert.equal(
+    (await call("PUT", path, token, { ...text, questions: [] })).json.data.questions.length,
+    0,
+  );
+
+  // Cards from before questions, and the largest card.
+  await stored.updateOne({ _id: id }, { $unset: { questions: "" } });
+  assert.deepEqual((await call("GET", api("/cards"), token)).json.data[0].questions, []);
+  assert.equal((await review(null, true)).status, 200);
+  const longest = {
+    text: "\u4e16".repeat(500),
+    answers: Array(20).fill({ text: "\u4e16".repeat(300), correct: true }),
+  };
+  const large = await add(Array(100).fill(longest));
+  assert.equal(large.status, 200, JSON.stringify(large.json).slice(0, 200));
+});
+
 test("cards: created together, edited, answered on a schedule and kept on deletions", async () => {
   const token = await account("cardmaker");
   const other = await account("cardthief");
