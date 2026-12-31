@@ -31,12 +31,12 @@ Hawks SHALL circle at a distance and turn, climb and beat their wings like real 
 
 ### Requirement: Sound of the steppe
 
-The sound of the steppe SHALL be a thin mountain wind with calls of hawks now and then; it SHALL NOT swell like waves, and the hooves SHALL stay barely audible.
+The sound of the steppe SHALL be a thin mountain wind with calls of hawks now and then; it SHALL NOT swell like waves, and the wind SHALL NOT drown the ride: the steps of the walking horse SHALL be clearly heard, without dull thuds and without dominating.
 
 #### Scenario: Listening
 
 - **WHEN** the steppe plays while the learner works
-- **THEN** wind and hawks are heard, and neither steps nor anything like surf
+- **THEN** the steps of the horse, a light wind and hawks are heard, and nothing like surf
 
 ### Requirement: Waterfall
 

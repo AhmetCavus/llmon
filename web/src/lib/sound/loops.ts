@@ -52,7 +52,7 @@ const LEVELS: Record<AmbientSound, number> = {
   aurora: 0.05,
   lake: 0.045,
   mountains: 0.045,
-  steppe: 0.045,
+  steppe: 0.034,
 };
 const PEAK = 0.6;
 

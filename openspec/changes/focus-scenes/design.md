@@ -27,6 +27,7 @@ Findings: the campfire's background never gets quiet (its softest moments keep 7
 
 - After the first version the learner found the hooves disturbing and the ride too short. The second film rides along a mountain ridge; one hawk that hung in the sky from the start was removed, so that none appears at the seam. The hooves now lie 16 dB below the wind, and the hawks call as in the eagle mountains.
 - The third film climbs down from a high mountain towards a nomad camp. Its end is matched to its start in three layers: the landscape, which has come closer, is enlarged a little at the start, the horse's head changes over quickly, and the two hawks fly closed circles made of parts of their own flight, so none appears or vanishes.
+- With the hooves far back the wind dominated. The steps now come from the third film's own sound, in runs of neighbouring steps that keep the rhythm of a walk: about 8 dB above the wind in the middle range, with the thuds below 200 Hz left out.
 
 ## Risks / Trade-offs
 
