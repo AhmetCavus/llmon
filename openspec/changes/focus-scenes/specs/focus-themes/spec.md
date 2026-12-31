@@ -13,12 +13,17 @@ The lake SHALL show still water with soft ripples between mountains in the eveni
 
 ### Requirement: Steppe
 
-The steppe SHALL show a slow ride across open autumn grassland in bright October sun, not in the evening, as seen from a horse, moving only forward, without other people. Its sound SHALL be wind in the grass and soft hooves.
+The steppe SHALL show a slow ride along the ridge of a steppe mountain in bright October sun, not in the evening, as seen from a horse, moving only forward, with a wide panorama of plains and mountain ranges, hawks that fly in the sky, and no other people. The film SHALL run for at least fifteen seconds before it repeats. Its sound SHALL be led by the wind over the grass, with calls of hawks now and then; the hooves SHALL stay faintly in the background.
 
 #### Scenario: Riding
 
 - **WHEN** the learner watches the steppe for some seconds
-- **THEN** the view has moved on forward, and where the film starts again it goes on without moving back
+- **THEN** the view has moved on forward, hawks have moved across the sky, and where the film starts again it goes on without moving back
+
+#### Scenario: Listening
+
+- **WHEN** the steppe plays while the learner works
+- **THEN** wind and hawks are heard, and no step stands out
 
 ### Requirement: Waterfall
 
