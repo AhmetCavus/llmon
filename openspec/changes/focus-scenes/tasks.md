@@ -5,4 +5,4 @@
 - [x] 1.3 Add the backgrounds and sounds, the fallback without files, the lake without its loon, and the note only for Kling's films. Verify in the browser: next background with its sound, reload, missing files, paused, motion off, contrast of at least 4.5:1, 360 px, German, and the whole length of each decoded loop.
 - [x] 1.4 Update EN/DE copy, `AGENTS.md`, `README.md` and the notes beside the files, and run `npm run check`, `npm test`, `npm run build` and `npm run test:database`. Verify that all pass.
 - [x] 1.5 Remix the sound of the steppe after the learner's feedback: wind first, hooves far back, calls of hawks. Verify by measurement: the hooves at least 15 dB below the wind.
-- [ ] 1.6 Replace the film of the steppe by a longer ride on a mountain ridge with a panorama and flying hawks. Verify by frames: only forward, no visible seam, natural birds, contrast of at least 4.5:1.
+- [x] 1.6 Replace the film of the steppe by a longer ride on a mountain ridge with a panorama and flying hawks. Verify by frames: only forward, no visible seam, natural birds, contrast of at least 4.5:1.

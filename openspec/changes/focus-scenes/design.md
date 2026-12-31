@@ -22,8 +22,10 @@ Findings: the campfire's background never gets quiet (its softest moments keep 7
 
 - Campfire: in its quiet moments the part above 4 kHz lies 22 dB below the average, before 13 dB. The flames' low body comes from the former recording, the crackles are new.
 - Each sound is 252 seconds long and mixed from three or four takes of 30 seconds, so pieces do come back, each time in another order, pitch and side.
-- The steppe is a loop of 8.3 seconds, the lake of 16 and the waterfall of 11. Contrast behind the panels is at least 5.1:1 in all three.
+- The steppe is a loop of 18.5 seconds, the lake of 16 and the waterfall of 11. Contrast behind the panels is at least 5.1:1 in all three.
 - The waterfall clip had a slow drift, which was taken out, and film grain, which pulsed at the seam; its last second is encoded with more data.
+
+- After the first version the learner found the hooves disturbing and the ride too short. The second film rides along a mountain ridge; one hawk that hung in the sky from the start was removed, so that none appears at the seam. The hooves now lie 16 dB below the wind, and the hawks call as in the eagle mountains.
 
 ## Risks / Trade-offs
 
