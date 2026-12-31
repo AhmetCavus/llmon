@@ -13,12 +13,25 @@ The lake SHALL show still water with soft ripples between mountains in the eveni
 
 ### Requirement: Steppe
 
-The steppe SHALL show a ride down from a high mountain in bright October sun, not in the evening, as seen from a horse, moving only forward, with a monumental panorama of plains and mountain ranges. Far away in the valley SHALL stand the felt tents of a Turkic nomad camp of the 11th century, the time of the Seljuks Tughril and Chaghri Beg. Hawks SHALL circle at a distance and turn, climb and beat their wings like real ones; none SHALL slide through the picture. The film SHALL run for at least fifteen seconds before it repeats. Its sound SHALL be a thin mountain wind with calls of hawks now and then; it SHALL NOT swell like waves, and the hooves SHALL stay barely audible.
+The steppe SHALL show a ride down from a high mountain in bright October sun, not in the evening, as seen from a horse, moving only forward, with a monumental panorama of plains and mountain ranges. Far away in the valley SHALL stand the felt tents of a Turkic nomad camp of the 11th century, the time of the Seljuks Tughril and Chaghri Beg. The film SHALL run for at least fifteen seconds before it repeats.
 
 #### Scenario: Riding
 
 - **WHEN** the learner watches the steppe for some seconds
 - **THEN** the view has moved on forward and downhill, hawks have turned in the sky, and where the film starts again it goes on without moving back
+
+### Requirement: Hawks over the steppe
+
+Hawks SHALL circle at a distance and turn, climb and beat their wings like real ones; none SHALL slide through the picture.
+
+#### Scenario: Watching a hawk
+
+- **WHEN** the learner follows a hawk over the steppe
+- **THEN** it circles, leans into its turns and beats its wings now and then
+
+### Requirement: Sound of the steppe
+
+The sound of the steppe SHALL be a thin mountain wind with calls of hawks now and then; it SHALL NOT swell like waves, and the hooves SHALL stay barely audible.
 
 #### Scenario: Listening
 
