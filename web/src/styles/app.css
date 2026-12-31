@@ -2913,6 +2913,32 @@ th .skill-pick input {
   padding: 1rem;
 }
 
+/* The panels are hidden to look at the background: its controls and the timer stay. */
+.modal-full:has(.focus-view) .dialog-head {
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  padding-left: 0.8rem;
+}
+.modal-full:has(.focus-view) .dialog-head h2 {
+  display: none;
+}
+.focus-view {
+  position: fixed;
+  left: clamp(1rem, 3vw, 2.4rem);
+  bottom: clamp(1rem, 3vw, 2.4rem);
+  padding: 0.7rem 1rem;
+  background: color-mix(in srgb, var(--raised) 62%, transparent);
+  -webkit-backdrop-filter: blur(18px) brightness(var(--behind));
+  backdrop-filter: blur(18px) brightness(var(--behind));
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.focus-view .focus-timer {
+  border-top: 0;
+  padding-top: 0;
+}
+
 /* Learning cards and questions: forms and lists, and practising them on the dark stage. */
 .focus-side {
   display: grid;

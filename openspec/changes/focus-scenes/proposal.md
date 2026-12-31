@@ -10,6 +10,7 @@ The campfire hisses, and the same few crackles come back over and over. The calm
 - **Calm lake**: a new background, and a new natural sound of small waves at the shore, without any bird.
 - **Steppe**: a new background, a slow ride across open grassland in the October sun as seen from a horse, moving only forward, and a relaxing sound of wind in the grass and soft hooves.
 - **Waterfall**: a new background, and a natural sound instead of the computed one.
+- **Looking at the background**: a button in Focus hides the panels; the timer stays.
 - The note about Kling AI shows only for films Kling made; the lake and the waterfall are real footage.
 
 Out of scope: the other films and sounds. The eagle mountains, their sound and the deep sea stay exactly as they are.

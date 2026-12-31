@@ -1185,6 +1185,8 @@ export const de: Copy = {
     },
     motionOn: "Bewegten Hintergrund einschalten",
     motionOff: "Bewegten Hintergrund ausschalten",
+    hidePanels: "Felder ausblenden und Hintergrund ansehen",
+    showPanels: "Felder wieder einblenden",
     notes: {
       title: "Notizen",
       add: "Notiz hinzufügen",

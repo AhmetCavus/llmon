@@ -122,6 +122,8 @@ function FocusLayer({ session, skill }: FocusLayerProps) {
   const [finishing, setFinishing] = useState(false);
   /** Learning cards or the quiz, in place of the notes. */
   const [practice, setPractice] = useState<"learn" | "quiz" | null>(null);
+  /** The panels are hidden, so that only the background and the timer show. */
+  const [isViewing, setViewing] = useState(false);
   /** The colour of the card on screen while practising, which the aurora takes on. */
   const [cardColor, setCardColor] = useState<SkillColor | null>(null);
   const [finishError, setFinishError] = useState<string | null>(null);
@@ -308,8 +310,12 @@ function FocusLayer({ session, skill }: FocusLayerProps) {
   }
 
   // Closing saves the open note with its pages and what was typed; only what cannot be saved asks
-  // first. While practising it only ends that.
+  // first. While practising or looking at the background it only ends that.
   async function close() {
+    if (isViewing) {
+      setViewing(false);
+      return;
+    }
     if (practice) {
       setPractice(null);
       return;
@@ -408,6 +414,8 @@ function FocusLayer({ session, skill }: FocusLayerProps) {
   }
 
   const outcome = session ? session.outcome : skill.outcome;
+  const hasPanels = practice === null && !finishing;
+  const timer = <FocusTimer minutes={minutes} value={state.timer} onChange={changeTimer} />;
   const practiceProps = {
     onColor: setCardColor,
     onExit: () => setPractice(null),
@@ -429,7 +437,15 @@ function FocusLayer({ session, skill }: FocusLayerProps) {
       actions={
         <>
           <SoundControls sound={sound} />
-          <StageControls stage={stage} onTheme={(theme) => sound.choose(soundOf(theme))} />
+          <StageControls
+            stage={stage}
+            onTheme={(theme) => sound.choose(soundOf(theme))}
+            view={
+              hasPanels
+                ? { isOpen: isViewing, toggle: () => setViewing((current) => !current) }
+                : null
+            }
+          />
         </>
       }
     >
@@ -458,7 +474,9 @@ function FocusLayer({ session, skill }: FocusLayerProps) {
         />
       ) : (
         <>
-          <div className="focus-grid">
+          {isViewing && <div className="focus-view">{timer}</div>}
+          {/* Hidden, not removed: what is typed and not stored yet stays. */}
+          <div className="focus-grid" hidden={isViewing}>
             <section
               className="focus-session"
               aria-label={session ? text.sessionLabel : text.free.title}
@@ -516,7 +534,7 @@ function FocusLayer({ session, skill }: FocusLayerProps) {
                   )}
                 </dl>
               )}
-              <FocusTimer minutes={minutes} value={state.timer} onChange={changeTimer} />
+              {!isViewing && timer}
             </section>
             <div className="focus-side">
               <FocusNotes
@@ -556,7 +574,7 @@ function FocusLayer({ session, skill }: FocusLayerProps) {
               />
             </div>
           </div>
-          <footer className="actionsrow focus-footer">
+          <footer className="actionsrow focus-footer" hidden={isViewing}>
             <button
               type="button"
               className="btn primary"

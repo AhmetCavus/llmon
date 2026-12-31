@@ -11,10 +11,13 @@ import type { useStage } from "./useStage";
 export function StageControls({
   stage,
   onTheme,
+  view,
 }: {
   stage: ReturnType<typeof useStage>;
   /** The learner switched to this background. */
   onTheme?: (theme: FocusTheme) => void;
+  /** Hides the panels to look at the background, where there are any to hide. */
+  view?: { isOpen: boolean; toggle: () => void } | null;
 }) {
   const { copy } = usePreferences();
   const text = copy.focus.background;
@@ -41,6 +44,13 @@ export function StageControls({
         tone="success"
         onClick={stage.toggleMotion}
       />
+      {view && (
+        <DialogAction
+          icon={view.isOpen ? "viewOff" : "view"}
+          label={view.isOpen ? copy.focus.showPanels : copy.focus.hidePanels}
+          onClick={view.toggle}
+        />
+      )}
     </div>
   );
 }

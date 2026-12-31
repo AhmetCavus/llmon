@@ -1132,6 +1132,8 @@ export const en = {
     },
     motionOn: "Turn on moving background",
     motionOff: "Turn off moving background",
+    hidePanels: "Hide the panels and see the background",
+    showPanels: "Show the panels again",
     notes: {
       title: "Notes",
       add: "Add note",

@@ -13,17 +13,17 @@ The lake SHALL show still water with soft ripples between mountains in the eveni
 
 ### Requirement: Steppe
 
-The steppe SHALL show a slow ride along the ridge of a steppe mountain in bright October sun, not in the evening, as seen from a horse, moving only forward, with a wide panorama of plains and mountain ranges, hawks that fly in the sky, and no other people. The film SHALL run for at least fifteen seconds before it repeats. Its sound SHALL be led by the wind over the grass, with calls of hawks now and then; the hooves SHALL stay faintly in the background.
+The steppe SHALL show a ride down from a high mountain in bright October sun, not in the evening, as seen from a horse, moving only forward, with a monumental panorama of plains and mountain ranges. Far away in the valley SHALL stand the felt tents of a Turkic nomad camp of the 11th century, the time of the Seljuks Tughril and Chaghri Beg. Hawks SHALL circle at a distance and turn, climb and beat their wings like real ones; none SHALL slide through the picture. The film SHALL run for at least fifteen seconds before it repeats. Its sound SHALL be a thin mountain wind with calls of hawks now and then; it SHALL NOT swell like waves, and the hooves SHALL stay barely audible.
 
 #### Scenario: Riding
 
 - **WHEN** the learner watches the steppe for some seconds
-- **THEN** the view has moved on forward, hawks have moved across the sky, and where the film starts again it goes on without moving back
+- **THEN** the view has moved on forward and downhill, hawks have turned in the sky, and where the film starts again it goes on without moving back
 
 #### Scenario: Listening
 
 - **WHEN** the steppe plays while the learner works
-- **THEN** wind and hawks are heard, and no step stands out
+- **THEN** wind and hawks are heard, and neither steps nor anything like surf
 
 ### Requirement: Waterfall
 
@@ -33,6 +33,15 @@ The waterfall SHALL show water falling into a pool in a green forest with an unm
 
 - **WHEN** the learner switches to the waterfall in Focus
 - **THEN** the water falls without a visible seam and its sound plays
+
+### Requirement: Looking at the background
+
+Focus SHALL offer a button that hides its panels, so that only the background, the header's controls and the timer show. The same button, Esc and the close button SHALL bring the panels back. What was typed SHALL stay, and the timer SHALL go on. While practising and in the finish step the button SHALL NOT be offered.
+
+#### Scenario: A short break
+
+- **WHEN** the learner hides the panels with a half-typed card and presses Esc a minute later
+- **THEN** the panels are back with the half-typed card, the timer has gone on, and Focus is still open
 
 ### Requirement: Natural sounds without returning single sounds
 

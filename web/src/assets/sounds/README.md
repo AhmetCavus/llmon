@@ -7,4 +7,4 @@ Six ambient sounds are files here: `campfire`, `monsoon`, `deepSea`, `lake`, `st
 
 All other sounds are computed in the browser.
 
-Git ignores them, like the films in `../films/`: they were mixed from sound effects generated with ElevenLabs through Magnific (the hooves of the steppe also from the sound of its film, its hawks from the computed ones of the eagle mountains), and it is not clear that they may be passed on under this project's licence. Put them here before building. Without their files, the lake and the waterfall are computed, and the others are not offered; their backgrounds start a computed sound instead.
+Git ignores them, like the films in `../films/`: they were mixed from sound effects generated with ElevenLabs through Magnific (the wind and the hawks of the steppe come from the computed eagle mountains), and it is not clear that they may be passed on under this project's licence. Put them here before building. Without their files, the lake and the waterfall are computed, and the others are not offered; their backgrounds start a computed sound instead.
