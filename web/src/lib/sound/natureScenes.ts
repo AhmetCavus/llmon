@@ -149,7 +149,7 @@ function plop(dot: Dot, at: number, pitch: number, loudness: number, side: numbe
   }
 }
 
-/** A still lake: small waves that lap at the shore, bubbles, and a loon far out. */
+/** A still lake: small waves that lap at the shore, and bubbles. */
 export const lake: Scene = (context, out) => {
   const breeze = gain(context, 0.22);
   chain(noise(context, "brown"), filter(context, "lowpass", 420), breeze, out);
@@ -184,14 +184,6 @@ export const lake: Scene = (context, out) => {
     });
   });
   bubbles.connect(out);
-  const air = space(context, 4);
-  chain(air, gain(context, 0.28), out);
-  const loon = place(context, out, air, -0.3, 0.07, 0.4);
-  nowAndThen(between(7, 13), 20, 28, (at) => {
-    chirp(context, loon, at, 0.7, [590, 600, 610], 0.7);
-    chirp(context, loon, at + 0.72, 1.5, [610, 860, 900, 895, 880], 1);
-    chirp(context, loon, at + 2.25, 0.9, [870, 640, 600], 0.7);
-  });
 };
 
 /** The scream of a hawk: a long falling note, made hoarse by a fast tremble. */

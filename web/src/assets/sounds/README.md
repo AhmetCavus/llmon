@@ -1,10 +1,10 @@
 # Recorded sounds of Focus
 
-Three ambient sounds are files here: `campfire`, `monsoon` and `deepSea`.
+Six ambient sounds are files here: `campfire`, `monsoon`, `deepSea`, `lake`, `steppe` and `waterfall`.
 
-- `<name>.mp3`: the background, about two and a half minutes in stereo. llmon blends the last four seconds into the first ones, so it needs no seamless end.
-- `<name>-calls.mp3`, for all but the deep sea: single calls in places of equal length, each starting shortly after its place begins. The length of a place is `slot` in `web/src/lib/sound/callPlayer.ts`: 3 seconds for the campfire and 9 for the monsoon.
+- `<name>.mp3`: the background in stereo, about two and a half minutes for the monsoon and the deep sea and more than four for the others. llmon blends the last four seconds into the first ones, so it needs no seamless end.
+- `monsoon-calls.mp3`: single calls in places of 9 seconds each (`slot` in `web/src/lib/sound/callPlayer.ts`), each starting shortly after its place begins. The other sounds have everything in their background, so that no single sound comes back often.
 
 All other sounds are computed in the browser.
 
-Git ignores them, like the films in `../films/`: they were mixed from sound effects generated with ElevenLabs through Magnific, and it is not clear that they may be passed on under this project's licence. Put them here before building. A sound with a missing file is not offered, and its background starts a computed sound instead.
+Git ignores them, like the films in `../films/`: they were mixed from sound effects generated with ElevenLabs through Magnific (the hooves of the steppe also from the sound of its film), and it is not clear that they may be passed on under this project's licence. Put them here before building. Without their files, the lake and the waterfall are computed, and the others are not offered; their backgrounds start a computed sound instead.

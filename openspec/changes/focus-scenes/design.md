@@ -18,9 +18,16 @@ Findings: the campfire's background never gets quiet (its softest moments keep 7
 
 **Without the files** the lake and the waterfall fall back to their computed sounds, the lake without its loon. The campfire is not offered, as today.
 
+## Results
+
+- Campfire: in its quiet moments the part above 4 kHz lies 22 dB below the average, before 13 dB. The flames' low body comes from the former recording, the crackles are new.
+- Each sound is 252 seconds long and mixed from three or four takes of 30 seconds, so pieces do come back, each time in another order, pitch and side.
+- The steppe is a loop of 8.3 seconds, the lake of 16 and the waterfall of 11. Contrast behind the panels is at least 5.1:1 in all three.
+- The waterfall clip had a slow drift, which was taken out, and film grain, which pulsed at the seam; its last second is encoded with more data.
+
 ## Risks / Trade-offs
 
 - [Generated sounds can still sound artificial] → Several takes per sound; only takes that pass the checks are used. They cannot be heard by the one who builds them, so the learner's ear decides at the end.
 - [The licence of the footage does not allow passing it on] → Kept out of git like the other files.
-- [Bright daylight behind text] → The steppe is made in low evening light, and contrast is measured for every new background.
+- [Bright daylight behind text] → The steppe is in bright October sun, as the learner wants it. What lies behind the panels is dimmed as far as needed, and contrast is measured for every new background.
 - [Files grow the download] → Each film and sound loads only when chosen.

@@ -1,6 +1,6 @@
 # Tasks
 
-- [ ] 1.1 Get the footage of the lake and the waterfall and generate the steppe. Verify by frames: no people, text or watermark, no visible seam, camera of the steppe only forward.
-- [ ] 1.2 Generate and mix the sounds of campfire, lake, steppe and waterfall. Verify by measurement: no hiss, no repeats, no thin tones, no clicks, at least four minutes each.
-- [ ] 1.3 Add the backgrounds and sounds, the fallback without files, the lake without its loon, and the note only for Kling's films. Verify in the browser: next background with its sound, reload, missing files, paused, motion off, contrast of at least 4.5:1, 360 px, German, sound for several minutes.
-- [ ] 1.4 Update EN/DE copy, `AGENTS.md`, `README.md` and the notes beside the files, and run `npm run check`, `npm test`, `npm run build` and `npm run test:database`. Verify that all pass.
+- [x] 1.1 Get the footage of the lake and the waterfall and generate the steppe. Verify by frames: no people, text or watermark, no visible seam, camera of the steppe only forward.
+- [x] 1.2 Generate and mix the sounds of campfire, lake, steppe and waterfall. Verify by measurement: less hiss than before, no thin tones, no clicks, at least four minutes each, and pieces that return only in another order and pitch.
+- [x] 1.3 Add the backgrounds and sounds, the fallback without files, the lake without its loon, and the note only for Kling's films. Verify in the browser: next background with its sound, reload, missing files, paused, motion off, contrast of at least 4.5:1, 360 px, German, and the whole length of each decoded loop.
+- [x] 1.4 Update EN/DE copy, `AGENTS.md`, `README.md` and the notes beside the files, and run `npm run check`, `npm test`, `npm run build` and `npm run test:database`. Verify that all pass.

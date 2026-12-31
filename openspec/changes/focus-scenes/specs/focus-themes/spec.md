@@ -13,7 +13,7 @@ The lake SHALL show still water with soft ripples between mountains in the eveni
 
 ### Requirement: Steppe
 
-The steppe SHALL show a slow ride across open grassland as seen from a horse, moving only forward, without other people. Its sound SHALL be wind in the grass and soft hooves.
+The steppe SHALL show a slow ride across open autumn grassland in bright October sun, not in the evening, as seen from a horse, moving only forward, without other people. Its sound SHALL be wind in the grass and soft hooves.
 
 #### Scenario: Riding
 

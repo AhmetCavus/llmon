@@ -8,7 +8,7 @@ The campfire hisses, and the same few crackles come back over and over. The calm
 
 - **Campfire sound**: replaced by one long, natural recording of a fire without hiss and without single sounds that are played again and again. The film stays.
 - **Calm lake**: a new background, and a new natural sound of small waves at the shore, without any bird.
-- **Steppe**: a new background, a slow ride across open grassland as seen from a horse, moving only forward, and a relaxing sound of wind in the grass and soft hooves.
+- **Steppe**: a new background, a slow ride across open grassland in the October sun as seen from a horse, moving only forward, and a relaxing sound of wind in the grass and soft hooves.
 - **Waterfall**: a new background, and a natural sound instead of the computed one.
 - The note about Kling AI shows only for films Kling made; the lake and the waterfall are real footage.
 

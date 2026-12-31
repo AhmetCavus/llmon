@@ -2835,6 +2835,18 @@ th .skill-pick input {
   --focus-flow: #3a1a08, #e07a22, #3a1a08;
   background: linear-gradient(to top, #1a0d05, #070811);
 }
+.scene-lake {
+  --focus-flow: #24505c, #d9a79a, #24505c;
+  background: linear-gradient(to top, #0d2a30, #3a3a4c);
+}
+.scene-steppe {
+  --focus-flow: #8a6a30, #4f86c0, #8a6a30;
+  background: linear-gradient(to top, #3a2a10, #1d3f66);
+}
+.scene-waterfall {
+  --focus-flow: #23552c, #a9b9b4, #23552c;
+  background: linear-gradient(to top, #0b1c0f, #16301c);
+}
 /* Paused timer: the light dims and slows down until it resumes. */
 .focus-ambient.is-paused {
   filter: brightness(0.6) saturate(0.7);

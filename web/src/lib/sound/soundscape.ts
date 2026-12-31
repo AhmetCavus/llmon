@@ -1,7 +1,13 @@
 import { playCalls } from "./callPlayer";
-import { partMaker, recordedLoop, type AmbientSound } from "./loops";
+import {
+  isComputable,
+  isPlayedFromFile,
+  partMaker,
+  recordedLoop,
+  type AmbientSound,
+} from "./loops";
 import { playParts } from "./partPlayer";
-import { hasCalls, isRecorded, loadCalls } from "./recordings";
+import { hasCalls, loadCalls } from "./recordings";
 
 export type Chime = "start" | "done";
 
@@ -34,7 +40,10 @@ interface Prepared {
 }
 
 async function prepare(sound: AmbientSound): Promise<Prepared> {
-  if (!isRecorded(sound)) {
+  if (!isPlayedFromFile(sound)) {
+    if (!isComputable(sound)) {
+      throw new Error(`This build cannot play ${sound}`);
+    }
     const compute = partMaker(sound);
     const first = await compute();
     return { sound, start: (context, out) => playParts(context, first, compute, out) };

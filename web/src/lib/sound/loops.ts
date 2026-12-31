@@ -21,12 +21,21 @@ export const AMBIENT_SOUNDS = [
   "aurora",
   "lake",
   "mountains",
+  "steppe",
 ] as const;
 export type AmbientSound = (typeof AMBIENT_SOUNDS)[number];
 
+/** The scenes that can be computed; the lake and the waterfall only stand in for a missing recording. */
+const SCENES = { ...basic, ...nature } satisfies Partial<Record<AmbientSound, Scene>>;
+export type ComputedSound = keyof typeof SCENES;
+
+export const isPlayedFromFile = (sound: AmbientSound): sound is RecordedSound =>
+  isRecorded(sound) && hasRecording(sound);
+export const isComputable = (sound: AmbientSound): sound is ComputedSound => sound in SCENES;
+
 /** The sounds this build can play: a recording can be missing. */
 export const OFFERED_SOUNDS = AMBIENT_SOUNDS.filter(
-  (sound) => !isRecorded(sound) || hasRecording(sound),
+  (sound) => isPlayedFromFile(sound) || isComputable(sound),
 );
 
 /** How loud each loop is on average, and the peak none may exceed. Scenes with single calls leave pauses. */
@@ -43,10 +52,9 @@ const LEVELS: Record<AmbientSound, number> = {
   aurora: 0.05,
   lake: 0.045,
   mountains: 0.045,
+  steppe: 0.045,
 };
 const PEAK = 0.6;
-
-const SCENES: Record<Exclude<AmbientSound, RecordedSound>, Scene> = { ...basic, ...nature };
 
 /** The factor that brings a sound to its level. */
 function scaleOf(buffer: AudioBuffer, sound: AmbientSound): number {
@@ -76,7 +84,7 @@ function louder(buffer: AudioBuffer, scale: number): AudioBuffer {
  * Computes parts of a sound, each new and `LENGTH` seconds long. All get the factor of the first
  * one, so that the wind behind the calls stays equally loud from part to part.
  */
-export function partMaker(sound: Exclude<AmbientSound, RecordedSound>) {
+export function partMaker(sound: ComputedSound) {
   let common: number | null = null;
   return async (): Promise<AudioBuffer> => {
     const context = new OfflineAudioContext(2, RATE * LENGTH, RATE);
