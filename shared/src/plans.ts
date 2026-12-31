@@ -14,7 +14,8 @@ import { identifier, isoTimestamp } from "./contracts.js";
 export const SESSION_PRIORITIES = ["high", "normal", "low"] as const;
 export type SessionPriority = (typeof SESSION_PRIORITIES)[number];
 
-export const SESSION_SOURCES = ["model", "template", "manual"] as const;
+/** `focus` is a free focus the learner finished: always completed, and outside the plan's rules. */
+export const SESSION_SOURCES = ["model", "template", "manual", "focus"] as const;
 export type SessionSource = (typeof SESSION_SOURCES)[number];
 
 export const RESOURCE_KINDS = ["resource", "certificate"] as const;
@@ -42,6 +43,8 @@ export const PLAN_LIMITS = {
   planSessions: 7,
   sessions: 2000,
   sessionsPerWeek: 40,
+  /** The notes and the cards one free focus links to its session. */
+  focusRecords: 1000,
   resources: 500,
   resourceTitle: 120,
   provider: 80,
@@ -193,18 +196,32 @@ export function planPriority(requirements: readonly { mandatory: boolean }[]): S
 // Placement in the week
 
 export type Slot = { date: string; start: string; minutes: number };
-type Busy = Slot & { id?: string; title?: string };
+type Busy = Slot & { id?: string; title?: string; source?: string };
+
+/** Whether a session records a free focus rather than something planned. */
+export const isFreeFocus = (session: { source?: string }): boolean => session.source === "focus";
+
+/** The sessions that take a place in the plan. */
+export function plannedSessions<T extends { source?: string }>(sessions: readonly T[]): T[] {
+  return sessions.filter((session) => !isFreeFocus(session));
+}
 
 function interval(slot: Slot): [number, number] {
   const start = clockMinutes(slot.start);
   return [start, start + slot.minutes];
 }
 
-/** The first session in `others` that shares time with `session`, ignoring itself by id. */
+/**
+ * The first session in `others` that shares time with `session`, ignoring itself by id. A free
+ * focus records what happened, so it neither blocks a planned session nor is blocked by one.
+ */
 export function overlaps<T extends Busy>(session: Busy, others: readonly T[]): T | null {
+  if (isFreeFocus(session)) {
+    return null;
+  }
   const [start, end] = interval(session);
   return (
-    others.find((other) => {
+    plannedSessions(others).find((other) => {
       if (other.date !== session.date || (session.id && other.id === session.id)) {
         return false;
       }
@@ -452,6 +469,28 @@ export const sessionCreateSchema = z
   })
   .refine((value) => endsInDay(value.start, value.minutes), pastMidnight);
 export type SessionCreate = z.input<typeof sessionCreateSchema>;
+
+/**
+ * When a free focus that ends `now` began, as `HH:MM`. It stays within the day it is finished
+ * on, so one that ran past midnight counts from 00:00.
+ */
+export function freeFocusStart(now: string, minutes: number): string {
+  return clockText(Math.max(0, clockMinutes(now) - minutes));
+}
+
+/** A finished free focus, with the notes and cards made in it. */
+export const freeFocusSchema = z
+  .object({
+    ...localDay,
+    skillId: identifier,
+    title,
+    start: clockTime,
+    minutes,
+    materialIds: z.array(identifier).max(PLAN_LIMITS.focusRecords, "too_many").default([]),
+    cardIds: z.array(identifier).max(PLAN_LIMITS.focusRecords, "too_many").default([]),
+  })
+  .refine((value) => endsInDay(value.start, value.minutes), pastMidnight);
+export type FreeFocus = z.input<typeof freeFocusSchema>;
 
 /**
  * The wording of a session as the learner edits it, in the plan preview or the session
@@ -1061,8 +1100,11 @@ export function nextSession<T extends Pick<Session, "date" | "start" | "minutes"
   );
 }
 
-export function scheduledMinutes(sessions: readonly Pick<Session, "minutes">[]): number {
-  return sessions.reduce((total, session) => total + session.minutes, 0);
+/** Planned time, without recorded free focus. */
+export function scheduledMinutes(
+  sessions: readonly (Pick<Session, "minutes"> & { source?: string })[],
+): number {
+  return plannedSessions(sessions).reduce((total, session) => total + session.minutes, 0);
 }
 
 /** Sessions in the week of `today`. */

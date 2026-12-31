@@ -3,6 +3,8 @@ import { test } from "node:test";
 import {
   FOCUS_PATH,
   focusPath,
+  freeFocusPath,
+  freeFocusSkillOf,
   focusSessionOf,
   materialsFiltersOf,
   materialsPageOf,
@@ -122,6 +124,8 @@ test("focus and materials addresses", () => {
   assert.equal(focusSessionOf(focusPath(session)), session);
   assert.equal(focusSessionOf("/education/focus/nope"), null);
   assert.equal(focusSessionOf("/education"), null);
+  assert.equal(freeFocusSkillOf(freeFocusPath(session)), session);
+  assert.equal(freeFocusSkillOf(focusPath(session)), null);
   assert.equal(materialsPath(), "/materials");
   const path = materialsPath({ skillId: id(1), tag: "exam prep" });
   assert.equal(path, `/materials?skill=${id(1)}&tag=exam+prep`);

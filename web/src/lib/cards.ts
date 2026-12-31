@@ -9,7 +9,7 @@ export type LearnerCards = {
   loaded: boolean;
   error: string | null;
   reload: () => Promise<void>;
-  add: (cards: CardSave[], sessionId?: string | null) => Promise<void>;
+  add: (cards: CardSave[], sessionId?: string | null) => Promise<Card[]>;
   /** Stores an answer given while learning. */
   answer: (id: string, knew: boolean) => Promise<void>;
 };
@@ -41,6 +41,7 @@ export function useCards(): LearnerCards {
       const created = await session.api.createCards({ today, sessionId, cards: added });
       const newest = created.reverse();
       setCards((current) => [...newest, ...current]);
+      return newest;
     },
     [session.api, today],
   );

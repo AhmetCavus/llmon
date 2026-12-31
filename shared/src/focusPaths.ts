@@ -1,8 +1,8 @@
 import type { MaterialFilters } from "./materials.js";
 
 /**
- * Addresses of Focus and the Materials view. Focus is a layer over the Education Plan, so its
- * address sits under `/education`.
+ * Addresses of Focus and the Materials view. Focus on a session is a layer over the Education
+ * Plan, so its address sits under `/education`; a free focus belongs to a skill.
  */
 
 /** One session in Focus, `/education/focus/<sessionId>`. */
@@ -16,6 +16,18 @@ export function focusPath(sessionId: string): string {
 /** The session an address opens in Focus, or `null`. */
 export function focusSessionOf(path: string): string | null {
   return FOCUS_PATH.exec(path)?.[1] ?? null;
+}
+
+/** A free focus on one skill, `/focus/<skillId>`. */
+export const FREE_FOCUS_PATH = /^\/focus\/([a-f0-9]{24})$/;
+
+export function freeFocusPath(skillId: string): string {
+  return `/focus/${skillId}`;
+}
+
+/** The skill an address opens in a free focus, or `null`. */
+export function freeFocusSkillOf(path: string): string | null {
+  return FREE_FOCUS_PATH.exec(path)?.[1] ?? null;
 }
 
 /** The pages of the Materials view; the first one has no name in the address. */

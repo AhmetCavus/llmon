@@ -5,6 +5,7 @@ import { NoticeProvider } from "./lib/notice";
 import { PreferencesProvider, usePreferences } from "./lib/preferences";
 import {
   focusSessionOf,
+  freeFocusSkillOf,
   HOME,
   isSignedInPath,
   legacyPath,
@@ -26,9 +27,10 @@ import { BriefReviewPage } from "./pages/BriefReviewPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EducationPage } from "./pages/EducationPage";
 import { MaterialsPage } from "./pages/MaterialsPage";
-import { FocusScreen } from "./components/focus/FocusScreen";
+import { FocusScreen, FreeFocusScreen } from "./components/focus/FocusScreen";
 import { ProfilePage } from "./pages/ProfilePage";
 import { AssistantProvider } from "./lib/assistant";
+import { FocusStartProvider } from "./lib/focusStart";
 import { LearningProvider } from "./lib/learning";
 
 const PUBLIC_PATHS = ["/", "/login", "/signup"];
@@ -80,7 +82,14 @@ function SignedInPage({
   if (view === "materials") {
     return <MaterialsPage />;
   }
-  return <DashboardPage />;
+  // A free focus belongs to no plan, so it lies over the Dashboard.
+  const focusSkill = freeFocusSkillOf(path);
+  return (
+    <>
+      <DashboardPage />
+      {focusSkill && <FreeFocusScreen key={focusSkill} skillId={focusSkill} />}
+    </>
+  );
 }
 
 function Routes() {
@@ -124,7 +133,9 @@ function Routes() {
         ? copy.review.briefHeading
         : route.path === "/account"
           ? copy.nav.account
-          : "";
+          : freeFocusSkillOf(route.path)
+            ? copy.focus.open
+            : "";
     document.title = title ? `${title} · llmon` : `llmon · ${copy.tagline}`;
   }, [copy, route.path, view]);
 
@@ -138,9 +149,11 @@ function Routes() {
     return (
       <LearningProvider session={session}>
         <AssistantProvider session={session} path={route.path}>
-          <Shell session={session} path={route.path}>
-            <SignedInPage path={route.path} view={view} session={session} />
-          </Shell>
+          <FocusStartProvider>
+            <Shell session={session} path={route.path}>
+              <SignedInPage path={route.path} view={view} session={session} />
+            </Shell>
+          </FocusStartProvider>
         </AssistantProvider>
       </LearningProvider>
     );

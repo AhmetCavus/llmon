@@ -5,6 +5,8 @@ import {
   passageText,
   progressSummary,
   timeBySkill,
+  isFreeFocus,
+  plannedSessions,
   scheduledMinutes,
   sessionState,
   sortSessions,
@@ -111,13 +113,14 @@ function skillLines(list: Skill[], detailed: boolean): string {
 
 function weekLines(week: string[], list: Session[], skillList: Skill[], today: string): string {
   const name = (id: string) => skillList.find((skill) => skill.id === id)?.name ?? "removed goal";
+  const planned = plannedSessions(list);
   const lines = sortSessions(list).map((session) => {
     const state = sessionState(session, today);
-    return `- id ${session.id} · ${session.date} ${session.start} · ${session.minutes} min · ${session.title} (goal: ${name(session.skillId)}) · priority ${session.priority} · ${session.done ? "done" : state}`;
+    return `- id ${session.id} · ${session.date} ${session.start} · ${session.minutes} min · ${session.title} (goal: ${name(session.skillId)}) · priority ${session.priority} · ${isFreeFocus(session) ? "free focus, done" : session.done ? "done" : state}`;
   });
   return [
     `Week from ${week[0]} to ${week[6]}; today is ${today}.`,
-    `Planned: ${list.length} sessions, ${scheduledMinutes(list)} minutes; done: ${list.filter((session) => session.done).length}.`,
+    `Planned: ${planned.length} sessions, ${scheduledMinutes(list)} minutes; done: ${planned.filter((session) => session.done).length}.`,
     ...lines,
   ].join("\n");
 }

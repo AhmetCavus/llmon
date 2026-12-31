@@ -1063,6 +1063,22 @@ export const en = {
     open: "Focus",
     title: (session: string) => `Focus: ${session}`,
     unavailable: "This session cannot be opened in Focus.",
+    starting: {
+      title: "Start focus",
+      goal: "Learning goal",
+      unfinished: "Not finished yet",
+      resume: "Continue free focus",
+      spent: (spent: string, total: string) => `${spent} of ${total}`,
+      planned: "Planned this week",
+      freeHint: "Without a planned session. The timer starts at once.",
+      startFree: (duration: string) => `Start free focus, ${duration}`,
+      noGoals: "Focus works on one of your learning goals. Add a skill you want to learn first.",
+      saveFirst: "Save and focus",
+    },
+    free: {
+      title: "Free focus",
+      unavailable: "This skill cannot be opened in Focus. Only learning goals can.",
+    },
     sessionLabel: "Session",
     steps: "Steps",
     stepsDone: (done: number, total: number) => `${done} of ${total} steps done`,
@@ -1130,6 +1146,12 @@ export const en = {
       materials: "Materials",
       none: "This session has no materials.",
       complete: "Session complete",
+      freeLead:
+        "Your notes are saved and belong to this skill. Add more skills and roles if you like.",
+      freeNone: "You made no notes.",
+      count: (duration: string) => `Count ${duration} as learning time`,
+      tooShort: (least: string) => `Under ${least}, a focus is not counted as learning time.`,
+      about: "What did you work on? (optional)",
       confirm: "Finish",
       back: "Back to Focus",
       done: "Focus finished.",
@@ -1505,7 +1527,7 @@ export const en = {
         {
           title: "Cookies and storage in your browser",
           body: [
-            "llmon sets no cookies and uses no tracking. To keep you signed in, yappai's sign-in service sets necessary cookies on auth.yappai.de; llmon keeps your sign-in only in the open page's memory. llmon uses your browser's local storage for your language and theme, which are necessary for the app to work, for whether the assistant reads replies aloud, for the sound, mute, background and motion you chose in Focus, and for how you like to learn and your setup notes from the plan builder, so it can fill them in next time. Your conversation with the assistant is kept only in this browser tab (session storage) and is gone when you close it.",
+            "llmon sets no cookies and uses no tracking. To keep you signed in, yappai's sign-in service sets necessary cookies on auth.yappai.de; llmon keeps your sign-in only in the open page's memory. llmon uses your browser's local storage for your language and theme, which are necessary for the app to work, for whether the assistant reads replies aloud, for the sound, mute, background and motion you chose in Focus and the skill you last focused on, and for how you like to learn and your setup notes from the plan builder, so it can fill them in next time. Your conversation with the assistant is kept only in this browser tab (session storage) and is gone when you close it; so are the ticked steps, the timer and an unfinished free focus.",
           ],
         },
         {
@@ -1607,7 +1629,7 @@ export const en = {
       lead: "llmon sets no cookies and uses no tracking. It only uses storage in your browser.",
       necessaryTitle: "Necessary",
       necessaryText:
-        "Your language and theme, the assistant's conversation in this tab and whether it reads aloud, your sound, background and motion choices in Focus, and your plan builder preferences. Without these the app does not work.",
+        "Your language and theme, the assistant's conversation in this tab and whether it reads aloud, your sound, background and motion choices in Focus, the skill you last focused on and a running focus, and your plan builder preferences. Without these the app does not work.",
       alwaysOn: "Always on",
       trackingTitle: "Statistics and marketing",
       trackingText: "None. There is nothing to switch off.",
@@ -1730,6 +1752,7 @@ export const en = {
         title: "Navigate",
         list: [
           { combo: "1 – 5", label: "Dashboard, Profile, Education Plan, Progress, Materials" },
+          { combo: "F", label: "Start focus" },
           { combo: "D", label: "Light / dark" },
           { combo: "?", label: "Keyboard shortcuts" },
           { combo: "Esc", label: "Close dialog" },

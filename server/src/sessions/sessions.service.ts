@@ -1,10 +1,13 @@
 import {
   calendarDate,
   fitSteps,
+  freeFocusSchema,
+  isFreeFocus,
   isPlausibleToday,
   nextWeekOf,
   overlaps,
   PLAN_LIMITS,
+  plannedSessions,
   postponeSlots,
   sessionCreateSchema,
   sessionEvidenceSchema,
@@ -48,7 +51,7 @@ export function assertInWeek(week: readonly string[], date: string): void {
 
 /** Refuses a session that shares time with another one, naming that session. */
 export function assertFree(
-  slot: Slot & { id?: string },
+  slot: Slot & { id?: string; source?: string },
   others: readonly (Slot & { id?: string; title: string })[],
 ): void {
   const conflict = overlaps(slot, others);
@@ -60,13 +63,13 @@ export function assertFree(
   }
 }
 
-/** Refuses sessions beyond the account's total or the week's limit. */
+/** Refuses sessions beyond the account's total or the week's limit, which free focus is not part of. */
 export async function assertRoom(
   ownerId: string,
   weekSessions: readonly Session[],
   adding: number,
 ): Promise<void> {
-  if (weekSessions.length + adding > PLAN_LIMITS.sessionsPerWeek) {
+  if (plannedSessions(weekSessions).length + adding > PLAN_LIMITS.sessionsPerWeek) {
     throw new LlmonError(409, "week_full");
   }
   if ((await repository.count(ownerId)) + adding > PLAN_LIMITS.sessions) {
@@ -129,6 +132,38 @@ export async function create(account: Account, input: unknown): Promise<Session>
 }
 
 /**
+ * A finished free focus: a completed session of today, whatever is planned at that time. The
+ * notes and cards made in it are linked to it; those deleted meanwhile are left out.
+ */
+export async function recordFocus(account: Account, input: unknown): Promise<Session> {
+  const { today, skillId, title, start, minutes, materialIds, cardIds } =
+    freeFocusSchema.parse(input);
+  currentWeek(today);
+  await learningGoal(account.id, skillId);
+  if ((await repository.count(account.id)) >= PLAN_LIMITS.sessions) {
+    throw new LlmonError(409, "session_limit");
+  }
+  const [created] = await repository.createMany(account.id, [
+    {
+      skillId,
+      title,
+      outcome: "",
+      date: today,
+      start,
+      minutes,
+      priority: "normal",
+      done: true,
+      doneAt: new Date(),
+      source: "focus",
+    },
+  ]);
+  const session = created!;
+  await materials.linkSession(account.id, materialIds, session.id);
+  await cards.linkSession(account.id, cardIds, session.id);
+  return session;
+}
+
+/**
  * Moves open sessions of the current week to next week, all or none: an id outside this week
  * reads as not found, and nothing moves when next week has no room for every one.
  */
@@ -145,7 +180,8 @@ export async function postpone(account: Account, input: unknown): Promise<Sessio
   }
   const nextWeek = nextWeekOf(today);
   const existing = await weekSessions(account.id, nextWeek);
-  const isOverLimit = existing.length + moving.length > PLAN_LIMITS.sessionsPerWeek;
+  const isOverLimit =
+    plannedSessions(existing).length + moving.length > PLAN_LIMITS.sessionsPerWeek;
   const slots = isOverLimit ? null : postponeSlots(moving, existing);
   if (!slots) {
     throw new LlmonError(409, "next_week_full");
@@ -157,7 +193,7 @@ export async function postpone(account: Account, input: unknown): Promise<Sessio
 
 /**
  * Moves, resizes, reprioritises or completes a session; it stays in the current or next week,
- * and can be completed only in the current one. With
+ * and can be completed only in the current one. A recorded free focus stays completed. With
  * `wording`, the learner's own title, outcome, steps, result and check replace the session's,
  * without the model's quality checks; the source stays.
  */
@@ -166,6 +202,10 @@ export async function update(account: Account, id: string, input: unknown): Prom
   const session = await repository.find(account.id, id);
   if (!session) {
     throw notFound();
+  }
+  const isReopenedFocus = isFreeFocus(session) && !fields.done;
+  if (isReopenedFocus) {
+    throw invalidInput();
   }
   const thisWeek = currentWeek(fields.today);
   const nextWeek = nextWeekOf(fields.today);
@@ -177,10 +217,11 @@ export async function update(account: Account, id: string, input: unknown): Prom
   }
   const others = (await weekSessions(account.id, week)).filter((entry) => entry.id !== id);
   const entersWeek = !week.includes(session.date);
-  if (entersWeek && others.length >= PLAN_LIMITS.sessionsPerWeek) {
+  const isWeekFull = plannedSessions(others).length >= PLAN_LIMITS.sessionsPerWeek;
+  if (entersWeek && isWeekFull && !isFreeFocus(session)) {
     throw new LlmonError(409, isNextWeek ? "next_week_full" : "week_full");
   }
-  assertFree({ ...fields, id }, others);
+  assertFree({ ...fields, id, source: session.source }, others);
   const doneAt = !fields.done
     ? null
     : session.done && session.doneAt

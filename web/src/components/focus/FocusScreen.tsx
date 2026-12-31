@@ -1,4 +1,13 @@
-import type { Card, Session, SkillColor } from "@llmon/shared";
+import {
+  freeFocusStart,
+  localNow,
+  PLAN_LIMITS,
+  type Card,
+  type CardSave,
+  type Session,
+  type Skill,
+  type SkillColor,
+} from "@llmon/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCards } from "../../lib/cards";
 import { useLearning } from "../../lib/learning";
@@ -6,7 +15,7 @@ import { useMaterials } from "../../lib/materials";
 import { useNotice } from "../../lib/notice";
 import { dayShort, durationText } from "../../lib/plan";
 import { useDarkStage, usePreferences } from "../../lib/preferences";
-import { navigate } from "../../lib/router";
+import { HOME, leaveFocus, navigate } from "../../lib/router";
 import { useQuestions } from "../../lib/questions";
 import { useFocusSound } from "../../lib/sound/useFocusSound";
 import { CardLearning } from "../cards/CardLearning";
@@ -28,7 +37,20 @@ import type { SettlePages } from "./FocusNotePages";
 import { FocusNotes } from "./FocusNotes";
 import { FocusQuestions, useQuestionEntry } from "./FocusQuestions";
 import { FocusTimer } from "./FocusTimer";
-import { isPaused, useFocusState, useTimerEnd, type FocusTimerState } from "./focusState";
+import {
+  forgetFreeFocus,
+  freeFocus,
+  freeFocusId,
+  isPaused,
+  minutesSpent,
+  paused,
+  sessionFocus,
+  useFocusState,
+  useTimerEnd,
+  withTimer,
+  type FocusTimerState,
+  type FreeFocusRun,
+} from "./focusState";
 import { SoundControls } from "./SoundControls";
 import { StageControls } from "./StageControls";
 import { soundOf } from "./themes";
@@ -55,16 +77,43 @@ export function FocusScreen({ sessionId }: { sessionId: string }) {
       navigate(EDUCATION, { replace: true });
     }
   }, [copy, isOpen, loaded, notify]);
-  return loaded && session && isOpen ? <FocusLayer session={session} /> : null;
+  const { skills } = useLearning();
+  const skill = skills.find((entry) => entry.id === session?.skillId) ?? null;
+  return loaded && session && isOpen ? <FocusLayer session={session} skill={skill} /> : null;
 }
 
-function FocusLayer({ session }: { session: Session }) {
+/**
+ * A free focus on a learning goal, without a session, as a layer over the Dashboard at
+ * `/focus/<skillId>`. Finishing it records the time as a completed session.
+ */
+export function FreeFocusScreen({ skillId }: { skillId: string }) {
+  const { copy } = usePreferences();
+  const { notify } = useNotice();
+  const { loaded, skills } = useLearning();
+  const skill = skills.find((entry) => entry.id === skillId && entry.status === "learning") ?? null;
+  useEffect(() => {
+    if (loaded && !skill) {
+      notify(copy.focus.free.unavailable);
+      navigate(HOME, { replace: true });
+    }
+  }, [copy, loaded, notify, skill]);
+  return loaded && skill ? <FocusLayer session={null} skill={skill} /> : null;
+}
+
+type FocusLayerProps = { session: Session; skill: Skill | null } | { session: null; skill: Skill };
+
+function FocusLayer({ session, skill }: FocusLayerProps) {
   useDarkStage();
   const { copy, locale } = usePreferences();
   const { notify } = useNotice();
-  const { session: auth, skills, today, refresh, failure } = useLearning();
+  const { session: auth, today, refresh, failure } = useLearning();
   const { materials, tags, reload } = useMaterials();
-  const [state, setState] = useFocusState(session.id, session.minutes);
+  const focusId = session ? session.id : freeFocusId(skill.id);
+  const [state, setState] = useFocusState(focusId, () =>
+    session ? sessionFocus(session.id, session.minutes) : freeFocus(skill.id),
+  );
+  const { free } = state;
+  const minutes = session?.minutes ?? free?.minutes ?? 0;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<MaterialDraft | null>(null);
   const [problems, setProblems] = useState<MaterialProblems>({});
@@ -78,11 +127,27 @@ function FocusLayer({ session }: { session: Session }) {
   const settlePages: SettlePages = useRef<SettlePages["current"]>(null);
   const closing = useRef(false);
   const text = copy.focus;
-  const skill = skills.find((entry) => entry.id === session.skillId);
   const stageColor = cardColor ?? skill?.color;
   const { cards, add: addCards, answer: answerCard, reload: reloadCards } = useCards();
-  const entry = useCardEntry(addCards, { sessionId: session.id, skillId: skill?.id ?? null });
-  const sessionCards = cards.filter((card) => card.sessionId === session.id);
+  /** Remembers what was made in a free focus, which has no session to link it to yet. */
+  function remember(made: (run: FreeFocusRun) => Partial<FreeFocusRun>) {
+    setState((current) =>
+      current.free ? { ...current, free: { ...current.free, ...made(current.free) } } : current,
+    );
+  }
+  async function storeCards(added: CardSave[], sessionId: string | null = null) {
+    const created = await addCards(added, sessionId);
+    const ids = created.map((card) => card.id);
+    remember((run) => ({ cardIds: [...run.cardIds, ...ids] }));
+    return created;
+  }
+  const entry = useCardEntry(storeCards, {
+    sessionId: session?.id ?? null,
+    skillId: skill?.id ?? null,
+  });
+  const isMadeHere = (record: { id: string; sessionId: string | null }, ids?: string[]) =>
+    session ? record.sessionId === session.id : Boolean(ids?.includes(record.id));
+  const sessionCards = cards.filter((card) => isMadeHere(card, free?.cardIds));
   const decks: Deck<Card>[] = [
     { id: "session", name: copy.cards.learn.sessionDeck, items: sessionCards },
     ...(skill
@@ -102,15 +167,15 @@ function FocusLayer({ session }: { session: Session }) {
     reload: reloadQuestions,
   } = useQuestions();
   const questionEntry = useQuestionEntry(addQuestion, skill?.id ?? null);
-  const skillQuestions = questions.filter((question) => question.skillId === session.skillId);
-  const notes = materials.filter((material) => material.sessionId === session.id);
+  const skillQuestions = questions.filter((question) => question.skillId === skill?.id);
+  const notes = materials.filter((material) => isMadeHere(material, free?.noteIds));
   const stored = notes.find((note) => note.id === selectedId) ?? null;
   const dirty = Boolean(draft && stored && !sameDraft(draft, draftOf(stored)));
   const sound = useFocusSound();
   const stage = useStage();
   const { signal } = stage;
   const setTimer = useCallback(
-    (timer: FocusTimerState) => setState((current) => ({ ...current, timer })),
+    (timer: FocusTimerState) => setState((current) => withTimer(current, timer)),
     [setState],
   );
   /** The learner started, resumed, paused or reset the timer: sound and background follow. */
@@ -123,6 +188,17 @@ function FocusLayer({ session }: { session: Session }) {
       signal("surge");
     }
   }
+  // A free focus was started before it opened; its sound and background follow here.
+  const isStarted = useRef(!session && state.timer.endsAt !== null);
+  const { begin } = sound;
+  const greet = useRef(begin);
+  greet.current = begin;
+  useEffect(() => {
+    if (isStarted.current) {
+      greet.current();
+      signal("surge");
+    }
+  }, [signal]);
   useTimerEnd(state.timer, (late) => {
     // Stopped at zero, so a reload shows it as finished.
     setTimer({ remaining: 0, endsAt: null });
@@ -188,8 +264,9 @@ function FocusLayer({ session }: { session: Session }) {
       const time = new Date().toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
       const created = await auth.api.createMaterial({
         label: text.notes.defaultLabel(time),
-        sessionId: session.id,
+        ...(session ? { sessionId: session.id } : { skillIds: [skill.id] }),
       });
+      remember((run) => ({ noteIds: [...run.noteIds, created.id] }));
       await reload();
       choose(created);
     } catch (error) {
@@ -237,7 +314,11 @@ function FocusLayer({ session }: { session: Session }) {
     closing.current = true;
     const isKept = await settleAll();
     if (isKept || confirmAction(text.notes.unsaved)) {
-      navigate(EDUCATION);
+      if (free) {
+        // Time spent elsewhere must not count.
+        setTimer(paused(state.timer));
+      }
+      leaveFocus(session ? EDUCATION : HOME);
     }
     closing.current = false;
   }
@@ -251,6 +332,10 @@ function FocusLayer({ session }: { session: Session }) {
 
   async function openFinish() {
     if (await settleAll()) {
+      if (free) {
+        // The time shown in the finish step is the time that is recorded.
+        changeTimer(paused(state.timer));
+      }
       setFinishError(null);
       setFinishing(true);
     }
@@ -265,7 +350,21 @@ function FocusLayer({ session }: { session: Session }) {
       if (assignsLinks) {
         await auth.api.assignMaterials(choice);
       }
-      if (choice.complete) {
+      if (!session) {
+        if (choice.complete) {
+          const local = localNow();
+          await auth.api.recordFocus({
+            today: local.today,
+            skillId: skill.id,
+            title: choice.title.trim() || text.free.title,
+            start: freeFocusStart(local.now, spent),
+            minutes: spent,
+            materialIds: notes.map((note) => note.id).slice(-PLAN_LIMITS.focusRecords),
+            cardIds: sessionCards.map((card) => card.id).slice(-PLAN_LIMITS.focusRecords),
+          });
+        }
+        forgetFreeFocus(skill.id);
+      } else if (choice.complete) {
         const { date, start, minutes, priority } = session;
         await auth.api.updateSession(session.id, {
           today,
@@ -277,7 +376,7 @@ function FocusLayer({ session }: { session: Session }) {
         });
       }
       notify(text.finish.done);
-      navigate(EDUCATION);
+      leaveFocus(session ? EDUCATION : HOME);
       await refresh("sessions");
     } catch (error) {
       setFinishError(failure(error));
@@ -285,7 +384,11 @@ function FocusLayer({ session }: { session: Session }) {
     }
   }
 
-  const ticked = state.ticked.filter((index) => index < session.steps.length);
+  const spent = free
+    ? Math.min(minutesSpent({ timer: state.timer, free }), PLAN_LIMITS.maxMinutes)
+    : 0;
+  const steps = session?.steps ?? [];
+  const ticked = state.ticked.filter((index) => index < steps.length);
   function toggleStep(index: number) {
     if (!ticked.includes(index)) {
       signal("meteor");
@@ -298,6 +401,7 @@ function FocusLayer({ session }: { session: Session }) {
     }));
   }
 
+  const outcome = session ? session.outcome : skill.outcome;
   const practiceProps = {
     onColor: setCardColor,
     onExit: () => setPractice(null),
@@ -313,7 +417,7 @@ function FocusLayer({ session }: { session: Session }) {
 
   return (
     <Dialog
-      title={text.title(session.title)}
+      title={text.title(session?.title ?? skill?.name ?? "")}
       full
       onClose={() => void close()}
       actions={
@@ -326,7 +430,7 @@ function FocusLayer({ session }: { session: Session }) {
       <FocusBackdrop
         stage={stage}
         color={stageColor ?? null}
-        paused={isPaused(state.timer, session.minutes)}
+        paused={isPaused(state.timer, minutes)}
       />
       {practice === "learn" ? (
         <CardLearning decks={decks} onAnswer={celebrated(answerCard)} {...practiceProps} />
@@ -340,6 +444,7 @@ function FocusLayer({ session }: { session: Session }) {
         <FocusFinish
           notes={notes}
           skillId={skill ? skill.id : null}
+          spent={session ? null : spent}
           busy={busy}
           error={finishError}
           onBack={() => setFinishing(false)}
@@ -348,28 +453,33 @@ function FocusLayer({ session }: { session: Session }) {
       ) : (
         <>
           <div className="focus-grid">
-            <section className="focus-session" aria-label={text.sessionLabel}>
+            <section
+              className="focus-session"
+              aria-label={session ? text.sessionLabel : text.free.title}
+            >
               <p className="focus-when">
                 {skill && <GoalTag name={skill.name} color={skill.color} />}
                 <span className="meta">
-                  {dayShort(locale, session.date)} · {session.start} ·{" "}
-                  {durationText(copy, session.minutes)}
+                  {session
+                    ? `${dayShort(locale, session.date)} · ${session.start}`
+                    : text.free.title}{" "}
+                  · {durationText(copy, minutes)}
                 </span>
               </p>
-              {session.outcome && <p className="focus-outcome">{session.outcome}</p>}
-              <div className="part">
-                <h3>{text.steps}</h3>
-                {session.steps.length > 0 && (
-                  <span className="meta">
-                    {text.stepsDone(ticked.length, session.steps.length)}
-                  </span>
-                )}
-              </div>
-              {session.steps.length === 0 ? (
+              {outcome && <p className="focus-outcome">{outcome}</p>}
+              {session && (
+                <div className="part">
+                  <h3>{text.steps}</h3>
+                  {steps.length > 0 && (
+                    <span className="meta">{text.stepsDone(ticked.length, steps.length)}</span>
+                  )}
+                </div>
+              )}
+              {!session ? null : steps.length === 0 ? (
                 <p className="meta">{text.noSteps}</p>
               ) : (
                 <ul className="focus-steps">
-                  {session.steps.map((step, index) => (
+                  {steps.map((step, index) => (
                     <li key={index} className={ticked.includes(index) ? "is-ticked" : undefined}>
                       <label>
                         <input
@@ -384,7 +494,7 @@ function FocusLayer({ session }: { session: Session }) {
                   ))}
                 </ul>
               )}
-              {(session.deliverable || session.doneWhen) && (
+              {session && (session.deliverable || session.doneWhen) && (
                 <dl className="session-result">
                   {session.deliverable && (
                     <div>
@@ -400,7 +510,7 @@ function FocusLayer({ session }: { session: Session }) {
                   )}
                 </dl>
               )}
-              <FocusTimer minutes={session.minutes} value={state.timer} onChange={changeTimer} />
+              <FocusTimer minutes={minutes} value={state.timer} onChange={changeTimer} />
             </section>
             <div className="focus-side">
               <FocusNotes
