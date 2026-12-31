@@ -14,8 +14,8 @@ import * as skills from "../skills/skills.repository.js";
 import * as repository from "./questions.repository.js";
 
 /**
- * The learner's questions. The skill a question names must be the learner's own. Nothing here
- * reaches the model.
+ * The learner's questions. The skill a question names must be the learner's own. Only
+ * `suggestions.service.ts` sends questions to the model, when their learner asks for that.
  */
 
 const invalidInput = () => new LlmonError(400, "invalid_input");

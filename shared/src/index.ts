@@ -15,6 +15,7 @@ export * from "./profilePaths.js";
 export * from "./materials.js";
 export * from "./cards.js";
 export * from "./questions.js";
+export * from "./questionSuggestions.js";
 export * from "./repetition.js";
 export * from "./cardScenes.js";
 export * from "./focusPaths.js";

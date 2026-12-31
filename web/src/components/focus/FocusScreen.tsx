@@ -17,6 +17,7 @@ import { dayShort, durationText } from "../../lib/plan";
 import { useDarkStage, usePreferences } from "../../lib/preferences";
 import { HOME, leaveFocus, navigate } from "../../lib/router";
 import { useQuestions } from "../../lib/questions";
+import { useQuestionSuggestions } from "../../lib/questionSuggestions";
 import { useFocusSound } from "../../lib/sound/useFocusSound";
 import { CardLearning } from "../cards/CardLearning";
 import { confirmAction, Dialog } from "../Dialog";
@@ -167,6 +168,11 @@ function FocusLayer({ session, skill }: FocusLayerProps) {
     reload: reloadQuestions,
   } = useQuestions();
   const questionEntry = useQuestionEntry(addQuestion, skill?.id ?? null);
+  const suggestions = useQuestionSuggestions({
+    skill: skill ? { ...skill, skillId: skill.id } : null,
+    unsaved: [questionEntry.row.text],
+    onAccept: (draft) => addQuestion({ ...draft, skillId: skill?.id ?? null }),
+  });
   const skillQuestions = questions.filter((question) => question.skillId === skill?.id);
   const notes = materials.filter((material) => isMadeHere(material, free?.noteIds));
   const stored = notes.find((note) => note.id === selectedId) ?? null;
@@ -542,6 +548,8 @@ function FocusLayer({ session, skill }: FocusLayerProps) {
               <FocusQuestions
                 questions={skillQuestions}
                 entry={questionEntry}
+                skill={skill?.name ?? ""}
+                suggestions={suggestions}
                 canQuiz={!busy && skillQuestions.length > 0}
                 onQuiz={() => void open("quiz")}
                 onChanged={reloadQuestions}

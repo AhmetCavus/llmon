@@ -8,6 +8,7 @@ import {
   type QuestionRow,
 } from "../../lib/questionRows";
 import { Icon } from "../Icon";
+import { FalseAnswers } from "./FalseAnswers";
 
 /** Moves the focus to a field by its `data-key`, once it is on the page. */
 export function useKeyFocus<T extends HTMLElement>(): [RefObject<T>, (key: string) => void] {
@@ -25,11 +26,14 @@ export function useKeyFocus<T extends HTMLElement>(): [RefObject<T>, (key: strin
 /** A question and its answers. Enter goes from the question to its answers and on to the next. */
 export function QuestionEditor({
   row,
+  skill,
   onChange,
   onFocus,
   isShort = false,
 }: {
   row: QuestionRow;
+  /** The name of its skill, which a request for false answers names; empty without one. */
+  skill: string;
   onChange: (patch: Partial<QuestionRow>) => void;
   /** Moves the focus to an answer, or to `after`, what follows the question. */
   onFocus: (key: string) => void;
@@ -139,6 +143,7 @@ export function QuestionEditor({
               <Icon name="plus" size={13} /> {text.addAnswer}
             </button>
           </div>
+          <FalseAnswers key={row.key} row={row} skill={skill} onChange={onChange} />
         </div>
       )}
     </div>

@@ -1,7 +1,14 @@
 import { z } from "zod";
 
-/** Whether the configured model answers; `model` is empty when none is configured. */
-export const modelStatusSchema = z.object({ available: z.boolean(), model: z.string() });
+/**
+ * Whether the configured model answers; `model` is empty when none is configured. `assistant`
+ * says the same of the assistant's agent, which has a model of its own.
+ */
+export const modelStatusSchema = z.object({
+  available: z.boolean(),
+  model: z.string(),
+  assistant: z.boolean().default(false),
+});
 export type ModelStatus = z.infer<typeof modelStatusSchema>;
 
 /** States of a background model task, as the job queue reports them. */

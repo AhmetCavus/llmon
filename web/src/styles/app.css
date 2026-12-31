@@ -3057,6 +3057,59 @@ th .skill-pick input {
   color: var(--negative);
   font-weight: 650;
 }
+.details-panel .actionsrow > .hint {
+  flex: 1 1 14rem;
+}
+.details-suggestions h4 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.question-drafts,
+.question-drafts ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.question-drafts > li {
+  display: grid;
+  gap: 0.5rem;
+  border-top: 1px solid var(--line);
+  padding: 0.65rem 0;
+  overflow-wrap: anywhere;
+}
+.question-drafts ul li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: start;
+}
+.question-drafts svg {
+  margin-top: 0.2rem;
+}
+.question-drafts .is-correct > svg,
+.question-drafts .is-correct small {
+  color: var(--positive);
+}
+.question-drafts .is-false > svg,
+.question-drafts .is-false small {
+  color: var(--negative);
+}
+.answer-drafts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.answer-drafts .chip {
+  height: auto;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 0.35rem 0.7rem;
+  border-radius: 12px;
+  text-align: left;
+  white-space: normal;
+}
 @media (max-width: 560px) {
   .answer-row {
     grid-template-columns: minmax(0, 1fr) auto;

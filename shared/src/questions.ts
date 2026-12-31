@@ -6,13 +6,13 @@ import { scheduleFields } from "./repetition.js";
 /**
  * Questions and answers ("Q&A") the learner collects for a skill. They mark each answer correct
  * or false, and the marks decide how the quiz asks: a question with a false answer is a choice
- * that llmon checks, one without is an open question the learner judges. Questions are never
- * sent to a model.
+ * that llmon checks, one without is an open question the learner judges. Questions are
+ * sent to a model only when the learner asks for suggestions (`questionSuggestions.ts`).
  */
 
 export const QUESTION_LIMITS = { questions: 5_000, text: 500, answers: 20, answer: 300 } as const;
 
-const answerSchema = z.object({
+export const answerSchema = z.object({
   text: z.string().trim().min(1, "required").max(QUESTION_LIMITS.answer, "too_long"),
   correct: z.boolean(),
 });

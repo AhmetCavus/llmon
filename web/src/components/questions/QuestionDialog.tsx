@@ -31,7 +31,7 @@ export function QuestionDialog({
 }) {
   const { copy } = usePreferences();
   const { notify } = useNotice();
-  const { session, failure } = useLearning();
+  const { session, skills, failure } = useLearning();
   const text = copy.questions;
   const formId = useId();
   const [row, setRow] = useState<QuestionRow>(() =>
@@ -108,6 +108,7 @@ export function QuestionDialog({
         <p className="hint">{text.hint}</p>
         <QuestionEditor
           row={row}
+          skill={skills.find((skill) => skill.id === skillId)?.name ?? ""}
           onChange={(patch) => setRow({ ...row, ...patch })}
           onFocus={focus}
         />

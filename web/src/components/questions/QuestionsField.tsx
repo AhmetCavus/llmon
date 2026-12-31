@@ -7,11 +7,13 @@ import { QuestionEditor, useKeyFocus } from "./QuestionEditor";
 /** Several questions in a dialog: one is open for editing, the others are a line each. */
 export function QuestionsField({
   rows,
+  skill,
   openKey,
   onOpen,
   onChange,
 }: {
   rows: readonly QuestionRow[];
+  skill: string;
   openKey: string | null;
   onOpen: (key: string | null) => void;
   onChange: (rows: QuestionRow[]) => void;
@@ -77,6 +79,7 @@ export function QuestionsField({
                 {isOpen && (
                   <QuestionEditor
                     row={row}
+                    skill={skill}
                     onChange={(patch) => change(row.key, patch)}
                     onFocus={focus}
                   />

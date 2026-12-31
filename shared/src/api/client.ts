@@ -4,6 +4,12 @@ import { removedSchema } from "../contracts.js";
 import { accountSchema, adminOverviewSchema } from "../account.js";
 import { sceneJobSchema } from "../cardScenes.js";
 import {
+  falseAnswersJobSchema,
+  questionSuggestJobSchema,
+  type FalseAnswersRequest,
+  type QuestionSuggestRequest,
+} from "../questionSuggestions.js";
+import {
   briefCreatedSchema,
   briefJobSchema,
   briefSchema,
@@ -454,6 +460,32 @@ export class LlmonApi {
 
   deleteCard(id: string) {
     return this.call("delete", `/cards/${id}`, removedSchema);
+  }
+
+  /** Asks the assistant for questions for a skill. */
+  suggestQuestions(input: QuestionSuggestRequest) {
+    return this.call("post", "/questions/suggestions", questionSuggestJobSchema, input);
+  }
+
+  questionSuggestJob(jobId: string) {
+    return this.call("get", `/questions/suggestions/${jobId}`, questionSuggestJobSchema);
+  }
+
+  cancelQuestionSuggestJob(jobId: string) {
+    return this.call("delete", `/questions/suggestions/${jobId}`, z.object({ id: z.string() }));
+  }
+
+  /** Asks the assistant for false answers to one question. */
+  suggestFalseAnswers(input: FalseAnswersRequest) {
+    return this.call("post", "/questions/false-answers", falseAnswersJobSchema, input);
+  }
+
+  falseAnswersJob(jobId: string) {
+    return this.call("get", `/questions/false-answers/${jobId}`, falseAnswersJobSchema);
+  }
+
+  cancelFalseAnswersJob(jobId: string) {
+    return this.call("delete", `/questions/false-answers/${jobId}`, z.object({ id: z.string() }));
   }
 
   /** Asks for ideas for the memory line of one card. */

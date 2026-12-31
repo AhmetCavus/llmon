@@ -168,7 +168,7 @@ export function LearningProvider({ session, children }: { session: Session; chil
             api
               .modelStatus()
               .then(setModel)
-              .catch(() => setModel({ available: false, model: "" })),
+              .catch(() => setModel({ available: false, model: "", assistant: false })),
           want("sessions") && api.sessions(week[0]!, today).then(setSessions),
           want("sessions") && api.sessions(nextWeek[0]!, today).then(setNextSessions),
           want("resources") && api.resources().then(setResources),
