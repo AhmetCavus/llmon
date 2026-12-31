@@ -10,3 +10,5 @@
 - [x] 1.8 Add the button that hides the panels. Verify in the browser: button, Esc, close button, typed text, running timer, 360 px, German, none while finishing.
 - [x] 1.9 Replace the film of the steppe by a ride down from a high mountain with a nomad camp in the valley and circling hawks. Verify by frames: only forward, no visible seam, natural birds, contrast of at least 4.5:1.
 - [x] 1.10 Bring the ride back into the sound of the steppe and lower the wind. Verify by measurement: the steps stand out as much as in the first version, but with fewer low thuds and no surf-like swell, and no piece returns noticeably.
+- [x] 1.11 Let the steps sound like a horse: four hooves per stride of 1.33 seconds, as the head nods in the film, and quieter. Verify by measurement: at least 2 dB quieter than before, no piece returns noticeably.
+- [ ] 1.12 Add quiet sounds of the horse itself from real-sounding takes, some seconds long and rarely. Verify by measurement: not louder than the hawks, no take recognisable as a repeat.
