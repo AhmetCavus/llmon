@@ -1,0 +1,26 @@
+# Design
+
+## Context
+
+Backgrounds are films of about ten seconds, sounds are recordings or computed in the browser. The learner wants real-looking places, long sounds that do not come back noticeably, and nothing artificial.
+
+Findings: the campfire's background never gets quiet (its softest moments keep 71 % of the usual loudness, a steady hiss), and ten single crackles are played over it every few seconds. The bird of the lake is a computed loon.
+
+## Decisions
+
+**Real footage where it exists.** For the lake and the waterfall, Magnific's stock library has calm, still shots of real places at 600 credits each, against 3,300 for a generated film: soft ripples on a mountain lake at dusk (20 s) and a waterfall in a green forest (28 s). Both are longer than the generated films, so they repeat less often. Their end is blended into their start.
+
+**The steppe is generated** with Kling 4.5 from a still, like the approved films. The real clips from horseback shake and show other riders, hands or a phone-like picture. The camera moves only forward, with a gentle sway and no cuts; the loop melts forward into its beginning, as in the deep sea.
+
+**No single sounds over the campfire, the lake, the steppe and the waterfall.** What is heard comes from the recordings alone. Each background is mixed from several different takes into at least four minutes, longer than today's two and a half.
+
+**Checked by measurement before use**: level of the quietest moments (hiss), repeats within the file, thin tones between 1 and 4 kHz, clicks at the seams, loudness beside the other sounds.
+
+**Without the files** the lake and the waterfall fall back to their computed sounds, the lake without its loon. The campfire is not offered, as today.
+
+## Risks / Trade-offs
+
+- [Generated sounds can still sound artificial] → Several takes per sound; only takes that pass the checks are used. They cannot be heard by the one who builds them, so the learner's ear decides at the end.
+- [The licence of the footage does not allow passing it on] → Kept out of git like the other files.
+- [Bright daylight behind text] → The steppe is made in low evening light, and contrast is measured for every new background.
+- [Files grow the download] → Each film and sound loads only when chosen.
