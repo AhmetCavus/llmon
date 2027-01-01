@@ -20,6 +20,14 @@ const GLYPHS = {
   mic: '<path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm6-3a6 6 0 0 1-12 0M12 18v3"/>',
   stop: '<path d="M7 7h10v10H7z"/>',
   send: '<path d="M5 12h13M13 6l6 6-6 6"/>',
+  skip: '<path d="M6 5.5v13l9-6.5-9-6.5ZM18.5 5.5v13"/>',
+  scenery:
+    '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 17 5-6 4 4.5 3-3.5 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/>',
+  motion: '<path d="M3 9c3-4 6-4 9 0s6 4 9 0M3 16c3-4 6-4 9 0s6 4 9 0"/>',
+  motionOff: '<path d="M3 9h18M3 16h18"/>',
+  view: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+  viewOff:
+    '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path d="M4 20 20 4"/>',
   speaker: '<path d="M4 9v6h4l5 4V5L8 9H4Zm12.5-1a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/>',
   speakerOff: '<path d="M4 9v6h4l5 4V5L8 9H4Zm13 1 4 4m0-4-4 4"/>',
   upload: '<path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/>',

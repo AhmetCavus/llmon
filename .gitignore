@@ -7,3 +7,7 @@ dist/
 playwright-report/
 test-results/
 .local/
+# Generated films and sounds of Focus; see the README.md beside them
+web/src/assets/films/*.mp4
+web/src/assets/films/*.jpg
+web/src/assets/sounds/*.mp3

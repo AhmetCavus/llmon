@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   cleanAliases,
   cleanCertifications,
-  SKILL_COLORS,
   SKILL_LEVELS,
   SKILL_LIMITS,
   SKILL_STATUSES,
@@ -15,8 +14,10 @@ import {
   type SkillInput,
 } from "@llmon/shared";
 import { useSelectedConcept } from "../../lib/conceptMotion";
+import { useFocusStart } from "../../lib/focusStart";
 import { useKnowledgeLinks } from "../../lib/knowledgeLinks";
 import { useLearning } from "../../lib/learning";
+import { useSkillQuestions } from "../../lib/skillQuestions";
 import { useSkillDocs } from "../../lib/skillDocs";
 import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
@@ -25,9 +26,9 @@ import { KnowledgeField } from "../knowledge/KnowledgeField";
 import { KnowledgeSuggestions } from "../knowledge/KnowledgeSuggestions";
 import { MoveSkillDialog } from "../knowledge/MoveSkillDialog";
 import { useWizard, WizardNav, WizardPanel } from "../Wizard";
+import { ColorPicker } from "./ColorPicker";
 import { CertificationsField } from "./CertificationsField";
 import { SkillIcon } from "./ConceptIcon";
-import { goalClass } from "./GoalTag";
 import {
   MilestonesField,
   milestoneRows,
@@ -37,14 +38,16 @@ import {
 import { experienceTitle, names, period } from "./parts";
 import { SkillDetailsPanel, type DetailPart } from "./SkillDetailsPanel";
 import { SkillDocsField } from "./SkillDocsField";
+import { SkillQuestionsField } from "./SkillQuestionsField";
+import { QuizScreen } from "../practice/PracticeScreen";
 
 /**
  * Add, edit or review a skill, as the design kit's skill modal. A skill that needs review
  * opens with a notice asking the learner to confirm their level or defer it. The optional
  * strategic goal is what the goal's weekly plans work toward; milestones are the steps toward
  * the target. Documentation is stored after the skill, entry by entry: when one fails, the
- * dialog stays open on the stored skill; its knowledge follows in the same way. "Suggest details"
- * fills parts of the form only when the learner accepts them. The inputs are divided into four
+ * dialog stays open on the stored skill; its knowledge and questions follow in the same way. "Suggest details"
+ * fills parts of the form only when the learner accepts them. The inputs are divided into five
  * steps (`useWizard`).
  */
 export function SkillDialog({
@@ -66,6 +69,9 @@ export function SkillDialog({
   const skill = opened ?? created;
   const docs = useSkillDocs(opened?.id ?? null);
   const links = useKnowledgeLinks("skill", opened?.id ?? null);
+  const questions = useSkillQuestions(opened?.id ?? null);
+  const startFocus = useFocusStart();
+  const [quizzing, setQuizzing] = useState(false);
   useSelectedConcept(opened?.id ?? null);
   const [moving, setMoving] = useState(false);
   const review = skill?.status === "needs_review";
@@ -97,17 +103,24 @@ export function SkillDialog({
       { id: "basics", title: text.steps.basics },
       { id: "goal", title: text.steps.goal },
       { id: "knowledge", title: text.steps.knowledge },
+      { id: "questions", title: text.steps.questions },
       { id: "evidence", title: text.steps.evidence },
     ],
     isNew: !skill,
   });
 
-  async function save() {
+  /** Stores the skill with everything in the dialog and closes it; `then` runs once it is. */
+  async function save(then?: (saved: Skill) => void) {
     setError("");
     setDuplicate(null);
     if (!docs.check()) {
       setError(copy.skillProfile.docs.checkEntries);
       wizard.open("knowledge");
+      return;
+    }
+    if (!questions.check()) {
+      setError(copy.questions.checkEntries);
+      wizard.open("questions");
       return;
     }
     setBusy(true);
@@ -151,6 +164,10 @@ export function SkillDialog({
       } catch (failed) {
         problems.push(copy.knowledge.field.notStored(failure(failed)));
       }
+      const unsaved = await questions.save(saved.id);
+      if (unsaved > 0) {
+        problems.push(copy.questions.notStored(unsaved));
+      }
       await refresh("skills", "briefs", "knowledge");
       if (problems.length > 0) {
         // The stored milestones have ids now; saving again must keep them.
@@ -160,6 +177,7 @@ export function SkillDialog({
       }
       notify(text.saved);
       onClose();
+      then?.(saved);
     } catch (failed) {
       const apiError = toApiError(failed);
       if (apiError.code === "duplicate") {
@@ -260,6 +278,16 @@ export function SkillDialog({
               />
             </>
           )}
+          {opened && form.status === "learning" && (
+            // Focus takes the place of this page, so nothing typed here may be lost.
+            <DialogAction
+              icon="focus"
+              label={copy.focus.starting.saveFirst}
+              tone="secondary"
+              onClick={() => wizard.submit(() => void save(({ id }) => startFocus(id)))}
+              disabled={busy}
+            />
+          )}
           <DialogAction
             icon="save"
             label={text.save}
@@ -349,25 +377,12 @@ export function SkillDialog({
               ))}
             </select>
           </label>
-          <fieldset className="color-picker">
-            <legend>{text.color}</legend>
-            <div className="color-swatches">
-              {SKILL_COLORS.map((color) => (
-                <label key={color} className={`color-swatch ${goalClass(color)}`}>
-                  <input
-                    type="radio"
-                    name="skill-color"
-                    value={color}
-                    checked={form.color === color}
-                    onChange={() => set("color", color)}
-                  />
-                  <span aria-hidden="true" />
-                  <span className="sr-only">{copy.skillProfile.colors[color]}</span>
-                </label>
-              ))}
-            </div>
-            <small className="hint">{text.colorHint}</small>
-          </fieldset>
+          <ColorPicker
+            label={text.color}
+            hint={text.colorHint}
+            value={form.color}
+            onChange={(color) => set("color", color)}
+          />
         </WizardPanel>
         <WizardPanel wizard={wizard} id="goal">
           <label>
@@ -445,6 +460,20 @@ export function SkillDialog({
           </KnowledgeField>
           <SkillDocsField docs={docs} />
         </WizardPanel>
+        <WizardPanel wizard={wizard} id="questions">
+          <SkillQuestionsField
+            questions={questions}
+            skill={{
+              skillId: skill?.id ?? null,
+              name: form.name,
+              aliases: names(form.aliases),
+              level: form.level,
+              target: form.target,
+              outcome: form.outcome,
+            }}
+            onQuiz={() => setQuizzing(true)}
+          />
+        </WizardPanel>
         <WizardPanel wizard={wizard} id="evidence">
           <fieldset className="checklist">
             <legend>{text.experience}</legend>
@@ -475,6 +504,14 @@ export function SkillDialog({
           </label>
         </WizardPanel>
       </form>
+      {quizzing && skill && (
+        <QuizScreen
+          color={skill.color}
+          decks={[{ id: "skill", name: skill.name, items: questions.stored }]}
+          onAnswer={questions.answer}
+          onExit={() => setQuizzing(false)}
+        />
+      )}
       {moving && skill && (
         <MoveSkillDialog skill={skill} onClose={() => setMoving(false)} onMoved={onClose} />
       )}

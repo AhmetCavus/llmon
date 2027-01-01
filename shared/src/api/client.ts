@@ -2,6 +2,13 @@ import { z } from "zod";
 import type { YappioClient } from "yappio-client";
 import { removedSchema } from "../contracts.js";
 import { accountSchema, adminOverviewSchema } from "../account.js";
+import { sceneJobSchema } from "../cardScenes.js";
+import {
+  falseAnswersJobSchema,
+  questionSuggestJobSchema,
+  type FalseAnswersRequest,
+  type QuestionSuggestRequest,
+} from "../questionSuggestions.js";
 import {
   briefCreatedSchema,
   briefJobSchema,
@@ -13,6 +20,9 @@ import {
   type RequirementInput,
 } from "../briefs.js";
 import { assistantJobSchema, type AssistantInput } from "../assistant.js";
+import { cardSchema, type CardSave, type CardsCreate } from "../cards.js";
+import { questionSchema, type QuestionCreate, type QuestionSave } from "../questions.js";
+import type { Review } from "../repetition.js";
 import { cvImportAppliedSchema, cvImportJobSchema, type CvImportApply } from "../cvImport.js";
 import { experienceSchema, type ExperienceInput } from "../experience.js";
 import {
@@ -41,6 +51,7 @@ import {
   sessionSchema,
   type PlanApply,
   type PlanPreviewInput,
+  type FreeFocus,
   type SessionCreate,
   type SessionEvidence,
   type SessionPostpone,
@@ -354,6 +365,11 @@ export class LlmonApi {
     return this.call("post", "/sessions", sessionSchema, input);
   }
 
+  /** Records a finished free focus as a completed session. */
+  recordFocus(input: FreeFocus) {
+    return this.call("post", "/sessions/focus", sessionSchema, input);
+  }
+
   updateSession(id: string, input: SessionUpdate) {
     return this.call("put", `/sessions/${id}`, sessionSchema, input);
   }
@@ -426,6 +442,92 @@ export class LlmonApi {
   /** Adds skills and roles to several materials at once. */
   assignMaterials(input: MaterialAssign) {
     return this.call("post", "/materials/assign", materialsAssignedSchema, input);
+  }
+
+  /** All of the learner's learning cards, newest first. */
+  cards() {
+    return this.call("get", "/cards", z.array(cardSchema));
+  }
+
+  /** Adds cards, all or none. */
+  createCards(input: CardsCreate) {
+    return this.call("post", "/cards", z.array(cardSchema), input);
+  }
+
+  updateCard(id: string, input: CardSave) {
+    return this.call("put", `/cards/${id}`, cardSchema, input);
+  }
+
+  deleteCard(id: string) {
+    return this.call("delete", `/cards/${id}`, removedSchema);
+  }
+
+  /** Asks the assistant for questions for a skill. */
+  suggestQuestions(input: QuestionSuggestRequest) {
+    return this.call("post", "/questions/suggestions", questionSuggestJobSchema, input);
+  }
+
+  questionSuggestJob(jobId: string) {
+    return this.call("get", `/questions/suggestions/${jobId}`, questionSuggestJobSchema);
+  }
+
+  cancelQuestionSuggestJob(jobId: string) {
+    return this.call("delete", `/questions/suggestions/${jobId}`, z.object({ id: z.string() }));
+  }
+
+  /** Asks the assistant for false answers to one question. */
+  suggestFalseAnswers(input: FalseAnswersRequest) {
+    return this.call("post", "/questions/false-answers", falseAnswersJobSchema, input);
+  }
+
+  falseAnswersJob(jobId: string) {
+    return this.call("get", `/questions/false-answers/${jobId}`, falseAnswersJobSchema);
+  }
+
+  cancelFalseAnswersJob(jobId: string) {
+    return this.call("delete", `/questions/false-answers/${jobId}`, z.object({ id: z.string() }));
+  }
+
+  /** Asks for ideas for the memory line of one card. */
+  suggestScenes(input: Pick<CardSave, "term" | "description" | "skillId">) {
+    return this.call("post", "/cards/scenes", sceneJobSchema, input);
+  }
+
+  sceneJob(jobId: string) {
+    return this.call("get", `/cards/scenes/${jobId}`, sceneJobSchema);
+  }
+
+  cancelSceneJob(jobId: string) {
+    return this.call("delete", `/cards/scenes/${jobId}`, z.object({ id: z.string() }));
+  }
+
+  /** Stores one answer; the card comes back with its next date. */
+  reviewCard(id: string, input: Review) {
+    return this.call("post", `/cards/${id}/review`, cardSchema, input);
+  }
+
+  /** The learner's questions, newest first: all of them, or those of one skill. */
+  questions(skillId?: string) {
+    const query = skillId ? `?${new URLSearchParams({ skillId })}` : "";
+    return this.call("get", `/questions${query}`, z.array(questionSchema));
+  }
+
+  createQuestion(input: QuestionCreate) {
+    return this.call("post", "/questions", questionSchema, input);
+  }
+
+  /** Changes a question's text, answers and skill; its date stays. */
+  updateQuestion(id: string, input: QuestionSave) {
+    return this.call("put", `/questions/${id}`, questionSchema, input);
+  }
+
+  deleteQuestion(id: string) {
+    return this.call("delete", `/questions/${id}`, removedSchema);
+  }
+
+  /** Stores one quiz answer; the question comes back with its next date. */
+  reviewQuestion(id: string, input: Review) {
+    return this.call("post", `/questions/${id}/review`, questionSchema, input);
   }
 
   private async call<T>(

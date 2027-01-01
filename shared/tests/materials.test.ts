@@ -3,8 +3,11 @@ import { test } from "node:test";
 import {
   FOCUS_PATH,
   focusPath,
+  freeFocusPath,
+  freeFocusSkillOf,
   focusSessionOf,
   materialsFiltersOf,
+  materialsPageOf,
   materialsPath,
 } from "../src/focusPaths.ts";
 import {
@@ -121,6 +124,8 @@ test("focus and materials addresses", () => {
   assert.equal(focusSessionOf(focusPath(session)), session);
   assert.equal(focusSessionOf("/education/focus/nope"), null);
   assert.equal(focusSessionOf("/education"), null);
+  assert.equal(freeFocusSkillOf(freeFocusPath(session)), session);
+  assert.equal(freeFocusSkillOf(focusPath(session)), null);
   assert.equal(materialsPath(), "/materials");
   const path = materialsPath({ skillId: id(1), tag: "exam prep" });
   assert.equal(path, `/materials?skill=${id(1)}&tag=exam+prep`);
@@ -129,6 +134,13 @@ test("focus and materials addresses", () => {
     tag: "exam prep",
   });
   assert.deepEqual(materialsFiltersOf(""), {});
+  const cards = materialsPath({ skillId: id(1) }, "cards");
+  assert.equal(cards, `/materials?page=cards&skill=${id(1)}`);
+  const query = new URLSearchParams(cards.slice(cards.indexOf("?")));
+  assert.equal(materialsPageOf(query), "cards");
+  assert.equal(materialsPath({}, "questions"), "/materials?page=questions");
+  assert.equal(materialsPageOf(new URLSearchParams("page=questions")), "questions");
+  assert.equal(materialsPageOf(new URLSearchParams("page=nope")), "notes");
 });
 
 test("a page is base64 of at most 2 MB within the side limit", () => {

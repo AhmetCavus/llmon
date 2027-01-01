@@ -3,16 +3,18 @@ import { GoalTag } from "../components/learn/GoalTag";
 import { filterSkills, nextSession, scheduledMinutes, skillStatusCounts } from "@llmon/shared";
 import { BrandMark } from "../components/BrandMark";
 import { Icon } from "../components/Icon";
+import { DueLines } from "../components/practice/DueLines";
 import { BriefDialog } from "../components/learn/BriefDialog";
 import { BriefList } from "../components/learn/BriefList";
 import { sourceLabel, StatusTag } from "../components/learn/parts";
+import { useFocusStart } from "../lib/focusStart";
 import { useLearning } from "../lib/learning";
 import { usePreferences } from "../lib/preferences";
 import { dayShort, durationText, STATE_TONE, stateOf, whenText } from "../lib/plan";
-import { linkHandler, profilePath } from "../lib/router";
+import { focusPath, linkHandler, profilePath } from "../lib/router";
 
 /**
- * The Dashboard: time planned this week, the next open session ("Up next") next to the next
+ * The Dashboard: the learning cards and questions that are due, time planned this week, the next open session ("Up next") next to the next
  * skill to review, this week's sessions with their state, the learner's briefs with their
  * review progress, and "Add project brief". Until the learner has a skill, an experience entry
  * or a brief, the empty state stays.
@@ -21,6 +23,7 @@ export function DashboardPage() {
   const { copy, locale } = usePreferences();
   const { loaded, skills, experience, briefs, roles, sessions, today, now } = useLearning();
   const [adding, setAdding] = useState(false);
+  const startFocus = useFocusStart();
   const text = copy.dashboardCards;
   const view = copy.views.dashboard;
   const counts = skillStatusCounts(skills);
@@ -42,10 +45,22 @@ export function DashboardPage() {
           <h1>{view.title}</h1>
           <p>{view.lead}</p>
         </div>
-        <button type="button" className="btn primary" onClick={() => setAdding(true)}>
-          <Icon name="plus" size={15} /> {copy.briefs.add}
-        </button>
+        <div className="actionsrow edu-actions">
+          <button
+            type="button"
+            className={`btn ${counts.learning > 0 ? "" : "primary"}`}
+            onClick={() => setAdding(true)}
+          >
+            <Icon name="plus" size={15} /> {copy.briefs.add}
+          </button>
+          {counts.learning > 0 && (
+            <button type="button" className="btn primary" onClick={() => startFocus()}>
+              <Icon name="focus" size={15} /> {copy.focus.starting.title}
+            </button>
+          )}
+        </div>
       </div>
+      <DueLines />
       {empty ? (
         <section className="surface empty" aria-labelledby="dashboard-empty">
           <BrandMark size={56} />
@@ -89,13 +104,22 @@ export function DashboardPage() {
                   <span className="tiny">{text.educationPlan}</span>
                   <div className="part">
                     <strong>{text.nextBlock}</strong>
-                    <a
-                      className="btn"
-                      href={sessionHref(upNext.id)}
-                      onClick={linkHandler(sessionHref(upNext.id))}
-                    >
-                      <Icon name="education" size={15} /> {text.openSession}
-                    </a>
+                    <div className="dash-buttons">
+                      <a
+                        className="btn"
+                        href={sessionHref(upNext.id)}
+                        onClick={linkHandler(sessionHref(upNext.id))}
+                      >
+                        <Icon name="education" size={15} /> {text.openSession}
+                      </a>
+                      <a
+                        className="btn secondary"
+                        href={focusPath(upNext.id)}
+                        onClick={linkHandler(focusPath(upNext.id))}
+                      >
+                        <Icon name="focus" size={15} /> {copy.focus.open}
+                      </a>
+                    </div>
                   </div>
                 </div>
               </article>

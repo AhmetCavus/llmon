@@ -142,6 +142,18 @@ export async function assign(
   );
 }
 
+/** Links materials without a session to the one that records their free focus. */
+export async function linkSession(
+  ownerId: string,
+  ids: readonly string[],
+  sessionId: string,
+): Promise<void> {
+  await MaterialModel.model.updateMany(
+    { ownerId, _id: { $in: [...ids] }, sessionId: null },
+    { $set: { sessionId } },
+  );
+}
+
 /** A deleted session's materials stay, without the link. */
 export async function unlinkSession(ownerId: string, sessionId: string): Promise<void> {
   await unlinkSessions(ownerId, [sessionId]);

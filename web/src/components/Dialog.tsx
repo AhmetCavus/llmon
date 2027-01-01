@@ -66,6 +66,16 @@ export function Dialog({
           onClose();
         }
       }}
+      onClose={(event) => {
+        // Browsers close a dialog on a second Esc in a row even when the first was handled here.
+        // While its owner still shows it, for example after "stay" was chosen, it opens again.
+        const element = event.currentTarget;
+        const isStillShown = event.target === element && element.isConnected && !element.open;
+        if (isStillShown) {
+          element.showModal();
+          closeButton.current?.focus();
+        }
+      }}
       aria-label={title}
     >
       <div>
@@ -114,7 +124,7 @@ export function DialogAction({
   icon: IconName;
   label: string;
   /** The button's role colour; outlined without one. */
-  tone?: "primary" | "destructive";
+  tone?: "primary" | "secondary" | "tertiary" | "success" | "destructive";
   /** The id of the form this action submits, instead of `onClick`. */
   form?: string;
   onClick?: () => void;

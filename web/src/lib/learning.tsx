@@ -90,6 +90,8 @@ export function failureText(copy: Copy, error: unknown): string {
     session_limit: copy.plan.errors.session_limit,
     resource_limit: copy.plan.errors.resource_limit,
     not_complete: copy.plan.errors.not_complete,
+    card_limit: copy.cards.limit,
+    question_limit: copy.questions.limit,
     material_limit: copy.materials.limit,
     page_limit: copy.materials.pages.limit,
     page_storage_limit: copy.materials.pages.storageLimit,
@@ -166,7 +168,7 @@ export function LearningProvider({ session, children }: { session: Session; chil
             api
               .modelStatus()
               .then(setModel)
-              .catch(() => setModel({ available: false, model: "" })),
+              .catch(() => setModel({ available: false, model: "", assistant: false })),
           want("sessions") && api.sessions(week[0]!, today).then(setSessions),
           want("sessions") && api.sessions(nextWeek[0]!, today).then(setNextSessions),
           want("resources") && api.resources().then(setResources),

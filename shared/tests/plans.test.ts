@@ -5,6 +5,8 @@ import {
   checkPlanSession,
   cleanSuggestions,
   fitSteps,
+  freeFocusSchema,
+  freeFocusStart,
   mergePlanAnswers,
   planDraftSchema,
   planProblems,
@@ -22,6 +24,7 @@ import {
   planPriority,
   PLAN_LIMITS,
   prioritySessions,
+  scheduledMinutes,
   sessionCount,
   sessionCreateSchema,
   sessionEvidenceSchema,
@@ -761,4 +764,31 @@ test("postponed sessions keep their time, else get a free slot, or none moves", 
   });
   const full = [14, 15, 16, 17, 18, 19, 20].map((date) => day(`2026-12-${date}`));
   assert.equal(postponeSlots([slot("a", "2026-12-10", "18:00")], full), null);
+});
+
+test("a free focus neither blocks the plan nor is blocked, and is no planned time", () => {
+  const slot = { date: "2026-11-23", start: "18:00", minutes: 60 };
+  const planned = { ...slot, id: "a", source: "manual" };
+  const focus = { ...slot, id: "b", source: "focus" };
+  assert.equal(overlaps(slot, [focus]), null);
+  assert.equal(overlaps(focus, [planned]), null);
+  assert.equal(overlaps(slot, [focus, planned])?.id, "a");
+  assert.equal(scheduledMinutes([planned, focus]), 60);
+});
+
+test("a free focus stays within the day it is finished on", () => {
+  assert.equal(freeFocusStart("18:20", 25), "17:55");
+  assert.equal(freeFocusStart("00:10", 25), "00:00");
+  const input = {
+    today: "2026-11-23",
+    skillId: "65a1b2c3d4e5f60718293a4b",
+    title: "Free focus",
+    start: "17:55",
+    minutes: 25,
+  };
+  assert.deepEqual(freeFocusSchema.parse(input).materialIds, []);
+  assert.equal(freeFocusSchema.safeParse({ ...input, minutes: 4 }).success, false);
+  assert.equal(freeFocusSchema.safeParse({ ...input, minutes: 481 }).success, false);
+  assert.equal(freeFocusSchema.safeParse({ ...input, title: " " }).success, false);
+  assert.equal(freeFocusSchema.safeParse({ ...input, start: "23:50" }).success, false);
 });

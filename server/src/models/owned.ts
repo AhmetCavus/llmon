@@ -1,10 +1,12 @@
 import type { Model } from "mongoose";
 import BriefModel from "./brief.model.js";
+import CardModel from "./card.model.js";
 import ExperienceModel from "./experience.model.js";
 import KnowledgeModel from "./knowledge.model.js";
 import MaterialModel from "./material.model.js";
 import MaterialPageModel from "./materialPage.model.js";
 import ProfileStateModel from "./profileState.model.js";
+import QuestionModel from "./question.model.js";
 import ResourceModel from "./resource.model.js";
 import RoleModel from "./role.model.js";
 import SessionModel from "./session.model.js";
@@ -28,6 +30,8 @@ export const OWNED_COLLECTIONS: readonly OwnedCollection[] = [
   RoleModel as unknown as OwnedCollection,
   MaterialModel as unknown as OwnedCollection,
   MaterialPageModel as unknown as OwnedCollection,
+  CardModel as unknown as OwnedCollection,
+  QuestionModel as unknown as OwnedCollection,
   SkillDocModel as unknown as OwnedCollection,
   KnowledgeModel as unknown as OwnedCollection,
 ];

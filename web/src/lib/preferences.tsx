@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { isLocale, LOCALES, preferredLocale, type Copy, type Locale } from "@llmon/shared";
 import { readStored, writeStored } from "./storage";
 
@@ -11,6 +19,8 @@ type Preferences = {
   setLocale: (locale: Locale) => void;
   setTheme: (theme: ThemeChoice) => void;
   toggleTheme: () => void;
+  /** Whether a dark stage is open, which is dark whatever the learner chose. */
+  setDarkStage: (open: boolean) => void;
 };
 
 const PreferencesContext = createContext<Preferences | null>(null);
@@ -28,15 +38,16 @@ function initialTheme(): ThemeChoice {
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
   const [theme, setThemeState] = useState<ThemeChoice>(initialTheme);
+  const [isDarkStage, setDarkStage] = useState(false);
 
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = theme;
-  }, [theme]);
+  // Before the paint, so a dark stage never flashes in the light theme.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = isDarkStage ? "dark" : theme;
+  }, [isDarkStage, theme]);
 
   const value = useMemo<Preferences>(() => {
     const setLocale = (next: Locale) => {
@@ -54,6 +65,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setLocale,
       setTheme,
       toggleTheme: () => setTheme(theme === "dark" ? "light" : "dark"),
+      setDarkStage,
     };
   }, [locale, theme]);
 
@@ -66,4 +78,13 @@ export function usePreferences(): Preferences {
     throw new Error("usePreferences must be used inside PreferencesProvider.");
   }
   return value;
+}
+
+/** Shows the app in the dark theme while the caller is mounted; the learner's choice stays. */
+export function useDarkStage(): void {
+  const { setDarkStage } = usePreferences();
+  useLayoutEffect(() => {
+    setDarkStage(true);
+    return () => setDarkStage(false);
+  }, [setDarkStage]);
 }

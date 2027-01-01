@@ -63,14 +63,14 @@ export async function summaries(
   );
 }
 
-/** The most recent completed sessions of one goal, newest first. */
+/** The most recent completed sessions of one goal's plans, newest first, without free focus. */
 export async function listDoneForSkill(
   ownerId: string,
   skillId: string,
   limit: number,
 ): Promise<Session[]> {
   const records = await SessionModel.model
-    .find({ ownerId, skillId, done: true })
+    .find({ ownerId, skillId, done: true, source: { $ne: "focus" } })
     .sort({ date: -1, start: -1 })
     .limit(limit)
     .lean<Stored[]>();

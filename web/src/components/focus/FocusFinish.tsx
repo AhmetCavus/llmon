@@ -1,5 +1,6 @@
-import type { Material } from "@llmon/shared";
+import { PLAN_LIMITS, type Material } from "@llmon/shared";
 import { useState } from "react";
+import { durationText } from "../../lib/plan";
 import { usePreferences } from "../../lib/preferences";
 import { LinkPicker } from "../materials/LinkPicker";
 
@@ -7,16 +8,21 @@ export type FinishChoice = {
   ids: string[];
   skillIds: string[];
   roleIds: string[];
+  /** The session is complete, or the time of a free focus counts. */
   complete: boolean;
+  /** What a free focus was about; may be empty. */
+  title: string;
 };
 
 /**
  * The last step of a focus: the session's materials (all ticked), the skills and roles to
- * assign them to (the session's own skill chosen already) and "Session complete".
+ * assign them to (the session's own skill chosen already) and "Session complete". A free focus asks
+ * instead whether its time counts, and under which title.
  */
 export function FocusFinish({
   notes,
   skillId,
+  spent,
   busy,
   error,
   onBack,
@@ -24,6 +30,8 @@ export function FocusFinish({
 }: {
   notes: readonly Material[];
   skillId: string | null;
+  /** The minutes of a free focus; null for a session. */
+  spent: number | null;
   busy: boolean;
   error: string | null;
   onBack: () => void;
@@ -34,21 +42,24 @@ export function FocusFinish({
   const [ids, setIds] = useState(() => notes.map((note) => note.id));
   const [skillIds, setSkillIds] = useState<string[]>(skillId ? [skillId] : []);
   const [roleIds, setRoleIds] = useState<string[]>([]);
-  const [complete, setComplete] = useState(false);
+  const isFree = spent !== null;
+  const canCount = isFree && spent >= PLAN_LIMITS.minMinutes;
+  const [complete, setComplete] = useState(canCount);
+  const [title, setTitle] = useState("");
   return (
     <form
       className="focus-finish"
       onSubmit={(event) => {
         event.preventDefault();
-        onConfirm({ ids, skillIds, roleIds, complete });
+        onConfirm({ ids, skillIds, roleIds, complete, title });
       }}
     >
       <h3>{text.title}</h3>
-      <p>{text.lead}</p>
+      <p>{isFree ? text.freeLead : text.lead}</p>
       <fieldset>
         <legend>{text.materials}</legend>
         {notes.length === 0 ? (
-          <p className="meta">{text.none}</p>
+          <p className="meta">{isFree ? text.freeNone : text.none}</p>
         ) : (
           <ul className="focus-finish-list">
             {notes.map((note) => (
@@ -80,14 +91,30 @@ export function FocusFinish({
           onRoles={setRoleIds}
         />
       )}
-      <label className="focus-complete">
-        <input
-          type="checkbox"
-          checked={complete}
-          onChange={(event) => setComplete(event.target.checked)}
-        />
-        {text.complete}
-      </label>
+      {isFree && !canCount ? (
+        <p className="meta">{text.tooShort(durationText(copy, PLAN_LIMITS.minMinutes))}</p>
+      ) : (
+        <label className="focus-complete">
+          <input
+            type="checkbox"
+            checked={complete}
+            onChange={(event) => setComplete(event.target.checked)}
+          />
+          {isFree ? text.count(durationText(copy, spent)) : text.complete}
+        </label>
+      )}
+      {canCount && complete && (
+        <label className="focus-title">
+          {text.about}
+          <input
+            className="in"
+            maxLength={PLAN_LIMITS.title}
+            value={title}
+            placeholder={copy.focus.free.title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        </label>
+      )}
       {error && (
         <p className="danger" role="alert">
           {error}
