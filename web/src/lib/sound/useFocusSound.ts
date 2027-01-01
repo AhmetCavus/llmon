@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readStored, writeStored } from "../storage";
-import { AMBIENT_SOUNDS, type AmbientSound } from "./loops";
+import { OFFERED_SOUNDS, type AmbientSound } from "./loops";
 import { createSoundscape, type Soundscape } from "./soundscape";
 
 const SOUND_KEY = "llmon-focus-sound";
@@ -16,7 +16,7 @@ const canSound = () =>
  */
 export function useFocusSound() {
   const [sound, setSound] = useState<AmbientSound>(
-    () => AMBIENT_SOUNDS.find((name) => name === readStored(SOUND_KEY)) ?? "waterfall",
+    () => OFFERED_SOUNDS.find((name) => name === readStored(SOUND_KEY)) ?? "waterfall",
   );
   const [muted, setMuted] = useState(() => readStored(MUTED_KEY) === "yes");
   const [playing, setPlaying] = useState(false);
@@ -52,6 +52,16 @@ export function useFocusSound() {
     setPlaying(false);
     scape.current?.stop();
   }, []);
+
+  /** Changes to this sound, remembers it and plays it. */
+  const choose = useCallback(
+    (name: AmbientSound) => {
+      setSound(name);
+      writeStored(SOUND_KEY, name);
+      play(name);
+    },
+    [play],
+  );
 
   const chime = useCallback(
     (kind: "start" | "done") => {
@@ -89,16 +99,12 @@ export function useFocusSound() {
         mute(false);
         play(sound);
       },
-      next: () => {
-        const following =
-          AMBIENT_SOUNDS[(AMBIENT_SOUNDS.indexOf(sound) + 1) % AMBIENT_SOUNDS.length]!;
-        setSound(following);
-        writeStored(SOUND_KEY, following);
-        play(following);
-      },
+      choose,
+      next: () =>
+        choose(OFFERED_SOUNDS[(OFFERED_SOUNDS.indexOf(sound) + 1) % OFFERED_SOUNDS.length]!),
       toggleMuted: () => mute(!muted),
     }),
-    [chime, mute, muted, play, playing, sound, stop],
+    [chime, choose, mute, muted, play, playing, sound, stop],
   );
 }
 export type FocusSound = ReturnType<typeof useFocusSound>;

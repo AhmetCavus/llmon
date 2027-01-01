@@ -1,0 +1,46 @@
+import { usePreferences } from "../../lib/preferences";
+import { DialogAction } from "../Dialog";
+import { OFFERED_THEMES } from "./films";
+import type { FocusTheme } from "./themes";
+import type { useStage } from "./useStage";
+
+/**
+ * The background in the header of Focus and the quiz: its name, next, and its motion. A film also
+ * says who made it, which the terms of its model ask for.
+ */
+export function StageControls({
+  stage,
+  onTheme,
+}: {
+  stage: ReturnType<typeof useStage>;
+  /** The learner switched to this background. */
+  onTheme?: (theme: FocusTheme) => void;
+}) {
+  const { copy } = usePreferences();
+  const text = copy.focus.background;
+  return (
+    <div className="stage-controls" role="group" aria-label={text.title}>
+      <span className="meta stage-name">
+        <span role="status">{text.names[stage.theme]}</span>
+        {stage.theme !== "aurora" && <small>{text.credit}</small>}
+      </span>
+      {OFFERED_THEMES.length > 1 && (
+        <DialogAction
+          icon="scenery"
+          label={text.next}
+          tone="tertiary"
+          onClick={() => {
+            const theme = stage.nextTheme();
+            onTheme?.(theme);
+          }}
+        />
+      )}
+      <DialogAction
+        icon={stage.moving ? "motion" : "motionOff"}
+        label={stage.moving ? copy.focus.motionOff : copy.focus.motionOn}
+        tone="success"
+        onClick={stage.toggleMotion}
+      />
+    </div>
+  );
+}
