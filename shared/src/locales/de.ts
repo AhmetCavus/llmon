@@ -1122,6 +1122,29 @@ export const de: Copy = {
       timeUp: "Die Zeit ist um",
       left: "Verbleibende Zeit",
     },
+    sound: {
+      title: "Hintergrundklang",
+      names: {
+        waterfall: "Wasserfall",
+        birds: "Vögel",
+        waves: "Wellen",
+        rain: "Regen",
+        calm: "Ruhige Töne",
+        campfire: "Lagerfeuer",
+        monsoon: "Monsunwald",
+        summerNight: "Sommernacht",
+        aurora: "Polarlicht",
+        lake: "Stiller See",
+        mountains: "Adlerberge",
+      },
+      play: "Klang abspielen",
+      pause: "Klang anhalten",
+      next: "Nächster Klang",
+      mute: "Stummschalten",
+      unmute: "Ton einschalten",
+    },
+    motionOn: "Bewegten Hintergrund einschalten",
+    motionOff: "Bewegten Hintergrund ausschalten",
     notes: {
       title: "Notizen",
       add: "Notiz hinzufügen",
@@ -1422,7 +1445,7 @@ export const de: Copy = {
         {
           title: "Cookies und Speicher im Browser",
           body: [
-            "llmon setzt keine Cookies und nutzt kein Tracking. Damit du angemeldet bleibst, setzt der Anmeldedienst von yappai notwendige Cookies auf auth.yappai.de; llmon hält deine Anmeldung nur im Speicher der geöffneten Seite. Den lokalen Speicher deines Browsers nutzt llmon für Sprache und Darstellung, die für die App notwendig sind, dafür, ob der Assistent Antworten vorliest, und für deine Lernweise und Ausstattung aus dem Planer, damit sie beim nächsten Mal vorausgefüllt sind. Dein Gespräch mit dem Assistenten bleibt nur in diesem Browser-Tab (Sitzungsspeicher) und ist weg, wenn du ihn schließt.",
+            "llmon setzt keine Cookies und nutzt kein Tracking. Damit du angemeldet bleibst, setzt der Anmeldedienst von yappai notwendige Cookies auf auth.yappai.de; llmon hält deine Anmeldung nur im Speicher der geöffneten Seite. Den lokalen Speicher deines Browsers nutzt llmon für Sprache und Darstellung, die für die App notwendig sind, dafür, ob der Assistent Antworten vorliest, für den Klang, die Stummschaltung und die Bewegung, die du im Fokus gewählt hast, und für deine Lernweise und Ausstattung aus dem Planer, damit sie beim nächsten Mal vorausgefüllt sind. Dein Gespräch mit dem Assistenten bleibt nur in diesem Browser-Tab (Sitzungsspeicher) und ist weg, wenn du ihn schließt.",
           ],
         },
         {
@@ -1524,7 +1547,7 @@ export const de: Copy = {
       lead: "llmon setzt keine Cookies und nutzt kein Tracking. Es nutzt nur Speicher in deinem Browser.",
       necessaryTitle: "Notwendig",
       necessaryText:
-        "Sprache und Darstellung, das Gespräch mit dem Assistenten in diesem Tab und ob er vorliest sowie deine Planer-Einstellungen. Ohne sie funktioniert die App nicht.",
+        "Sprache und Darstellung, das Gespräch mit dem Assistenten in diesem Tab und ob er vorliest, deine Klang- und Bewegungswahl im Fokus sowie deine Planer-Einstellungen. Ohne sie funktioniert die App nicht.",
       alwaysOn: "Immer an",
       trackingTitle: "Statistik und Marketing",
       trackingText: "Keine. Es gibt nichts auszuschalten.",

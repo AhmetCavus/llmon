@@ -12,7 +12,7 @@ const clock = (seconds: number) => {
 
 /**
  * A countdown over the session's length. It starts only when asked, can pause, resume and
- * reset, and says "Time is up" at zero; it plays no sound.
+ * reset, and says "Time is up" at zero. The screen ends it (`useTimerEnd`) and plays its sounds.
  */
 export function FocusTimer({
   minutes,
@@ -37,12 +37,6 @@ export function FocusTimer({
 
   const left = secondsLeft(value, isRunning ? now : 0);
   const isUp = left === 0;
-  useEffect(() => {
-    // A running timer that reached zero stops, so a reload shows it as finished.
-    if (isRunning && isUp) {
-      onChange({ remaining: 0, endsAt: null });
-    }
-  }, [isRunning, isUp, onChange]);
 
   const full = minutes * 60;
   const hasStarted = isRunning || value.remaining !== full;

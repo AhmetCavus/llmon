@@ -7,6 +7,7 @@ import { useNotice } from "../../lib/notice";
 import { dayShort, durationText } from "../../lib/plan";
 import { useDarkStage, usePreferences } from "../../lib/preferences";
 import { navigate } from "../../lib/router";
+import { useFocusSound } from "../../lib/sound/useFocusSound";
 import { CardQuiz, type QuizDeck } from "../cards/CardQuiz";
 import { confirmAction, Dialog } from "../Dialog";
 import { GoalTag } from "../learn/GoalTag";
@@ -23,9 +24,13 @@ import { FocusFinish, type FinishChoice } from "./FocusFinish";
 import type { SettlePages } from "./FocusNotePages";
 import { FocusNotes } from "./FocusNotes";
 import { FocusTimer } from "./FocusTimer";
-import { isPaused, useFocusState, type FocusTimerState } from "./focusState";
+import { isPaused, useFocusState, useTimerEnd, type FocusTimerState } from "./focusState";
+import { SoundControls } from "./SoundControls";
+import { MotionAction, useStage } from "./useStage";
 
 const EDUCATION = "/education";
+/** A timer that ended longer ago, such as before a reload, ends without its chime. */
+const CHIME_LATE_MS = 60_000;
 
 /**
  * Focus: one open session of this week as a full-screen layer over the Education Plan, at
@@ -83,10 +88,30 @@ function FocusLayer({ session }: { session: Session }) {
   const notes = materials.filter((material) => material.sessionId === session.id);
   const stored = notes.find((note) => note.id === selectedId) ?? null;
   const dirty = Boolean(draft && stored && !sameDraft(draft, draftOf(stored)));
+  const sound = useFocusSound();
+  const { cue, signal, moving, toggleMotion } = useStage();
   const setTimer = useCallback(
     (timer: FocusTimerState) => setState((current) => ({ ...current, timer })),
     [setState],
   );
+  /** The learner started, resumed, paused or reset the timer: sound and aurora follow. */
+  function changeTimer(timer: FocusTimerState) {
+    setTimer(timer);
+    if (timer.endsAt === null) {
+      sound.stop();
+    } else {
+      sound.begin();
+      signal("surge");
+    }
+  }
+  useTimerEnd(state.timer, (late) => {
+    // Stopped at zero, so a reload shows it as finished.
+    setTimer({ remaining: 0, endsAt: null });
+    if (late < CHIME_LATE_MS) {
+      sound.end();
+      signal("surge");
+    }
+  });
 
   function choose(note: (typeof notes)[number] | null) {
     setSelectedId(note?.id ?? null);
@@ -241,22 +266,45 @@ function FocusLayer({ session }: { session: Session }) {
   }
 
   const ticked = state.ticked.filter((index) => index < session.steps.length);
-  const toggleStep = (index: number) =>
+  function toggleStep(index: number) {
+    if (!ticked.includes(index)) {
+      signal("meteor");
+    }
     setState((current) => ({
       ...current,
       ticked: current.ticked.includes(index)
         ? current.ticked.filter((entry) => entry !== index)
         : [...current.ticked, index],
     }));
+  }
+
+  function answerCard(id: string, knew: boolean) {
+    if (knew) {
+      signal("meteor");
+    }
+    return answer(id, knew);
+  }
 
   return (
-    <Dialog title={text.title(session.title)} full onClose={() => void close()}>
+    <Dialog
+      title={text.title(session.title)}
+      full
+      onClose={() => void close()}
+      actions={
+        <>
+          <SoundControls sound={sound} />
+          <MotionAction moving={moving} onToggle={toggleMotion} />
+        </>
+      }
+    >
       <FocusAurora
         colors={skill ? [skill.color] : []}
         paused={isPaused(state.timer, session.minutes)}
+        moving={moving}
+        cue={cue}
       />
       {quizzing ? (
-        <CardQuiz decks={decks} onAnswer={answer} onExit={() => setQuizzing(false)} />
+        <CardQuiz decks={decks} onAnswer={answerCard} onExit={() => setQuizzing(false)} />
       ) : finishing ? (
         <FocusFinish
           notes={notes}
@@ -321,7 +369,7 @@ function FocusLayer({ session }: { session: Session }) {
                   )}
                 </dl>
               )}
-              <FocusTimer minutes={session.minutes} value={state.timer} onChange={setTimer} />
+              <FocusTimer minutes={session.minutes} value={state.timer} onChange={changeTimer} />
             </section>
             <div className="focus-side">
               <FocusNotes

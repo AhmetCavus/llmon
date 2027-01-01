@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * What Focus remembers for one session in this browser tab: the ticked steps and the timer.
@@ -50,6 +50,26 @@ export function secondsLeft(timer: FocusTimerState, now: number): number {
   return timer.endsAt === null
     ? timer.remaining
     : Math.max(0, Math.ceil((timer.endsAt - now) / 1000));
+}
+
+/**
+ * Calls `onEnd` when a running timer reaches zero, whatever Focus shows at that moment. After a
+ * reload that is at once if the time ran out meanwhile; `late` says by how many milliseconds.
+ */
+export function useTimerEnd(timer: FocusTimerState, onEnd: (late: number) => void) {
+  const latest = useRef(onEnd);
+  latest.current = onEnd;
+  const { endsAt } = timer;
+  useEffect(() => {
+    if (endsAt === null) {
+      return;
+    }
+    const wait = window.setTimeout(
+      () => latest.current(Date.now() - endsAt),
+      Math.max(0, endsAt - Date.now()),
+    );
+    return () => window.clearTimeout(wait);
+  }, [endsAt]);
 }
 
 /** Whether a timer was started and now waits to be resumed; neither untouched nor finished. */
