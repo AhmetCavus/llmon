@@ -2835,6 +2835,18 @@ th .skill-pick input {
   --focus-flow: #3a1a08, #e07a22, #3a1a08;
   background: linear-gradient(to top, #1a0d05, #070811);
 }
+.scene-lake {
+  --focus-flow: #24505c, #d9a79a, #24505c;
+  background: linear-gradient(to top, #0d2a30, #3a3a4c);
+}
+.scene-steppe {
+  --focus-flow: #8a6a30, #4f86c0, #8a6a30;
+  background: linear-gradient(to top, #3a2a10, #1d3f66);
+}
+.scene-waterfall {
+  --focus-flow: #23552c, #a9b9b4, #23552c;
+  background: linear-gradient(to top, #0b1c0f, #16301c);
+}
 /* Paused timer: the light dims and slows down until it resumes. */
 .focus-ambient.is-paused {
   filter: brightness(0.6) saturate(0.7);
@@ -2899,6 +2911,32 @@ th .skill-pick input {
 }
 .modal-full .focus-finish {
   padding: 1rem;
+}
+
+/* The panels are hidden to look at the background: its controls and the timer stay. */
+.modal-full:has(.focus-view) .dialog-head {
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  padding-left: 0.8rem;
+}
+.modal-full:has(.focus-view) .dialog-head h2 {
+  display: none;
+}
+.focus-view {
+  position: fixed;
+  left: clamp(1rem, 3vw, 2.4rem);
+  bottom: clamp(1rem, 3vw, 2.4rem);
+  padding: 0.7rem 1rem;
+  background: color-mix(in srgb, var(--raised) 62%, transparent);
+  -webkit-backdrop-filter: blur(18px) brightness(var(--behind));
+  backdrop-filter: blur(18px) brightness(var(--behind));
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.focus-view .focus-timer {
+  border-top: 0;
+  padding-top: 0;
 }
 
 /* Learning cards and questions: forms and lists, and practising them on the dark stage. */

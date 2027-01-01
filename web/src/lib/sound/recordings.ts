@@ -1,15 +1,23 @@
 import { RATE } from "./nodes";
 
 /**
- * The ambient sounds that are recordings, because computed ones sounded artificial. Each has a
- * long background, and most a sheet of single calls that `callPlayer.ts` plays over it at random.
+ * The ambient sounds that are recordings, because computed ones sounded artificial. Each is a
+ * long background; the monsoon forest has a sheet of single calls too, which `callPlayer.ts` plays
+ * over it at random.
  * They are not in the public repository (see `assets/sounds/README.md`), so any of them
  * can be missing.
  */
-export const RECORDED_SOUNDS = ["campfire", "monsoon", "deepSea"] as const;
+export const RECORDED_SOUNDS = [
+  "campfire",
+  "monsoon",
+  "deepSea",
+  "lake",
+  "steppe",
+  "waterfall",
+] as const;
 export type RecordedSound = (typeof RECORDED_SOUNDS)[number];
-/** Those with single calls; the deep sea is only water. */
-export const CALLING_SOUNDS = ["campfire", "monsoon"] as const;
+/** Those with single calls. The others have everything in the recording, so nothing comes back often. */
+export const CALLING_SOUNDS = ["monsoon"] as const;
 export type CallingSound = (typeof CALLING_SOUNDS)[number];
 
 const FILES = import.meta.glob<string>("../../assets/sounds/*.mp3", {
