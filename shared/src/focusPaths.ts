@@ -18,9 +18,19 @@ export function focusSessionOf(path: string): string | null {
   return FOCUS_PATH.exec(path)?.[1] ?? null;
 }
 
-/** The address of the Materials view with its filters (`?skill=&role=&tag=`). */
-export function materialsPath(filters: MaterialFilters = {}): string {
+/** The pages of the Materials view; the first one has no name in the address. */
+export const MATERIALS_PAGES = ["notes", "cards"] as const;
+export type MaterialsPageName = (typeof MATERIALS_PAGES)[number];
+
+/** The address of a Materials page with its filters (`?page=cards&skill=&role=&tag=`). */
+export function materialsPath(
+  filters: MaterialFilters = {},
+  page: MaterialsPageName = "notes",
+): string {
   const query = new URLSearchParams();
+  if (page !== "notes") {
+    query.set("page", page);
+  }
   if (filters.skillId) {
     query.set("skill", filters.skillId);
   }
@@ -32,6 +42,11 @@ export function materialsPath(filters: MaterialFilters = {}): string {
   }
   const search = query.toString();
   return `/materials${search ? `?${search}` : ""}`;
+}
+
+/** The page in a Materials address's query. */
+export function materialsPageOf(query: URLSearchParams): MaterialsPageName {
+  return MATERIALS_PAGES.find((page) => page === query.get("page")) ?? "notes";
 }
 
 /** The filters in a Materials address's query. */

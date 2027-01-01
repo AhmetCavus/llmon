@@ -5,6 +5,7 @@ import {
   focusPath,
   focusSessionOf,
   materialsFiltersOf,
+  materialsPageOf,
   materialsPath,
 } from "../src/focusPaths.ts";
 import {
@@ -129,6 +130,11 @@ test("focus and materials addresses", () => {
     tag: "exam prep",
   });
   assert.deepEqual(materialsFiltersOf(""), {});
+  const cards = materialsPath({ skillId: id(1) }, "cards");
+  assert.equal(cards, `/materials?page=cards&skill=${id(1)}`);
+  const query = new URLSearchParams(cards.slice(cards.indexOf("?")));
+  assert.equal(materialsPageOf(query), "cards");
+  assert.equal(materialsPageOf(new URLSearchParams("page=nope")), "notes");
 });
 
 test("a page is base64 of at most 2 MB within the side limit", () => {

@@ -56,12 +56,14 @@ const { assistantRoutes } = await import("./assistant/assistant.routes.js");
 const { progressRoutes } = await import("./progress/progress.routes.js");
 const { roleRoutes } = await import("./roles/roles.routes.js");
 const { knowledgeRoutes } = await import("./knowledge/knowledge.routes.js");
+const { cardRoutes } = await import("./cards/cards.routes.js");
 const { materialRoutes } = await import("./materials/materials.routes.js");
 const skillIndexes = (await import("./skills/skills.repository.js")).ensureIndexes;
 const skillDocIndexes = (await import("./skills/docs.repository.js")).ensureIndexes;
 const sessionIndexes = (await import("./sessions/sessions.repository.js")).ensureIndexes;
 const roleIndexes = (await import("./roles/roles.repository.js")).ensureIndexes;
 const knowledgeIndexes = (await import("./knowledge/knowledge.repository.js")).ensureIndexes;
+const cardIndexes = (await import("./cards/cards.repository.js")).ensureIndexes;
 const materialPageIndexes = (await import("./materials/pages.repository.js")).ensureIndexes;
 const materialIndexes = (await import("./materials/materials.repository.js")).ensureIndexes;
 
@@ -93,13 +95,14 @@ app.use((server) => {
   );
   const api = express.Router();
   // The session is checked before any body is read. A CV import, a brief, a skill's
-  // documentation and the texts of a role draft carry long text, so their bodies may be larger than the default.
+  // documentation, a pasted list of cards and the texts of a role draft carry long text, so their bodies may be larger than the default.
   api.use(requireAccount());
   api.use("/experience/import", express.json({ limit: "512kb" }));
   api.use("/briefs", express.json({ limit: "128kb" }));
   api.use("/skills/:id/docs", express.json({ limit: "128kb" }));
   // One page of a note: a JPEG of up to 2 MB as base64.
   api.use("/materials/:id/pages", express.json({ limit: "3mb" }));
+  api.use("/cards", express.json({ limit: "512kb" }));
   api.use("/roles/drafts", express.json({ limit: "512kb" }));
   api.use(express.json({ limit: "64kb" }));
   api.use("/account", accountRoutes);
@@ -110,6 +113,7 @@ app.use((server) => {
   api.use("/roles", roleRoutes);
   api.use("/knowledge", knowledgeRoutes);
   api.use("/materials", materialRoutes);
+  api.use("/cards", cardRoutes);
   api.use("/sessions", sessionRoutes);
   api.use("/resources", resourceRoutes);
   api.use("/plans", planRoutes);
@@ -130,4 +134,5 @@ await roleIndexes();
 await knowledgeIndexes();
 await materialIndexes();
 await materialPageIndexes();
+await cardIndexes();
 console.log("llmon is running with Yappio.");

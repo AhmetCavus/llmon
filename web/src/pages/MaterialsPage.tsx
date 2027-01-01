@@ -5,20 +5,34 @@ import { FilterGroup } from "../components/FilterGroup";
 import { Icon } from "../components/Icon";
 import { GoalDot, GoalTag } from "../components/learn/GoalTag";
 import { MaterialDialog } from "../components/materials/MaterialDialog";
+import { MaterialsTabs } from "../components/materials/MaterialsTabs";
 import { useLearning } from "../lib/learning";
 import { useMaterials } from "../lib/materials";
 import { dateText } from "../lib/plan";
 import { usePreferences } from "../lib/preferences";
-import { materialsFiltersOf, materialsPath, navigate, useRoute } from "../lib/router";
+import {
+  materialsFiltersOf,
+  materialsPageOf,
+  materialsPath,
+  navigate,
+  useRoute,
+} from "../lib/router";
+import { CardsPage } from "./CardsPage";
 
 type Open = { kind: "add" } | { kind: "upload" } | { kind: "edit"; material: Material } | null;
 
+/** Materials: the learner's notes and, on a page of their own, their learning cards. */
+export function MaterialsPage() {
+  const page = materialsPageOf(useRoute().query);
+  return page === "cards" ? <CardsPage /> : <NotesPage />;
+}
+
 /**
- * Materials: every note the learner keeps, newest first, filtered by skill, role and tag. The
+ * Materials, Notes: every note the learner keeps, newest first, filtered by skill, role and tag. The
  * filters combine and live in the address (`?skill=&role=&tag=`). Opening a material edits
  * it; notes, typed or handwritten pages, can be added here without a session.
  */
-export function MaterialsPage() {
+function NotesPage() {
   const { copy, locale } = usePreferences();
   const { skills, roles } = useLearning();
   const { materials, tags, loaded, error, reload } = useMaterials();
@@ -77,6 +91,7 @@ export function MaterialsPage() {
           </div>
         )}
       </div>
+      <MaterialsTabs current="notes" />
       {error && (
         <p className="surface danger" role="alert">
           {error}
