@@ -1743,6 +1743,15 @@ th .skill-pick input {
   transition: transform 0.15s;
   pointer-events: none;
 }
+/* "No colour of its own": a ring around the colour that applies instead. */
+.color-swatch.is-inherited span[aria-hidden] {
+  background: radial-gradient(circle, var(--goal, var(--line)) 45%, transparent 50%);
+  border-style: dashed;
+  border-color: var(--muted);
+}
+.color-swatch:not([class*="goal-"]) input:checked + span[aria-hidden] {
+  box-shadow: 0 0 0 2px var(--muted);
+}
 .color-swatch:hover span[aria-hidden] {
   transform: scale(1.08);
 }
@@ -2855,12 +2864,22 @@ th .skill-pick input {
   padding: 0;
 }
 .card-list li {
+  position: relative;
   display: flex;
   gap: 0.6rem;
   align-items: flex-start;
   justify-content: space-between;
   border-top: 1px solid var(--line);
-  padding: 0.65rem 0;
+  padding: 0.65rem 0 0.65rem 0.9rem;
+}
+/* The card's colour; neutral without one. */
+.card-list li::before {
+  content: "";
+  position: absolute;
+  inset: 0.75rem auto 0.75rem 0;
+  width: 4px;
+  border-radius: 9px;
+  background: var(--goal, var(--line));
 }
 .card-list li > div {
   display: grid;
@@ -2935,6 +2954,12 @@ th .skill-pick input {
 .modal-full .quiz-card {
   border-radius: 24px;
   box-shadow: 0 24px 60px #0006;
+}
+.modal-full .quiz-card[class*="goal-"] {
+  border-color: color-mix(in srgb, var(--goal) 55%, transparent);
+  box-shadow:
+    inset 0 5px 0 var(--goal),
+    0 24px 60px #0006;
 }
 .modal-full .quiz-card:not(.is-revealed):hover {
   border-color: var(--secondary-edge);

@@ -3408,7 +3408,10 @@ test("cards: created together, edited, answered on a schedule and kept on deleti
 
   const created = await add({
     sessionId,
-    cards: [card(" Pod ", { skillId: kubernetes, experienceId }), card("Node", { skillId: helm })],
+    cards: [
+      card(" Pod ", { skillId: kubernetes, experienceId, color: "amber" }),
+      card("Node", { skillId: helm }),
+    ],
   });
   assert.equal(created.status, 200, JSON.stringify(created.json));
   const [pod, node] = created.json.data;
@@ -3416,6 +3419,7 @@ test("cards: created together, edited, answered on a schedule and kept on deleti
     [pod.term, pod.sessionId, pod.skillId, pod.experienceId, pod.box, pod.due],
     ["Pod", sessionId, kubernetes, experienceId, 0, today],
   );
+  assert.deepEqual([pod.color, node.color], ["amber", null]);
   assert.deepEqual(
     (await list()).map((entry) => entry.term),
     ["Node", "Pod"],
@@ -3431,6 +3435,7 @@ test("cards: created together, edited, answered on a schedule and kept on deleti
     { cards: [card("x", { experienceId: foreignExperience })] },
     { cards: [card("x")], sessionId: new Types.ObjectId().toHexString() },
     { cards: [card("x")], today: "2020-01-01" },
+    { cards: [card("x", { color: "pink" })] },
   ]) {
     assert.equal((await add(bad)).status, 400, JSON.stringify(bad));
   }
@@ -3455,6 +3460,7 @@ test("cards: created together, edited, answered on a schedule and kept on deleti
     [edited.json.data.term, edited.json.data.sessionId, edited.json.data.due],
     ["Pods", sessionId, addDays(today, 1)],
   );
+  assert.equal(edited.json.data.color, null, "back to the skill's colour");
   assert.equal((await call("PUT", path, token, card("x", { skillId: foreignSkill }))).status, 400);
   assert.equal((await call("PUT", path, other, card("x"))).status, 404);
   assert.equal((await call("DELETE", path, other)).status, 404);

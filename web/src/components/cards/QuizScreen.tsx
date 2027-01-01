@@ -1,5 +1,5 @@
 import type { SkillColor } from "@llmon/shared";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { useDarkStage, usePreferences } from "../../lib/preferences";
 import { Dialog } from "../Dialog";
 import { FocusAurora } from "../focus/FocusAurora";
@@ -11,9 +11,11 @@ export function QuizScreen({
   color,
   onAnswer,
   ...quiz
-}: ComponentProps<typeof CardQuiz> & { color: SkillColor | null }) {
+}: Omit<ComponentProps<typeof CardQuiz>, "onColor"> & { color: SkillColor | null }) {
   useDarkStage();
   const { copy } = usePreferences();
+  const [cardColor, setCardColor] = useState<SkillColor | null>(null);
+  const stageColor = cardColor ?? color;
   const { cue, signal, moving, toggleMotion } = useStage();
   return (
     <Dialog
@@ -22,9 +24,10 @@ export function QuizScreen({
       onClose={quiz.onExit}
       actions={<MotionAction moving={moving} onToggle={toggleMotion} />}
     >
-      <FocusAurora colors={color ? [color] : []} moving={moving} cue={cue} />
+      <FocusAurora colors={stageColor ? [stageColor] : []} moving={moving} cue={cue} />
       <CardQuiz
         {...quiz}
+        onColor={setCardColor}
         onAnswer={(id, knew) => {
           if (knew) {
             signal("meteor");

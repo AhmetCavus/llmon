@@ -1,3 +1,4 @@
+import type { SkillColor } from "@llmon/shared";
 import { createCollection, Provider } from "yappio";
 
 /**
@@ -11,6 +12,8 @@ export type CardRecord = {
   sessionId: string | null;
   skillId: string | null;
   experienceId: string | null;
+  /** Chosen by the learner; null, or missing on cards from before colours, follows the skill. */
+  color: SkillColor | null;
   /** How often in a row the card was known when due, and the local date it is due again. */
   box: number;
   due: string;
@@ -25,6 +28,7 @@ export default createCollection<CardRecord>("LlmonCard").withSchema({
   sessionId: { ...Provider.String, default: null },
   skillId: { ...Provider.String, default: null },
   experienceId: { ...Provider.String, default: null },
+  color: { ...Provider.String, default: null },
   box: { ...Provider.Number, default: 0 },
   due: { ...Provider.String, required: true },
   createdAt: { ...Provider.Date, required: true },

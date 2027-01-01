@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { identifier, isoTimestamp } from "./contracts.js";
 import { addDays, calendarDate } from "./plans.js";
+import { SKILL_COLORS, type SkillColor } from "./skills.js";
 
 /**
  * Learning cards: a key and a description the learner wants to recall one from the other, made
@@ -28,6 +29,8 @@ export const cardSchema = z.object({
   skillId: identifier.nullable(),
   /** The experience entry in which the learner used it. */
   experienceId: identifier.nullable(),
+  /** The colour the learner chose; null follows the skill (`cardColor`). */
+  color: z.enum(SKILL_COLORS).nullable(),
   box: z.number().int().min(0).max(CARD_INTERVALS.length),
   /** The learner's local date from which the card is due. */
   due: calendarDate,
@@ -41,6 +44,7 @@ export const cardSaveSchema = z.object({
   description: z.string().trim().min(1, "required").max(CARD_LIMITS.description, "too_long"),
   skillId: identifier.nullable().default(null),
   experienceId: identifier.nullable().default(null),
+  color: z.enum(SKILL_COLORS).nullable().default(null),
 });
 export type CardSave = z.input<typeof cardSaveSchema>;
 
@@ -54,6 +58,14 @@ export type CardsCreate = z.input<typeof cardsCreateSchema>;
 
 export const cardReviewSchema = z.object({ today: calendarDate, knew: z.boolean() });
 export type CardReview = z.input<typeof cardReviewSchema>;
+
+/** The colour a card is shown in: its own, else its skill's; null without either. */
+export function cardColor(
+  card: Pick<Card, "color" | "skillId">,
+  skills: readonly { id: string; color: SkillColor }[],
+): SkillColor | null {
+  return card.color ?? skills.find((skill) => skill.id === card.skillId)?.color ?? null;
+}
 
 export const isDue = (card: Pick<Card, "due">, today: string): boolean => card.due <= today;
 

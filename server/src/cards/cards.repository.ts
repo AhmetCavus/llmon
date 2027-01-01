@@ -13,6 +13,7 @@ function toCard(record: Stored): Card {
     sessionId: record.sessionId ?? null,
     skillId: record.skillId ?? null,
     experienceId: record.experienceId ?? null,
+    color: record.color ?? null,
     box: record.box ?? 0,
     due: record.due,
     createdAt: record.createdAt.toISOString(),
