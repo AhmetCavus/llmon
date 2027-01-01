@@ -3,6 +3,7 @@ import { GoalTag } from "../components/learn/GoalTag";
 import { filterSkills, nextSession, scheduledMinutes, skillStatusCounts } from "@llmon/shared";
 import { BrandMark } from "../components/BrandMark";
 import { Icon } from "../components/Icon";
+import { DueCards } from "../components/cards/DueCards";
 import { BriefDialog } from "../components/learn/BriefDialog";
 import { BriefList } from "../components/learn/BriefList";
 import { sourceLabel, StatusTag } from "../components/learn/parts";
@@ -12,7 +13,7 @@ import { dayShort, durationText, STATE_TONE, stateOf, whenText } from "../lib/pl
 import { linkHandler, profilePath } from "../lib/router";
 
 /**
- * The Dashboard: time planned this week, the next open session ("Up next") next to the next
+ * The Dashboard: the learning cards that are due, time planned this week, the next open session ("Up next") next to the next
  * skill to review, this week's sessions with their state, the learner's briefs with their
  * review progress, and "Add project brief". Until the learner has a skill, an experience entry
  * or a brief, the empty state stays.
@@ -46,6 +47,7 @@ export function DashboardPage() {
           <Icon name="plus" size={15} /> {copy.briefs.add}
         </button>
       </div>
+      <DueCards />
       {empty ? (
         <section className="surface empty" aria-labelledby="dashboard-empty">
           <BrandMark size={56} />

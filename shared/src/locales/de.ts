@@ -1165,6 +1165,10 @@ export const de: Copy = {
     count: (count: number, due: number) =>
       `${count === 1 ? "1 Karte" : `${count} Karten`} · ${due} fällig`,
     dueNow: "fällig",
+    dueLine: (count: number) =>
+      count === 1 ? "1 Karte ist fällig" : `${count} Karten sind fällig`,
+    dueLineText: "Rufst du sie heute ab, behältst du sie länger im Gedächtnis.",
+    allCards: "Alle Karten",
     dueOn: (date: string) => `fällig am ${date}`,
     limit: "Du hast die Grenze von 2.000 Karten erreicht. Lösche welche, um neue anzulegen.",
     loading: "Karten werden geladen …",
