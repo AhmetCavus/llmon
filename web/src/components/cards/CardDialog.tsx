@@ -27,7 +27,7 @@ export function CardDialog({
   card: Card | null;
   /** The skill a new card starts with. */
   skillId?: string | null;
-  onAdd?: (card: CardSave) => Promise<void>;
+  onAdd?: (card: CardSave) => Promise<unknown>;
   onChanged: () => Promise<void>;
   onClose: () => void;
 }) {

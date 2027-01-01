@@ -1114,6 +1114,23 @@ export const de: Copy = {
     open: "Fokus",
     title: (session: string) => `Fokus: ${session}`,
     unavailable: "Diese Einheit lässt sich nicht im Fokus öffnen.",
+    starting: {
+      title: "Fokus starten",
+      goal: "Lernziel",
+      unfinished: "Noch nicht abgeschlossen",
+      resume: "Freien Fokus fortsetzen",
+      spent: (spent: string, total: string) => `${spent} von ${total}`,
+      planned: "Diese Woche geplant",
+      freeHint: "Ohne geplante Einheit. Der Timer läuft sofort los.",
+      startFree: (duration: string) => `Freien Fokus starten, ${duration}`,
+      noGoals:
+        "Im Fokus arbeitest du an einem deiner Lernziele. Füge zuerst eine Fähigkeit hinzu, die du lernen willst.",
+      saveFirst: "Speichern und Fokus starten",
+    },
+    free: {
+      title: "Freier Fokus",
+      unavailable: "Diese Fähigkeit lässt sich nicht im Fokus öffnen. Das geht nur mit Lernzielen.",
+    },
     sessionLabel: "Einheit",
     steps: "Schritte",
     stepsDone: (done: number, total: number) => `${done} von ${total} Schritten erledigt`,
@@ -1183,6 +1200,12 @@ export const de: Copy = {
       materials: "Materialien",
       none: "Diese Einheit hat keine Materialien.",
       complete: "Einheit erledigt",
+      freeLead:
+        "Deine Notizen sind gespeichert und gehören zu dieser Fähigkeit. Ordne sie bei Bedarf weiteren Fähigkeiten und Rollen zu.",
+      freeNone: "Du hast keine Notizen gemacht.",
+      count: (duration: string) => `${duration} als Lernzeit zählen`,
+      tooShort: (least: string) => `Unter ${least} zählt ein Fokus nicht als Lernzeit.`,
+      about: "Woran hast du gearbeitet? (optional)",
       confirm: "Abschließen",
       back: "Zurück zum Fokus",
       done: "Fokus abgeschlossen.",
@@ -1565,7 +1588,7 @@ export const de: Copy = {
         {
           title: "Cookies und Speicher im Browser",
           body: [
-            "llmon setzt keine Cookies und nutzt kein Tracking. Damit du angemeldet bleibst, setzt der Anmeldedienst von yappai notwendige Cookies auf auth.yappai.de; llmon hält deine Anmeldung nur im Speicher der geöffneten Seite. Den lokalen Speicher deines Browsers nutzt llmon für Sprache und Darstellung, die für die App notwendig sind, dafür, ob der Assistent Antworten vorliest, für den Klang, die Stummschaltung, den Hintergrund und die Bewegung, die du im Fokus gewählt hast, und für deine Lernweise und Ausstattung aus dem Planer, damit sie beim nächsten Mal vorausgefüllt sind. Dein Gespräch mit dem Assistenten bleibt nur in diesem Browser-Tab (Sitzungsspeicher) und ist weg, wenn du ihn schließt.",
+            "llmon setzt keine Cookies und nutzt kein Tracking. Damit du angemeldet bleibst, setzt der Anmeldedienst von yappai notwendige Cookies auf auth.yappai.de; llmon hält deine Anmeldung nur im Speicher der geöffneten Seite. Den lokalen Speicher deines Browsers nutzt llmon für Sprache und Darstellung, die für die App notwendig sind, dafür, ob der Assistent Antworten vorliest, für den Klang, die Stummschaltung, den Hintergrund und die Bewegung, die du im Fokus gewählt hast, für die Fähigkeit deines letzten Fokus und für deine Lernweise und Ausstattung aus dem Planer, damit sie beim nächsten Mal vorausgefüllt sind. Dein Gespräch mit dem Assistenten bleibt nur in diesem Browser-Tab (Sitzungsspeicher) und ist weg, wenn du ihn schließt; ebenso die abgehakten Schritte, der Timer und ein nicht abgeschlossener freier Fokus.",
           ],
         },
         {
@@ -1667,7 +1690,7 @@ export const de: Copy = {
       lead: "llmon setzt keine Cookies und nutzt kein Tracking. Es nutzt nur Speicher in deinem Browser.",
       necessaryTitle: "Notwendig",
       necessaryText:
-        "Sprache und Darstellung, das Gespräch mit dem Assistenten in diesem Tab und ob er vorliest, deine Klang-, Hintergrund- und Bewegungswahl im Fokus sowie deine Planer-Einstellungen. Ohne sie funktioniert die App nicht.",
+        "Sprache und Darstellung, das Gespräch mit dem Assistenten in diesem Tab und ob er vorliest, deine Klang-, Hintergrund- und Bewegungswahl im Fokus, die Fähigkeit deines letzten Fokus und ein laufender Fokus sowie deine Planer-Einstellungen. Ohne sie funktioniert die App nicht.",
       alwaysOn: "Immer an",
       trackingTitle: "Statistik und Marketing",
       trackingText: "Keine. Es gibt nichts auszuschalten.",
@@ -1792,6 +1815,7 @@ export const de: Copy = {
         title: "Navigieren",
         list: [
           { combo: "1 – 5", label: "Übersicht, Profil, Lernplan, Fortschritt, Materialien" },
+          { combo: "F", label: "Fokus starten" },
           { combo: "D", label: "Hell / dunkel" },
           { combo: "?", label: "Tastenkürzel" },
           { combo: "Esc", label: "Dialog schließen" },

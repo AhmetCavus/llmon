@@ -45,6 +45,7 @@ import {
   sessionSchema,
   type PlanApply,
   type PlanPreviewInput,
+  type FreeFocus,
   type SessionCreate,
   type SessionEvidence,
   type SessionPostpone,
@@ -356,6 +357,11 @@ export class LlmonApi {
 
   createSession(input: SessionCreate) {
     return this.call("post", "/sessions", sessionSchema, input);
+  }
+
+  /** Records a finished free focus as a completed session. */
+  recordFocus(input: FreeFocus) {
+    return this.call("post", "/sessions/focus", sessionSchema, input);
   }
 
   updateSession(id: string, input: SessionUpdate) {

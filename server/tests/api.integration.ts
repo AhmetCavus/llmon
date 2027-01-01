@@ -1277,6 +1277,88 @@ test("sessions: CRUD, overlaps, the current week, foreign ids and the week limit
   }
   const full = await add({ skillId: busySkill, date: week[6], start: "20:00", minutes: 30 }, busy);
   assert.equal(full.json.error, "week_full");
+  const focused = { today, skillId: busySkill, title: "Free focus", start: "08:00", minutes: 25 };
+  const recorded = await call("POST", api("/sessions/focus"), busy, focused);
+  assert.equal(recorded.status, 200, "a full week does not refuse a free focus");
+});
+
+test("sessions: a finished free focus is recorded beside the plan", async () => {
+  const token = await account("focuser");
+  const other = await account("focuser-other");
+  const skillId = await learningSkill(token, "Kubernetes");
+  const foreignSkill = await learningSkill(other, "Kubernetes");
+  const { today, week } = thisWeek();
+  const post = (path: string, body: object, who = token) => call("POST", api(path), who, body);
+  const note = async (who: string) =>
+    (await post("/materials", { label: "Note" }, who)).json.data.id as string;
+  const card = async (who: string) =>
+    (await post("/cards", { today, cards: [{ term: "Pod", description: "Unit" }] }, who)).json
+      .data[0].id as string;
+  const [ownNote, foreignNote] = [await note(token), await note(other)];
+  const [ownCard, foreignCard] = [await card(token), await card(other)];
+  const planned = (
+    await post("/sessions", {
+      today,
+      skillId,
+      title: "Write a chart",
+      date: today,
+      start: "10:00",
+      minutes: 60,
+    })
+  ).json.data;
+  const record = (body: object, who = token) =>
+    post(
+      "/sessions/focus",
+      { today, skillId, title: "Free focus", start: "10:10", minutes: 25, ...body },
+      who,
+    );
+
+  const result = await record({
+    materialIds: [ownNote, foreignNote, "65a1b2c3d4e5f60718293a4b"],
+    cardIds: [ownCard, foreignCard],
+  });
+  assert.equal(result.status, 200, JSON.stringify(result.json));
+  const focus = result.json.data;
+  assert.deepEqual(
+    [focus.source, focus.done, focus.date, focus.start, focus.minutes],
+    ["focus", true, today, "10:10", 25],
+  );
+  const sessionOf = async (path: string, who: string) =>
+    (await call("GET", api(path), who)).json.data[0].sessionId;
+  assert.equal(await sessionOf("/materials", token), focus.id);
+  assert.equal(await sessionOf("/cards", token), focus.id);
+  assert.equal(await sessionOf("/materials", other), null, "a foreign note is left alone");
+  assert.equal(await sessionOf("/cards", other), null, "a foreign card is left alone");
+
+  // The planned session at the same time can still be completed, and the focus be edited.
+  const update = (session: any, body: object) => {
+    const { date, start, minutes, priority, done } = session;
+    const fields = { today, date, start, minutes, priority, done, ...body };
+    return call("PUT", api(`/sessions/${session.id}`), token, fields);
+  };
+  assert.equal((await update(planned, { done: true })).status, 200);
+  assert.equal((await update(focus, { start: "10:30", minutes: 30 })).status, 200);
+  assert.equal((await update(focus, { done: false })).status, 400, "it stays completed");
+
+  const query = new URLSearchParams({ unit: "week", from: week[0]!, today });
+  const progress = await call("GET", api(`/progress?${query}`), token);
+  const minutes = progress.json.data.sessions.map((entry: { minutes: number }) => entry.minutes);
+  assert.deepEqual(minutes.sort(), [30, 60], "Progress has both");
+
+  assert.equal((await record({ minutes: 4 })).status, 400);
+  assert.equal((await record({ start: "23:50" })).status, 400);
+  assert.equal((await record({ today: addDays(today, 3) })).status, 400);
+  assert.equal((await record({ skillId: foreignSkill })).status, 404);
+  const skill = (await call("GET", api("/skills"), token)).json.data[0];
+  const { name, aliases, level, target, outcome } = skill;
+  const fields = { name, aliases, level, target, outcome, evidenceNote: "", experienceIds: [] };
+  const deferred = { ...fields, status: "deferred", strategy: null, milestones: [], today };
+  const changed = await call("PUT", api(`/skills/${skillId}`), token, deferred);
+  assert.equal(changed.status, 200, JSON.stringify(changed.json));
+  assert.equal((await record({})).json.error, "not_a_goal");
+
+  assert.equal((await call("DELETE", api(`/sessions/${focus.id}`), token)).status, 200);
+  assert.equal(await sessionOf("/materials", token), null, "deleting it only unlinks");
 });
 
 test("sessions: postponing to next week, all or none, and bringing one back", async () => {
@@ -2169,6 +2251,7 @@ test("plans: model preview, template fallback, full week and apply checks", asyn
   const weekQuery = `/sessions?${new URLSearchParams({ week: week[0]!, today })}`;
   const stored = (await call("GET", api(weekQuery), token)).json.data as {
     id: string;
+    skillId: string;
     title: string;
     date: string;
     start: string;
@@ -2201,6 +2284,13 @@ test("plans: model preview, template fallback, full week and apply checks", asyn
     ),
     60,
   );
+  // A free focus never reaches the plan's prompt.
+  const focused = { today, skillId: contract.skillId, title: "Free focus", minutes: 25 };
+  const recorded = await call("POST", api("/sessions/focus"), token, {
+    ...focused,
+    start: "08:00",
+  });
+  assert.equal(recorded.status, 200, JSON.stringify(recorded.json));
   stub.handlers.plan = () => ({
     sessions: [good("Add a capture button"), good("Save the photo in shared code")],
     resources: [],
@@ -2211,6 +2301,7 @@ test("plans: model preview, template fallback, full week and apply checks", asyn
     lastPrompt("plan"),
     /<completed_sessions>\n- Define the shared camera contract → A commit: Define the shared camera contract/,
   );
+  assert.doesNotMatch(lastPrompt("plan"), /Free focus/);
   const resources = (await call("GET", api("/resources"), token)).json.data;
   assert.deepEqual(
     resources.map((entry: { url: string }) => entry.url),

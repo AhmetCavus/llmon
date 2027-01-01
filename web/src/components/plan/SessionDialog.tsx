@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   filterSkills,
+  isFreeFocus,
   PLAN_LIMITS,
   SESSION_PRIORITIES,
   type Session,
@@ -294,7 +295,7 @@ export function SessionDialog({
               </label>
             </>
           )}
-          {session && !isNextWeek && (
+          {session && !isNextWeek && !isFreeFocus(session) && (
             <label className="checkrow">
               <input
                 type="checkbox"

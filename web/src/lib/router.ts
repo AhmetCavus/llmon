@@ -1,9 +1,25 @@
 import { useEffect, useState } from "react";
-import { currentPath, FOCUS_PATH, PROFILE_PAGES, profilePath, PROJECT_PATH } from "@llmon/shared";
+import {
+  currentPath,
+  FOCUS_PATH,
+  FREE_FOCUS_PATH,
+  PROFILE_PAGES,
+  profilePath,
+  PROJECT_PATH,
+} from "@llmon/shared";
 import { flushSync } from "react-dom";
 import { prefersReducedMotion } from "./motion";
 
 const NAVIGATION_EVENT = "llmon:navigate";
+
+const isFocusPath = (path: string) => FOCUS_PATH.test(path) || FREE_FOCUS_PATH.test(path);
+/** The page Focus was opened from; unknown after a reload. */
+let beforeFocus: string | null = null;
+
+/** Goes back to the page Focus was opened from, else to `fallback`. */
+export function leaveFocus(fallback: string): void {
+  navigate(beforeFocus ?? fallback);
+}
 
 type TransitionDocument = Document & { startViewTransition?: (update: () => void) => unknown };
 
@@ -13,8 +29,13 @@ type TransitionDocument = Document & { startViewTransition?: (update: () => void
  * React effects, where a synchronous flush is not allowed, so they switch instantly.
  */
 export function navigate(path: string, options: { replace?: boolean } = {}): void {
-  if (path === `${location.pathname}${location.search}`) {
+  const from = `${location.pathname}${location.search}`;
+  if (path === from) {
     return;
+  }
+  const opensFocus = isFocusPath(path) && !isFocusPath(location.pathname);
+  if (opensFocus) {
+    beforeFocus = from;
   }
   const apply = () => {
     if (options.replace) {
@@ -77,6 +98,8 @@ export {
   FOCUS_PATH,
   focusPath,
   focusSessionOf,
+  freeFocusPath,
+  freeFocusSkillOf,
   materialsFiltersOf,
   materialsPageOf,
   materialsPath,
@@ -114,7 +137,7 @@ export function viewPath(view: WorkspaceView): string {
 }
 
 export function isSignedInPath(path: string): boolean {
-  return SIGNED_IN_PATHS.includes(path) || PROJECT_PATH.test(path) || FOCUS_PATH.test(path);
+  return SIGNED_IN_PATHS.includes(path) || PROJECT_PATH.test(path) || isFocusPath(path);
 }
 
 /** The workspace view a path belongs to, for the rail's active link. */

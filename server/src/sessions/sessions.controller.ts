@@ -13,6 +13,8 @@ export const create = async (request: Request, response: Response) =>
   reply(response, service.create(accountOf(response), request.body));
 export const postpone = async (request: Request, response: Response) =>
   reply(response, service.postpone(accountOf(response), request.body));
+export const recordFocus = async (request: Request, response: Response) =>
+  reply(response, service.recordFocus(accountOf(response), request.body));
 export const update = async (request: Request, response: Response) =>
   reply(response, service.update(accountOf(response), sessionId(request), request.body));
 export const saveEvidence = async (request: Request, response: Response) =>

@@ -21,7 +21,7 @@ export type CardEntry = ReturnType<typeof useCardEntry>;
  */
 export function useCardEntry(
   add: LearnerCards["add"],
-  { sessionId, skillId }: { sessionId: string; skillId: string | null },
+  { sessionId, skillId }: { sessionId: string | null; skillId: string | null },
 ) {
   const { copy } = usePreferences();
   const { failure } = useLearning();

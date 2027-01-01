@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { SkillIcon } from "./learn/ConceptIcon";
 import { LOCALES, filterSkills, isLocale } from "@llmon/shared";
+import { useFocusStart } from "../lib/focusStart";
 import { useLearning } from "../lib/learning";
 import { usePreferences } from "../lib/preferences";
 import {
@@ -59,7 +60,7 @@ function LanguageSelect() {
 
 /**
  * The signed-in workspace: navigation rail (a drawer on narrow screens), keys 1–4 for the
- * five views, D for the theme and ? for the shortcut overview, as in the design kit. The
+ * five views, F to start Focus, D for the theme and ? for the shortcut overview, as in the design kit. The
  * llmon assistant's dock sits on every page; it owns /, Space, V and Ctrl/⌘ J.
  */
 export function Shell({
@@ -73,6 +74,7 @@ export function Shell({
 }) {
   const { copy, locale, toggleTheme } = usePreferences();
   const { skills } = useLearning();
+  const startFocus = useFocusStart();
   const goals = filterSkills(skills, "learning", locale);
   const [drawer, setDrawer] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
@@ -95,6 +97,9 @@ export function Shell({
       } else if (event.key.toLowerCase() === "d") {
         event.preventDefault();
         toggleTheme();
+      } else if (event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        startFocus();
       }
     };
     const openShortcuts = () => setShortcuts(true);
@@ -104,7 +109,7 @@ export function Shell({
       window.removeEventListener("keydown", onKey);
       window.removeEventListener(SHORTCUTS_EVENT, openShortcuts);
     };
-  }, [toggleTheme]);
+  }, [startFocus, toggleTheme]);
 
   const navLink = (view: WorkspaceView, index: number) => {
     const href = viewPath(view);
@@ -132,6 +137,11 @@ export function Shell({
       <aside className="rail">
         <Wordmark href="/dashboard" onClick={linkHandler("/dashboard")} />
         <nav aria-label={copy.nav.label}>{WORKSPACE_VIEWS.map(navLink)}</nav>
+        <button type="button" className="btn secondary rail-focus" onClick={() => startFocus()}>
+          <Icon name="focus" size={16} />
+          {copy.focus.starting.title}
+          <small className="kbd-key">F</small>
+        </button>
         <div className="learnlinks">
           <h3 id="rail-goals">{copy.nav.goalsTitle}</h3>
           <ul className="rail-goals" aria-labelledby="rail-goals">
@@ -143,6 +153,15 @@ export function Shell({
                     <SkillIcon id={skill.id} color={skill.color} />
                     <span>{skill.name}</span>
                   </a>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => startFocus(skill.id)}
+                    aria-label={copy.focus.title(skill.name)}
+                    title={copy.focus.title(skill.name)}
+                  >
+                    <Icon name="focus" size={15} />
+                  </button>
                 </li>
               );
             })}
@@ -203,6 +222,15 @@ export function Shell({
             <Icon name="menu" />
           </button>
           <Wordmark href="/dashboard" onClick={linkHandler("/dashboard")} />
+          <button
+            type="button"
+            className="icon-btn mobile-focus"
+            onClick={() => startFocus()}
+            aria-label={copy.focus.starting.title}
+            title={copy.focus.starting.title}
+          >
+            <Icon name="focus" />
+          </button>
           <ThemeButton />
         </div>
         <main className="appbody" id="main" tabIndex={-1}>

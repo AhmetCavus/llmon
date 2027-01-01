@@ -109,6 +109,12 @@ export function useWizard<Id extends string>({
       ),
     /** Goes from one step to another, unless the learner has left the first one meanwhile. */
     advance,
+    /** Runs another way of saving, only when every step is valid. */
+    submit: (save: () => void) => {
+      if (check()) {
+        save();
+      }
+    },
     /** The form's id, for the submit action in the dialog's header. */
     formId,
     /** The props of the `<form>`; `save` runs only when every step is valid. */

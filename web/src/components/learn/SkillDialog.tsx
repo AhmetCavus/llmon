@@ -14,6 +14,7 @@ import {
   type SkillInput,
 } from "@llmon/shared";
 import { useSelectedConcept } from "../../lib/conceptMotion";
+import { useFocusStart } from "../../lib/focusStart";
 import { useKnowledgeLinks } from "../../lib/knowledgeLinks";
 import { useLearning } from "../../lib/learning";
 import { useSkillQuestions } from "../../lib/skillQuestions";
@@ -69,6 +70,7 @@ export function SkillDialog({
   const docs = useSkillDocs(opened?.id ?? null);
   const links = useKnowledgeLinks("skill", opened?.id ?? null);
   const questions = useSkillQuestions(opened?.id ?? null);
+  const startFocus = useFocusStart();
   const [quizzing, setQuizzing] = useState(false);
   useSelectedConcept(opened?.id ?? null);
   const [moving, setMoving] = useState(false);
@@ -107,7 +109,8 @@ export function SkillDialog({
     isNew: !skill,
   });
 
-  async function save() {
+  /** Stores the skill with everything in the dialog and closes it; `then` runs once it is. */
+  async function save(then?: (saved: Skill) => void) {
     setError("");
     setDuplicate(null);
     if (!docs.check()) {
@@ -174,6 +177,7 @@ export function SkillDialog({
       }
       notify(text.saved);
       onClose();
+      then?.(saved);
     } catch (failed) {
       const apiError = toApiError(failed);
       if (apiError.code === "duplicate") {
@@ -273,6 +277,16 @@ export function SkillDialog({
                 disabled={busy}
               />
             </>
+          )}
+          {opened && form.status === "learning" && (
+            // Focus takes the place of this page, so nothing typed here may be lost.
+            <DialogAction
+              icon="focus"
+              label={copy.focus.starting.saveFirst}
+              tone="secondary"
+              onClick={() => wizard.submit(() => void save(({ id }) => startFocus(id)))}
+              disabled={busy}
+            />
           )}
           <DialogAction
             icon="save"

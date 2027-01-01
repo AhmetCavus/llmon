@@ -82,6 +82,18 @@ export async function remove(ownerId: string, id: string): Promise<boolean> {
   return result.deletedCount > 0;
 }
 
+/** Links cards without a session to the one that records their free focus. */
+export async function linkSession(
+  ownerId: string,
+  ids: readonly string[],
+  sessionId: string,
+): Promise<void> {
+  await CardModel.model.updateMany(
+    { ownerId, _id: { $in: [...ids] }, sessionId: null },
+    { $set: { sessionId } },
+  );
+}
+
 /** The cards of deleted sessions stay, without the link. */
 export async function unlinkSessions(
   ownerId: string,
