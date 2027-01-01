@@ -102,7 +102,8 @@ app.use((server) => {
   api.use("/skills/:id/docs", express.json({ limit: "128kb" }));
   // One page of a note: a JPEG of up to 2 MB as base64.
   api.use("/materials/:id/pages", express.json({ limit: "3mb" }));
-  api.use("/cards", express.json({ limit: "512kb" }));
+  // A card with every question and answer at its limit.
+  api.use("/cards", express.json({ limit: "3mb" }));
   api.use("/roles/drafts", express.json({ limit: "512kb" }));
   api.use(express.json({ limit: "64kb" }));
   api.use("/account", accountRoutes);

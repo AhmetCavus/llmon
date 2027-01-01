@@ -284,11 +284,11 @@ function FocusLayer({ session }: { session: Session }) {
     }));
   }
 
-  function answerCard(id: string, knew: boolean) {
+  function answerCard(id: string, knew: boolean, questionId: string | null) {
     if (knew) {
       signal("meteor");
     }
-    return answer(id, knew);
+    return answer(id, knew, questionId);
   }
 
   return (

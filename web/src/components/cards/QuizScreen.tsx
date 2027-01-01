@@ -29,11 +29,11 @@ export function QuizScreen({
       <CardQuiz
         {...quiz}
         onColor={setCardColor}
-        onAnswer={(id, knew) => {
+        onAnswer={(id, knew, questionId) => {
           if (knew) {
             stage.signal("meteor");
           }
-          return onAnswer(id, knew);
+          return onAnswer(id, knew, questionId);
         }}
       />
     </Dialog>

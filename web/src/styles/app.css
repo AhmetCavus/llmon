@@ -2978,6 +2978,97 @@ th .skill-pick input {
 .card-list .material-links {
   align-items: center;
 }
+.questions,
+.question-editor,
+.question-answers {
+  display: grid;
+  gap: 0.6rem;
+}
+.questions ol {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.questions li {
+  display: grid;
+  gap: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.5rem 0.6rem;
+}
+.question-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4rem;
+}
+.question-title {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 40px;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.question-title span {
+  display: grid;
+  gap: 0.1rem;
+  overflow-wrap: anywhere;
+}
+.answer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.45rem;
+}
+.answer-mark {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.answer-mark button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 40px;
+  padding: 0 0.6rem;
+  background: none;
+  color: var(--sub);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.answer-mark button:focus-visible {
+  outline-offset: -2px;
+}
+.answer-mark .is-correct[aria-pressed="true"] {
+  background: var(--positive-soft);
+  color: var(--positive);
+  font-weight: 650;
+}
+.answer-mark .is-false[aria-pressed="true"] {
+  background: var(--negative-soft);
+  color: var(--negative);
+  font-weight: 650;
+}
+@media (max-width: 560px) {
+  .answer-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .answer-row input {
+    grid-column: 1 / -1;
+  }
+  .answer-row + .answer-row {
+    border-top: 1px solid var(--line);
+    padding-top: 0.6rem;
+  }
+}
 .quiz-stage {
   display: flex;
   flex-direction: column;
@@ -3080,6 +3171,99 @@ th .skill-pick input {
 }
 .quiz-answer {
   animation: quiz-reveal 0.3s ease-out;
+}
+.quiz-explanation {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 1rem;
+  color: var(--sub);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.quiz-explanation strong {
+  color: var(--ink);
+}
+.quiz-card.is-choice {
+  border: 1px solid var(--line);
+  outline: 0;
+}
+.quiz-options {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.quiz-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 48px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.quiz-option:has(:disabled) {
+  cursor: default;
+}
+.quiz-option input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--secondary);
+}
+.quiz-option:has(:focus-visible) {
+  outline: 2px solid var(--secondary);
+  outline-offset: 2px;
+}
+.quiz-option:not(:has(:disabled)):hover,
+.quiz-option:has(:checked) {
+  border-color: var(--secondary-edge);
+}
+.quiz-option:has(:checked) {
+  background: var(--secondary-soft);
+}
+.quiz-option small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 620;
+}
+.quiz-option kbd {
+  color: var(--sub);
+  font: 600 0.75rem Inter;
+}
+.quiz-option.is-correct {
+  border-color: var(--positive-edge);
+  background: var(--positive-soft);
+}
+.quiz-option.is-correct small,
+.quiz-verdict.is-right {
+  color: var(--positive);
+}
+.quiz-option.is-false {
+  border-color: var(--negative-edge);
+  background: var(--negative-soft);
+}
+.quiz-option.is-false small {
+  color: var(--negative);
+}
+@media (hover: none) {
+  .quiz-option kbd {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .quiz-option small {
+    grid-column: 2;
+  }
 }
 /* Hidden answers keep their place, so the card does not jump when it is revealed. */
 .quiz-answers,

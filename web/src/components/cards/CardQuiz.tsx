@@ -1,11 +1,14 @@
 import {
   answerRound,
   cardColor,
+  correctAnswers,
+  isChoice,
   isDue,
+  nextQuestion,
   QUIZ_HIDES,
   startRound,
   type Card,
-  type CardSide,
+  type CardQuestion,
   type QuizHide,
   type QuizRound,
   type SkillColor,
@@ -15,15 +18,14 @@ import { useLearning } from "../../lib/learning";
 import { usePreferences } from "../../lib/preferences";
 import { Icon } from "../Icon";
 import { goalClass } from "../learn/GoalTag";
+import { ChoiceTurn, RecallTurn } from "./QuizTurn";
 
 export type QuizDeck = { id: string; name: string; cards: readonly Card[] };
 
-/** Longer texts get a smaller size, so they fit the card. */
-const LONG_TEXT = 90;
-
 /**
  * The quiz: choose the cards and the side to hide, then recall one card at a time in the
- * middle of the screen, and see the result. A missed card comes back in the same round.
+ * middle of the screen, or answer one of its questions, and see the result. A missed card
+ * comes back in the same round with the same question.
  * Every answer is stored when it is given (`onAnswer`); leaving loses only the round.
  */
 export function CardQuiz({
@@ -33,13 +35,13 @@ export function CardQuiz({
   onExit,
 }: {
   decks: readonly QuizDeck[];
-  onAnswer: (id: string, knew: boolean) => Promise<void>;
+  onAnswer: (id: string, knew: boolean, questionId: string | null) => Promise<void>;
   /** The colour of the card on screen for the stage behind it; null without one. */
   onColor: (color: SkillColor | null) => void;
   onExit: () => void;
 }) {
   const { copy } = usePreferences();
-  const { skills, failure } = useLearning();
+  const { skills, today, failure } = useLearning();
   const text = copy.cards.quiz;
   const [hide, setHide] = useState<QuizHide>("description");
   const [round, setRound] = useState<QuizRound<Card> | null>(null);
@@ -54,18 +56,27 @@ export function CardQuiz({
     return () => latestOnColor.current(null);
   }, [color]);
 
-  function start(cards: readonly Card[]) {
+  function start(
+    cards: readonly Card[],
+    ask: (card: Card) => CardQuestion | null = (card) => nextQuestion(card, today),
+  ) {
     setError("");
-    setRound(startRound(cards, hide));
+    setRound(startRound(cards, hide, Math.random, ask));
   }
 
-  function answer(knew: boolean) {
-    const card = round?.queue[0]?.card;
-    if (!round || !card) {
+  /** Asks the missed cards once more, with the questions that were missed. */
+  function repeat(missed: QuizRound<Card>["missed"]) {
+    const asked = new Map(missed.map(({ card, question }) => [card, question]));
+    start([...asked.keys()], (card) => asked.get(card) ?? null);
+  }
+
+  function store(knew: boolean) {
+    const entry = round?.queue[0];
+    if (!entry) {
       return;
     }
-    setRound(answerRound(round, knew));
-    onAnswer(card.id, knew).catch((failed: unknown) =>
+    const { card, question } = entry;
+    onAnswer(card.id, knew, question?.id ?? null).catch((failed: unknown) =>
       setError(text.notStored(card.term, failure(failed))),
     );
   }
@@ -82,7 +93,13 @@ export function CardQuiz({
     return (
       <>
         {problem}
-        <QuizCards round={round} color={color} onAnswer={answer} onExit={onExit} />
+        <QuizCards
+          round={round}
+          color={color}
+          onStore={store}
+          onAdvance={(knew) => setRound(answerRound(round, knew))}
+          onExit={onExit}
+        />
       </>
     );
   }
@@ -91,7 +108,7 @@ export function CardQuiz({
       {problem}
       <QuizResult
         round={round}
-        onRepeat={() => start(round.missed.map(({ card }) => card))}
+        onRepeat={() => repeat(round.missed)}
         onAgain={() => setRound(null)}
         onExit={onExit}
       />
@@ -125,6 +142,9 @@ function QuizSetup({
   /** Due cards unless there are none or the learner wants all. */
   const which = due.length === 0 ? "all" : (wanted ?? "due");
   const cards = which === "due" ? due : all;
+  const withQuestions = cards.filter((card) => card.questions.length > 0).length;
+  const hasSides = withQuestions < cards.length || cards.length === 0;
+  const hasSeveral = cards.some((card) => card.questions.length > 1);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
@@ -154,13 +174,17 @@ function QuizSetup({
             { id: "all", name: text.withCount(text.all, all.length) },
           ]}
         />
-        <Choice
-          label={text.hide}
-          chosen={hide}
-          onPick={onHide}
-          options={QUIZ_HIDES.map((id) => ({ id, name: text.hides[id] }))}
-        />
-        <p className="hint">{which === "due" ? text.dueHint : text.allHint}</p>
+        {hasSides && (
+          <Choice
+            label={withQuestions > 0 ? text.hideOthers : text.hide}
+            chosen={hide}
+            onPick={onHide}
+            options={QUIZ_HIDES.map((id) => ({ id, name: text.hides[id] }))}
+          />
+        )}
+        <p className="hint">
+          {which === "due" ? text.dueHint : text.allHint} {hasSeveral && text.severalHint}
+        </p>
         <div className="actionsrow">
           <button
             type="button"
@@ -211,68 +235,54 @@ function Choice<T extends string>({
   );
 }
 
-/**
- * One card at a time. The card is a button, so Space and Enter reveal it; the arrow keys
- * answer while the quiz has the focus. The hidden side is on the page only once revealed.
- */
+/** One card at a time; how it is asked and answered is up to its turn. */
 function QuizCards({
   round,
   color,
-  onAnswer,
+  onStore,
+  onAdvance,
   onExit,
 }: {
   round: QuizRound<Card>;
   color: SkillColor | null;
-  onAnswer: (knew: boolean) => void;
+  onStore: (knew: boolean) => void;
+  onAdvance: (knew: boolean) => void;
   onExit: () => void;
 }) {
   const { copy } = usePreferences();
   const text = copy.cards.quiz;
   /** Counts the cards shown, so the same card shown twice starts hidden again. */
   const [turn, setTurn] = useState(0);
-  const [revealed, setRevealed] = useState(false);
-  const [hinted, setHinted] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => button.current?.focus({ preventScroll: true }), [turn]);
-  const { card, hidden } = round.queue[0]!;
-  const shown: CardSide = hidden === "term" ? "description" : "term";
+  const stage = useRef<HTMLElement>(null);
+  // A long card before it may have been scrolled down.
+  useEffect(() => stage.current?.closest("dialog")?.scrollTo({ top: 0 }), [turn]);
+  const keys = useRef<((event: KeyboardEvent) => void) | null>(null);
+  const { card, hidden, question } = round.queue[0]!;
   const known = round.total - round.queue.length;
-  const canHint = card.scene !== null && !revealed && !hinted;
+  const colorClass = color ? goalClass(color) : "";
 
-  function answer(knew: boolean) {
-    setRevealed(false);
-    setHinted(false);
+  function next(knew: boolean) {
     setTurn(turn + 1);
-    onAnswer(knew);
+    onAdvance(knew);
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    const hasModifier = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
-    const isAnswer = event.key === "ArrowRight" || event.key === "ArrowLeft";
-    // A key held down must not answer the next card as well.
-    if (isAnswer && revealed && !hasModifier && !event.repeat) {
+    // Enter held down must not press the button of the next step as well.
+    if (event.key === "Enter" && event.repeat) {
       event.preventDefault();
-      answer(event.key === "ArrowRight");
       return;
     }
-    const isOnStage = event.target === event.currentTarget;
-    if (isOnStage && (event.key === " " || event.key === "Enter")) {
-      event.preventDefault();
-      setRevealed(true);
-    }
+    keys.current?.(event);
   }
 
-  const side = (which: CardSide) => (
-    <span className="quiz-side">
-      <small>{copy.cards.fields[which]}</small>
-      <span className={card[which].length > LONG_TEXT ? "quiz-text is-long" : "quiz-text"}>
-        {card[which]}
-      </span>
-    </span>
-  );
-
   return (
-    <section className="quiz-stage" aria-label={text.title} tabIndex={-1} onKeyDown={onKeyDown}>
+    <section
+      ref={stage}
+      className="quiz-stage"
+      aria-label={text.title}
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+    >
       <div className="quiz-progress">
         <span role="status">{text.progress(known, round.total)}</span>
         <span className="quiz-bar" aria-hidden="true">
@@ -282,48 +292,30 @@ function QuizCards({
           {text.end}
         </button>
       </div>
-      <button
-        key={turn}
-        ref={button}
-        type="button"
-        className={`quiz-card ${revealed ? "is-revealed" : ""} ${color ? goalClass(color) : ""}`}
-        onClick={() => setRevealed(true)}
-      >
-        {side(shown)}
-        {card.scene && (revealed || hinted) && (
-          <span className="scene-line">{card.scene.line}</span>
-        )}
-        {revealed ? (
-          <span className="quiz-answer">{side(hidden)}</span>
-        ) : (
-          <span className="quiz-prompt">{text.reveal[hidden]}</span>
-        )}
-      </button>
-      <span className="sr-only" aria-live="polite">
-        {revealed ? card[hidden] : hinted && card.scene?.line}
-      </span>
-      {canHint && (
-        <button
-          type="button"
-          className="btn quiz-hint"
-          onClick={() => {
-            setHinted(true);
-            // The button goes away; Space on the card is the next step.
-            button.current?.focus();
+      {question && isChoice(question) ? (
+        <ChoiceTurn
+          key={turn}
+          card={card}
+          question={question}
+          color={colorClass}
+          keys={keys}
+          onChecked={onStore}
+          onNext={next}
+        />
+      ) : (
+        <RecallTurn
+          key={turn}
+          card={card}
+          hidden={hidden}
+          question={question}
+          color={colorClass}
+          keys={keys}
+          onAnswer={(knew) => {
+            onStore(knew);
+            next(knew);
           }}
-        >
-          {text.hint}
-        </button>
+        />
       )}
-      <div className="quiz-answers" hidden={!revealed}>
-        <button type="button" className="btn quiz-again" onClick={() => answer(false)}>
-          <Icon name="back" size={14} /> {text.again}
-        </button>
-        <button type="button" className="btn success" onClick={() => answer(true)}>
-          {text.knew} <Icon name="next" size={14} />
-        </button>
-      </div>
-      <p className="quiz-keys">{revealed ? text.answerKeys : text.revealKeys}</p>
     </section>
   );
 }
@@ -358,11 +350,17 @@ function QuizResult({
           <>
             <p>{text.missed}</p>
             <ul className="card-list">
-              {round.missed.map(({ card }) => (
+              {round.missed.map(({ card, question }) => (
                 <li key={card.id} className={colorOf(card) ? goalClass(colorOf(card)!) : undefined}>
                   <div>
-                    <strong>{card.term}</strong>
-                    <p>{card.description}</p>
+                    <strong>{question?.text ?? card.term}</strong>
+                    <p>
+                      {question
+                        ? correctAnswers(question)
+                            .map((answer) => answer.text)
+                            .join("\n")
+                        : card.description}
+                    </p>
                   </div>
                 </li>
               ))}

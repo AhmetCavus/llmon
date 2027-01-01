@@ -14,6 +14,7 @@ export * from "./iconCues.js";
 export * from "./profilePaths.js";
 export * from "./materials.js";
 export * from "./cards.js";
+export * from "./cardQuestions.js";
 export * from "./cardScenes.js";
 export * from "./focusPaths.js";
 export * from "./aurora.js";
