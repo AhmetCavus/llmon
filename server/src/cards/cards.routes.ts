@@ -1,7 +1,7 @@
 import { Router } from "express";
 import * as controller from "./cards.controller.js";
 
-/** The signed-in learner's learning cards and their quiz answers. */
+/** The signed-in learner's learning cards and their answers. */
 export const cardRoutes = Router();
 
 cardRoutes.get("/", controller.list);

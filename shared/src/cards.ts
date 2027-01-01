@@ -1,22 +1,15 @@
 import { z } from "zod";
-import {
-  cardQuestionSchema,
-  QUESTION_LIMITS,
-  questionInputSchema,
-  type CardQuestion,
-  type QuestionState,
-} from "./cardQuestions.js";
 import { cardSceneSchema } from "./cardScenes.js";
 import { identifier, isoTimestamp } from "./contracts.js";
-import { addDays, calendarDate } from "./plans.js";
+import { calendarDate } from "./plans.js";
+import { scheduleFields } from "./repetition.js";
 import { SKILL_COLORS, type SkillColor } from "./skills.js";
 
 /**
  * Learning cards: a key and a description the learner wants to recall one from the other, made
  * in Focus or in Materials. Cards stay with the learner: one is sent to the model only when they
- * ask for memory lines for it (`cardScenes.ts`), and none is part of a conversation. A card can
- * have questions (`cardQuestions.ts`). The quiz and the schedule are decided here; the round
- * itself lives in the browser.
+ * ask for memory lines for it (`cardScenes.ts`), and none is part of a conversation. When a card
+ * is due and the round it is shown in are decided in `repetition.ts`.
  */
 
 export const CARD_LIMITS = {
@@ -26,9 +19,6 @@ export const CARD_LIMITS = {
   /** Cards added with one request, such as a pasted list. */
   batch: 100,
 } as const;
-
-/** Days until a card is due again after it was known; `box` counts how often in a row. */
-export const CARD_INTERVALS = [1, 3, 7, 16, 35] as const;
 
 export const cardSchema = z.object({
   id: identifier,
@@ -43,12 +33,7 @@ export const cardSchema = z.object({
   color: z.enum(SKILL_COLORS).nullable(),
   /** What helps the learner to remember it. */
   scene: cardSceneSchema.nullable(),
-  /** What the quiz asks instead of showing the key or the description. */
-  questions: z.array(cardQuestionSchema),
-  /** How often in a row the card was known when due; with questions, all of them each time. */
-  box: z.number().int().min(0).max(CARD_INTERVALS.length),
-  /** The learner's local date from which the card is due. */
-  due: calendarDate,
+  ...scheduleFields,
   createdAt: isoTimestamp,
   updatedAt: isoTimestamp,
 });
@@ -62,8 +47,6 @@ export const cardSaveSchema = z.object({
   color: z.enum(SKILL_COLORS).nullable().default(null),
   /** Left as it is when not mentioned. */
   scene: cardSceneSchema.nullable().optional(),
-  /** Left as they are when not mentioned. */
-  questions: z.array(questionInputSchema).max(QUESTION_LIMITS.questions, "too_many").optional(),
 });
 export type CardSave = z.input<typeof cardSaveSchema>;
 
@@ -75,86 +58,12 @@ export const cardsCreateSchema = z.object({
 });
 export type CardsCreate = z.input<typeof cardsCreateSchema>;
 
-export const cardReviewSchema = z.object({
-  today: calendarDate,
-  knew: z.boolean(),
-  /** The question that was asked, on a card with questions. */
-  questionId: z.string().max(64).nullable().default(null),
-});
-export type CardReview = z.input<typeof cardReviewSchema>;
-
 /** The colour a card is shown in: its own, else its skill's; null without either. */
 export function cardColor(
   card: Pick<Card, "color" | "skillId">,
   skills: readonly { id: string; color: SkillColor }[],
 ): SkillColor | null {
   return card.color ?? skills.find((skill) => skill.id === card.skillId)?.color ?? null;
-}
-
-export const isDue = (card: Pick<Card, "due">, today: string): boolean => card.due <= today;
-
-/**
- * When a card is due after an answer. Only a due card moves up, so practising early changes
- * nothing, and a card missed and then known in the same round stays due tomorrow.
- */
-export function reviewedCard(
-  card: Pick<Card, "box" | "due">,
-  knew: boolean,
-  today: string,
-): Pick<Card, "box" | "due"> {
-  if (!knew) {
-    return { box: 0, due: addDays(today, 1) };
-  }
-  if (!isDue(card, today)) {
-    return { box: card.box, due: card.due };
-  }
-  const box = Math.min(card.box + 1, CARD_INTERVALS.length);
-  return { box, due: addDays(today, CARD_INTERVALS[box - 1]!) };
-}
-
-/**
- * A card with questions after one of them was answered. The card moves up when every question
- * was known since it last did; until then it is due the next day with another one. A question
- * missed stays missed until it is known on a day the card is due.
- */
-export function answeredCard(
-  card: Pick<Card, "box" | "due" | "questions">,
-  questionId: string,
-  knew: boolean,
-  today: string,
-): Pick<Card, "box" | "due" | "questions"> {
-  const isDueNow = isDue(card, today);
-  const stateAfter = ({ state }: CardQuestion): QuestionState =>
-    !knew || (state === "missed" && !isDueNow) ? "missed" : "known";
-  const questions = card.questions.map((question) =>
-    question.id === questionId ? { ...question, state: stateAfter(question) } : question,
-  );
-  const isPassDone = questions.every(({ state }) => state === "known");
-  if (knew && isDueNow && !isPassDone) {
-    return { box: card.box, due: addDays(today, 1), questions };
-  }
-  const isNextPass = knew && isDueNow;
-  return {
-    ...reviewedCard(card, knew, today),
-    questions: isNextPass
-      ? questions.map((question) => ({ ...question, state: "open" as const }))
-      : questions,
-  };
-}
-
-/**
- * The question to ask of a card, null without any: a missed one, then one not asked in this
- * pass, then any. On a card that is not due, open ones come before missed ones, so practising
- * more on the same day brings new questions.
- */
-export function nextQuestion(
-  card: Pick<Card, "due" | "questions">,
-  today: string,
-  random: () => number = Math.random,
-): CardQuestion | null {
-  const first = (wanted: QuestionState) => card.questions.find(({ state }) => state === wanted);
-  const waiting = isDue(card, today) ? (first("missed") ?? first("open")) : first("open");
-  return waiting ?? card.questions[Math.floor(random() * card.questions.length)] ?? null;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -193,62 +102,21 @@ export function parseCards(text: string): {
 }
 
 // ---------------------------------------------------------------------------------------
-// A quiz round
+// Learning them
 
 export type CardSide = "term" | "description";
-export const QUIZ_HIDES = ["description", "term", "mixed"] as const;
-export type QuizHide = (typeof QUIZ_HIDES)[number];
-export type QuizEntry<T> = {
-  card: T;
-  hidden: CardSide;
-  /** Asked instead of hiding a side; the same one when the card comes back in the round. */
-  question: CardQuestion | null;
-};
+export const CARD_HIDES = ["description", "term", "mixed"] as const;
+export type CardHide = (typeof CARD_HIDES)[number];
+/** A card in a round, with the side to recall. */
+export type CardEntry<T = Card> = { card: T; hidden: CardSide };
 
-export type QuizRound<T> = {
-  /** The cards still to be known; the first one is on screen. */
-  queue: QuizEntry<T>[];
-  total: number;
-  /** Cards missed at least once, in the order they were first missed. */
-  missed: QuizEntry<T>[];
-};
-
-/** The items in random order. `random` is `Math.random` or a stub. */
-export function shuffled<T>(items: readonly T[], random: () => number = Math.random): T[] {
-  const order = [...items];
-  for (let last = order.length - 1; last > 0; last -= 1) {
-    const other = Math.floor(random() * (last + 1));
-    [order[last], order[other]] = [order[other]!, order[last]!];
-  }
-  return order;
-}
-
-/** The cards in random order, each with the side it hides and the question it asks. */
-export function startRound<T>(
+/** The cards with the side each hides; `mixed` picks one at random for each. */
+export function cardEntries<T>(
   cards: readonly T[],
-  hide: QuizHide,
+  hide: CardHide,
   random: () => number = Math.random,
-  ask: (card: T) => CardQuestion | null = () => null,
-): QuizRound<T> {
-  const order = shuffled(cards, random);
+): CardEntry<T>[] {
   const sideOf = (): CardSide =>
     hide === "mixed" ? (random() < 0.5 ? "term" : "description") : hide;
-  return {
-    queue: order.map((card) => ({ card, hidden: sideOf(), question: ask(card) })),
-    total: cards.length,
-    missed: [],
-  };
-}
-
-/** Answers the first card: a known one leaves the round, a missed one goes to its end. */
-export function answerRound<T>(round: QuizRound<T>, knew: boolean): QuizRound<T> {
-  const [entry, ...others] = round.queue;
-  if (!entry) {
-    return round;
-  }
-  if (knew) {
-    return { ...round, queue: others };
-  }
-  const missed = round.missed.includes(entry) ? round.missed : [...round.missed, entry];
-  return { ...round, queue: [...others, entry], missed };
+  return cards.map((card) => ({ card, hidden: sideOf() }));
 }

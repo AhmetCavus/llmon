@@ -3,19 +3,18 @@ import { useState } from "react";
 import { BrandMark } from "../components/BrandMark";
 import { CardDialog } from "../components/cards/CardDialog";
 import { CardList } from "../components/cards/CardList";
-import { QuizScreen } from "../components/cards/QuizScreen";
-import { FilterGroup } from "../components/FilterGroup";
 import { Icon } from "../components/Icon";
-import { GoalDot } from "../components/learn/GoalTag";
+import { SkillFilter } from "../components/materials/SkillFilter";
 import { MaterialsTabs } from "../components/materials/MaterialsTabs";
+import { LearnScreen } from "../components/practice/PracticeScreen";
 import { useCards } from "../lib/cards";
 import { useLearning } from "../lib/learning";
 import { usePreferences } from "../lib/preferences";
-import { materialsFiltersOf, materialsPath, navigate, useRoute } from "../lib/router";
+import { materialsFiltersOf, useRoute } from "../lib/router";
 
-type Open = { kind: "add" } | { kind: "edit"; card: Card } | { kind: "quiz" } | null;
+type Open = { kind: "add" } | { kind: "edit"; card: Card } | { kind: "learn" } | null;
 
-/** Materials, Cards: every learning card, newest first, filtered by skill, and the quiz. */
+/** Materials, Cards: every learning card, newest first, filtered by skill, and learning them. */
 export function CardsPage() {
   const { copy } = usePreferences();
   const { skills, today } = useLearning();
@@ -27,9 +26,6 @@ export function CardsPage() {
   const shown = skillId ? cards.filter((card) => card.skillId === skillId) : cards;
   const due = shown.filter((card) => isDue(card, today)).length;
   const skill = skills.find((entry) => entry.id === skillId) ?? null;
-  const usedSkills = skills.filter(
-    (entry) => entry.id === skillId || cards.some((card) => card.skillId === entry.id),
-  );
 
   const addButton = (primary: boolean) => (
     <button
@@ -55,9 +51,9 @@ export function CardsPage() {
               type="button"
               className="btn primary"
               disabled={shown.length === 0}
-              onClick={() => setOpen({ kind: "quiz" })}
+              onClick={() => setOpen({ kind: "learn" })}
             >
-              <Icon name="play" size={14} /> {text.quiz.open}
+              <Icon name="play" size={14} /> {text.learn.open}
             </button>
           </div>
         )}
@@ -81,22 +77,7 @@ export function CardsPage() {
         )
       ) : (
         <>
-          {usedSkills.length > 0 && (
-            <section className="surface material-filters" aria-label={copy.materials.filters}>
-              <FilterGroup
-                label={copy.materials.skill}
-                entries={usedSkills.map((entry) => ({
-                  id: entry.id,
-                  name: entry.name,
-                  icon: <GoalDot color={entry.color} />,
-                }))}
-                chosen={skillId}
-                onPick={(next) =>
-                  navigate(materialsPath(next ? { skillId: next } : {}, "cards"), { replace: true })
-                }
-              />
-            </section>
-          )}
+          <SkillFilter page="cards" items={cards} chosen={skillId} />
           <section className="surface" aria-labelledby="cards-list">
             <div className="part">
               <h2 id="cards-list">{text.title}</h2>
@@ -123,10 +104,10 @@ export function CardsPage() {
           onClose={() => setOpen(null)}
         />
       )}
-      {open?.kind === "quiz" && (
-        <QuizScreen
+      {open?.kind === "learn" && (
+        <LearnScreen
           color={skill?.color ?? null}
-          decks={[{ id: "shown", name: text.title, cards: shown }]}
+          decks={[{ id: "shown", name: text.title, items: shown }]}
           onAnswer={answer}
           onExit={() => setOpen(null)}
         />

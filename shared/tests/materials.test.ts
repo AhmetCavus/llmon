@@ -134,6 +134,8 @@ test("focus and materials addresses", () => {
   assert.equal(cards, `/materials?page=cards&skill=${id(1)}`);
   const query = new URLSearchParams(cards.slice(cards.indexOf("?")));
   assert.equal(materialsPageOf(query), "cards");
+  assert.equal(materialsPath({}, "questions"), "/materials?page=questions");
+  assert.equal(materialsPageOf(new URLSearchParams("page=questions")), "questions");
   assert.equal(materialsPageOf(new URLSearchParams("page=nope")), "notes");
 });
 

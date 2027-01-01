@@ -14,7 +14,9 @@ import {
   type RequirementInput,
 } from "../briefs.js";
 import { assistantJobSchema, type AssistantInput } from "../assistant.js";
-import { cardSchema, type CardReview, type CardSave, type CardsCreate } from "../cards.js";
+import { cardSchema, type CardSave, type CardsCreate } from "../cards.js";
+import { questionSchema, type QuestionCreate, type QuestionSave } from "../questions.js";
+import type { Review } from "../repetition.js";
 import { cvImportAppliedSchema, cvImportJobSchema, type CvImportApply } from "../cvImport.js";
 import { experienceSchema, type ExperienceInput } from "../experience.js";
 import {
@@ -448,7 +450,7 @@ export class LlmonApi {
     return this.call("delete", `/cards/${id}`, removedSchema);
   }
 
-  /** Stores one quiz answer; the card comes back with its next date. */
+  /** Asks for ideas for the memory line of one card. */
   suggestScenes(input: Pick<CardSave, "term" | "description" | "skillId">) {
     return this.call("post", "/cards/scenes", sceneJobSchema, input);
   }
@@ -461,8 +463,33 @@ export class LlmonApi {
     return this.call("delete", `/cards/scenes/${jobId}`, z.object({ id: z.string() }));
   }
 
-  reviewCard(id: string, input: CardReview) {
+  /** Stores one answer; the card comes back with its next date. */
+  reviewCard(id: string, input: Review) {
     return this.call("post", `/cards/${id}/review`, cardSchema, input);
+  }
+
+  /** The learner's questions, newest first: all of them, or those of one skill. */
+  questions(skillId?: string) {
+    const query = skillId ? `?${new URLSearchParams({ skillId })}` : "";
+    return this.call("get", `/questions${query}`, z.array(questionSchema));
+  }
+
+  createQuestion(input: QuestionCreate) {
+    return this.call("post", "/questions", questionSchema, input);
+  }
+
+  /** Changes a question's text, answers and skill; its date stays. */
+  updateQuestion(id: string, input: QuestionSave) {
+    return this.call("put", `/questions/${id}`, questionSchema, input);
+  }
+
+  deleteQuestion(id: string) {
+    return this.call("delete", `/questions/${id}`, removedSchema);
+  }
+
+  /** Stores one quiz answer; the question comes back with its next date. */
+  reviewQuestion(id: string, input: Review) {
+    return this.call("post", `/questions/${id}/review`, questionSchema, input);
   }
 
   private async call<T>(

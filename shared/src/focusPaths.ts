@@ -19,7 +19,7 @@ export function focusSessionOf(path: string): string | null {
 }
 
 /** The pages of the Materials view; the first one has no name in the address. */
-export const MATERIALS_PAGES = ["notes", "cards"] as const;
+export const MATERIALS_PAGES = ["notes", "cards", "questions"] as const;
 export type MaterialsPageName = (typeof MATERIALS_PAGES)[number];
 
 /** The address of a Materials page with its filters (`?page=cards&skill=&role=&tag=`). */

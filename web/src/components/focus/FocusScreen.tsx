@@ -1,4 +1,4 @@
-import type { Session, SkillColor } from "@llmon/shared";
+import type { Card, Session, SkillColor } from "@llmon/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCards } from "../../lib/cards";
 import { useLearning } from "../../lib/learning";
@@ -7,8 +7,9 @@ import { useNotice } from "../../lib/notice";
 import { dayShort, durationText } from "../../lib/plan";
 import { useDarkStage, usePreferences } from "../../lib/preferences";
 import { navigate } from "../../lib/router";
+import { useQuestions } from "../../lib/questions";
 import { useFocusSound } from "../../lib/sound/useFocusSound";
-import { CardQuiz, type QuizDeck } from "../cards/CardQuiz";
+import { CardLearning } from "../cards/CardLearning";
 import { confirmAction, Dialog } from "../Dialog";
 import { GoalTag } from "../learn/GoalTag";
 import {
@@ -18,11 +19,14 @@ import {
   type MaterialDraft,
   type MaterialProblems,
 } from "../materials/MaterialFields";
+import type { Deck } from "../practice/Practice";
+import { Quiz } from "../questions/Quiz";
 import { FocusBackdrop } from "./FocusBackdrop";
 import { FocusCards, useCardEntry } from "./FocusCards";
 import { FocusFinish, type FinishChoice } from "./FocusFinish";
 import type { SettlePages } from "./FocusNotePages";
 import { FocusNotes } from "./FocusNotes";
+import { FocusQuestions, useQuestionEntry } from "./FocusQuestions";
 import { FocusTimer } from "./FocusTimer";
 import { isPaused, useFocusState, useTimerEnd, type FocusTimerState } from "./focusState";
 import { SoundControls } from "./SoundControls";
@@ -66,8 +70,9 @@ function FocusLayer({ session }: { session: Session }) {
   const [problems, setProblems] = useState<MaterialProblems>({});
   const [busy, setBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
-  const [quizzing, setQuizzing] = useState(false);
-  /** The colour of the quiz card on screen, which the aurora takes on. */
+  /** Learning cards or the quiz, in place of the notes. */
+  const [practice, setPractice] = useState<"learn" | "quiz" | null>(null);
+  /** The colour of the card on screen while practising, which the aurora takes on. */
   const [cardColor, setCardColor] = useState<SkillColor | null>(null);
   const [finishError, setFinishError] = useState<string | null>(null);
   const settlePages: SettlePages = useRef<SettlePages["current"]>(null);
@@ -75,21 +80,29 @@ function FocusLayer({ session }: { session: Session }) {
   const text = copy.focus;
   const skill = skills.find((entry) => entry.id === session.skillId);
   const stageColor = cardColor ?? skill?.color;
-  const { cards, add: addCards, answer, reload: reloadCards } = useCards();
+  const { cards, add: addCards, answer: answerCard, reload: reloadCards } = useCards();
   const entry = useCardEntry(addCards, { sessionId: session.id, skillId: skill?.id ?? null });
   const sessionCards = cards.filter((card) => card.sessionId === session.id);
-  const decks: QuizDeck[] = [
-    { id: "session", name: copy.cards.quiz.sessionDeck, cards: sessionCards },
+  const decks: Deck<Card>[] = [
+    { id: "session", name: copy.cards.learn.sessionDeck, items: sessionCards },
     ...(skill
       ? [
           {
             id: "skill",
             name: skill.name,
-            cards: cards.filter((card) => card.skillId === skill.id),
+            items: cards.filter((card) => card.skillId === skill.id),
           },
         ]
       : []),
   ];
+  const {
+    questions,
+    add: addQuestion,
+    answer: answerQuestion,
+    reload: reloadQuestions,
+  } = useQuestions();
+  const questionEntry = useQuestionEntry(addQuestion, skill?.id ?? null);
+  const skillQuestions = questions.filter((question) => question.skillId === session.skillId);
   const notes = materials.filter((material) => material.sessionId === session.id);
   const stored = notes.find((note) => note.id === selectedId) ?? null;
   const dirty = Boolean(draft && stored && !sameDraft(draft, draftOf(stored)));
@@ -203,18 +216,19 @@ function FocusLayer({ session }: { session: Session }) {
     }
   }
 
-  /** Stores the open note and a typed card before Focus is left. */
+  /** Stores the open note, a typed card and a typed question before Focus is left. */
   async function settleAll(): Promise<boolean> {
     const isNoteKept = await settle();
     const isCardKept = await entry.settle();
-    return isNoteKept && isCardKept;
+    const isQuestionKept = await questionEntry.settle();
+    return isNoteKept && isCardKept && isQuestionKept;
   }
 
-  // Closing saves the open note with its pages and a typed card; only what cannot be saved asks
-  // first. During a quiz it only ends the quiz.
+  // Closing saves the open note with its pages and what was typed; only what cannot be saved asks
+  // first. While practising it only ends that.
   async function close() {
-    if (quizzing) {
-      setQuizzing(false);
+    if (practice) {
+      setPractice(null);
       return;
     }
     if (closing.current) {
@@ -228,10 +242,10 @@ function FocusLayer({ session }: { session: Session }) {
     closing.current = false;
   }
 
-  // The quiz takes the place of the notes, so the open one is stored first.
-  async function openQuiz() {
+  // Practising takes the place of the notes, so the open one is stored first.
+  async function open(next: "learn" | "quiz") {
     if (await settle()) {
-      setQuizzing(true);
+      setPractice(next);
     }
   }
 
@@ -284,12 +298,18 @@ function FocusLayer({ session }: { session: Session }) {
     }));
   }
 
-  function answerCard(id: string, knew: boolean, questionId: string | null) {
-    if (knew) {
-      signal("meteor");
-    }
-    return answer(id, knew, questionId);
-  }
+  const practiceProps = {
+    onColor: setCardColor,
+    onExit: () => setPractice(null),
+  };
+  /** Stores an answer and lets a meteor fall for a known one. */
+  const celebrated =
+    (answer: (id: string, knew: boolean) => Promise<void>) => (id: string, knew: boolean) => {
+      if (knew) {
+        signal("meteor");
+      }
+      return answer(id, knew);
+    };
 
   return (
     <Dialog
@@ -308,12 +328,13 @@ function FocusLayer({ session }: { session: Session }) {
         color={stageColor ?? null}
         paused={isPaused(state.timer, session.minutes)}
       />
-      {quizzing ? (
-        <CardQuiz
-          decks={decks}
-          onAnswer={answerCard}
-          onColor={setCardColor}
-          onExit={() => setQuizzing(false)}
+      {practice === "learn" ? (
+        <CardLearning decks={decks} onAnswer={celebrated(answerCard)} {...practiceProps} />
+      ) : practice === "quiz" ? (
+        <Quiz
+          decks={[{ id: "skill", name: skill?.name ?? "", items: skillQuestions }]}
+          onAnswer={celebrated(answerQuestion)}
+          {...practiceProps}
         />
       ) : finishing ? (
         <FocusFinish
@@ -404,9 +425,16 @@ function FocusLayer({ session }: { session: Session }) {
               <FocusCards
                 cards={sessionCards}
                 entry={entry}
-                canQuiz={!busy && decks.some((deck) => deck.cards.length > 0)}
-                onQuiz={() => void openQuiz()}
+                canLearn={!busy && decks.some((deck) => deck.items.length > 0)}
+                onLearn={() => void open("learn")}
                 onChanged={reloadCards}
+              />
+              <FocusQuestions
+                questions={skillQuestions}
+                entry={questionEntry}
+                canQuiz={!busy && skillQuestions.length > 0}
+                onQuiz={() => void open("quiz")}
+                onChanged={reloadQuestions}
               />
             </div>
           </div>

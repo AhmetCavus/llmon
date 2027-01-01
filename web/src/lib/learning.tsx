@@ -91,6 +91,7 @@ export function failureText(copy: Copy, error: unknown): string {
     resource_limit: copy.plan.errors.resource_limit,
     not_complete: copy.plan.errors.not_complete,
     card_limit: copy.cards.limit,
+    question_limit: copy.questions.limit,
     material_limit: copy.materials.limit,
     page_limit: copy.materials.pages.limit,
     page_storage_limit: copy.materials.pages.storageLimit,

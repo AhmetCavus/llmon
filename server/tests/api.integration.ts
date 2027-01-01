@@ -1068,6 +1068,12 @@ test("a deletion event removes the learner's experience, skills, briefs and prof
     cards: [{ term: "StateFlow", description: "Holds the latest value" }],
   });
   assert.equal(card.status, 200, JSON.stringify(card.json));
+  const question = await call("POST", api("/questions"), token, {
+    today,
+    text: "What does a StateFlow hold?",
+    answers: [{ text: "The latest value", correct: true }],
+  });
+  assert.equal(question.status, 200, JSON.stringify(question.json));
   const doc = await call("POST", api(`/skills/${kotlin.id}/docs`), token, {
     label: "Guide",
     text: "Notes",
@@ -1098,6 +1104,7 @@ test("a deletion event removes the learner's experience, skills, briefs and prof
     "material",
     "materialpage",
     "card",
+    "question",
     "skilldoc",
     "knowledge",
   ]) {
@@ -3432,80 +3439,160 @@ test("cards: a memory line is kept, set and removed, and ideas need a request", 
   assert.deepEqual([failed.state, failed.error], ["failed", "unreadable"]);
 });
 
-test("cards: questions are kept, asked in turn and answered without undoing an edit", async () => {
+const answersOf = (...texts: string[]) =>
+  texts.map((text) => ({ text: text.slice(0, -1), correct: text.endsWith("+") }));
+
+test("questions: belong to a skill, keep their date when edited and stay without it", async () => {
   const token = await account("asker");
   const other = await account("askthief");
+  const kubernetes = await learningSkill(token, "Kubernetes");
+  const helm = await learningSkill(token, "Helm");
+  const foreignSkill = await learningSkill(other, "Go");
   const { today } = thisWeek();
-  const text = { term: "Pod", description: "Smallest unit" };
-  const ask = (name: string) => ({
-    text: name,
-    answers: [
-      { text: "Right", correct: true },
-      { text: "Wrong", correct: false },
-    ],
+  const question = (text: string, more: object = {}) => ({
+    text,
+    answers: answersOf("Right+", "Wrong-"),
+    ...more,
   });
-  const add = (questions: object[]) =>
-    call("POST", api("/cards"), token, { today, cards: [{ ...text, questions }] });
-  const created = await add([ask("One?"), ask("Two?")]);
+  const add = (body: object, who = token) =>
+    call("POST", api("/questions"), who, { today, ...body });
+  const list = async (query = "", who = token) =>
+    (await call("GET", api(`/questions${query}`), who)).json.data as any[];
+  const texts = async (query = "") => (await list(query)).map((entry) => entry.text);
+
+  const created = await add(question(" One? ", { skillId: kubernetes }));
   assert.equal(created.status, 200, JSON.stringify(created.json));
-  const [card] = created.json.data;
-  const [one, two] = card.questions;
-  assert.deepEqual([one.text, one.state, one.answers.length], ["One?", "open", 2]);
-  assert.notEqual(one.id, two.id);
-  assert.equal((await add([{ text: "None?", answers: [] }])).status, 400);
-
-  const path = api(`/cards/${card.id}`);
-  const review = (questionId: string | null, knew: boolean, who = token) =>
-    call("POST", `${path}/review`, who, { today, knew, questionId });
-  const states = (json: any) => json.data.questions.map((entry: any) => entry.state);
-  assert.equal((await review("unknown", true)).status, 400);
-  assert.equal((await review(one.id, true, other)).status, 404);
-  const first = await review(one.id, true);
-  assert.deepEqual([first.json.data.box, states(first.json)], [0, ["known", "open"]]);
-  assert.ok(first.json.data.due > today);
-
-  // The quiz's answer changes the state only, an edit keeps it, and a save without questions
-  // leaves them alone.
-  const reworded = await call("PUT", path, token, {
-    ...text,
-    questions: [
-      { ...ask("Two, reworded?"), id: two.id },
-      { ...ask("One?"), id: one.id },
-      ask("Three?"),
-    ],
-  });
-  assert.deepEqual(states(reworded.json), ["open", "known", "open"]);
-  assert.equal(reworded.json.data.questions[0].id, two.id);
-  assert.equal((await call("PUT", path, token, text)).json.data.questions.length, 3);
-  const missed = await review(two.id, false);
-  assert.deepEqual(states(missed.json), ["missed", "known", "open"]);
-  assert.equal(missed.json.data.questions[0].text, "Two, reworded?");
-
-  // The last known question of a due card moves it up and opens all again.
-  const stored = await ownedCollection("LlmonCard");
-  const id = new Types.ObjectId(card.id as string);
-  await stored.updateOne(
-    { _id: id },
-    { $set: { due: today, "questions.0.state": "known", "questions.2.state": "open" } },
+  const one = created.json.data;
+  assert.deepEqual(
+    [one.text, one.skillId, one.box, one.due, one.answers],
+    ["One?", kubernetes, 0, today, answersOf("Right+", "Wrong-")],
   );
-  const third = reworded.json.data.questions[2].id;
-  const done = await review(third, true);
-  assert.deepEqual([done.json.data.box, states(done.json)], [1, ["open", "open", "open"]]);
-  assert.equal(
-    (await call("PUT", path, token, { ...text, questions: [] })).json.data.questions.length,
-    0,
-  );
+  await add(question("Two?", { skillId: helm }));
+  await add(question("Three?"));
+  assert.deepEqual(await texts(), ["Three?", "Two?", "One?"]);
+  assert.deepEqual(await texts(`?skillId=${kubernetes}`), ["One?"]);
+  assert.equal((await call("GET", api("/questions?skillId=x"), token)).status, 400);
+  assert.deepEqual(await list(`?skillId=${kubernetes}`, other), []);
 
-  // Cards from before questions, and the largest card.
-  await stored.updateOne({ _id: id }, { $unset: { questions: "" } });
-  assert.deepEqual((await call("GET", api("/cards"), token)).json.data[0].questions, []);
-  assert.equal((await review(null, true)).status, 200);
+  for (const refused of [
+    question(" "),
+    question("None?", { answers: [] }),
+    question("None right?", { answers: answersOf("a-", "b-") }),
+    question("Foreign?", { skillId: foreignSkill }),
+    question("Old?", { today: "2020-01-01" }),
+  ]) {
+    assert.equal((await add(refused)).status, 400, JSON.stringify(refused));
+  }
   const longest = {
     text: "\u4e16".repeat(500),
     answers: Array(20).fill({ text: "\u4e16".repeat(300), correct: true }),
   };
-  const large = await add(Array(100).fill(longest));
+  const large = await add(longest);
   assert.equal(large.status, 200, JSON.stringify(large.json).slice(0, 200));
+
+  const path = api(`/questions/${one.id}`);
+  const review = (knew: boolean, who = token) =>
+    call("POST", `${path}/review`, who, { today, knew });
+  const known = (await review(true)).json.data;
+  assert.equal(known.box, 1);
+  assert.ok(known.due > today);
+  const edited = await call("PUT", path, token, question("One, reworded?", { skillId: helm }));
+  assert.deepEqual(
+    [edited.json.data.text, edited.json.data.skillId, edited.json.data.box, edited.json.data.due],
+    ["One, reworded?", helm, 1, known.due],
+  );
+  assert.equal((await review(false)).json.data.box, 0);
+  assert.equal(
+    (await call("PUT", path, token, question("x", { skillId: foreignSkill }))).status,
+    400,
+  );
+  for (const [method, target, body] of [
+    ["PUT", path, question("x")],
+    ["DELETE", path, undefined],
+    ["POST", `${path}/review`, { today, knew: true }],
+  ] as const) {
+    assert.equal((await call(method, target, other, body)).status, 404, `${method} ${target}`);
+  }
+
+  assert.equal((await call("DELETE", api(`/skills/${helm}`), token)).status, 200);
+  const left = await list();
+  assert.equal(left.length, 4);
+  assert.equal(left.find((entry) => entry.id === one.id).skillId, null);
+  assert.equal((await call("DELETE", path, token)).status, 200);
+  assert.equal((await list()).length, 3);
+
+  const stored = await ownedCollection("LlmonQuestion");
+  const { _id, ...sample } = (await stored.findOne({ text: "Three?" }))!;
+  await stored.insertMany(Array.from({ length: 4_997 }, () => ({ ...sample })));
+  const over = await add(question("One more?"));
+  assert.deepEqual([over.status, over.json.error], [409, "question_limit"]);
+});
+
+test("questions still stored in cards are moved once when the API starts", async () => {
+  const token = await account("mover");
+  const skillId = await learningSkill(token, "Kubernetes");
+  const { today } = thisWeek();
+  const made = await call("POST", api("/cards"), token, {
+    today,
+    cards: ["Pod", "Node"].map((term) => ({ term, description: "What it is", skillId })),
+  });
+  const [pod, node] = made.json.data;
+  const cards = await ownedCollection("LlmonCard");
+  const old = (id: string, text: string) => ({
+    id,
+    text,
+    answers: answersOf("a+", "b-"),
+    state: "known",
+  });
+  const inCard = { questions: [old("q1", "First?"), old("q2", "Second?")] };
+  const podId = { _id: new Types.ObjectId(pod.id as string) };
+  await cards.updateOne(podId, { $set: { ...inCard, box: 2, due: "2099-01-01" } });
+  await cards.updateOne(
+    { _id: new Types.ObjectId(node.id as string) },
+    { $set: { questions: [] } },
+  );
+
+  const list = async () => (await call("GET", api("/questions"), token)).json.data as any[];
+  const startAgain = async () => {
+    const second = await startApi(port + 7, 1);
+    try {
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        if (!(await cards.findOne({ "questions.0": { $exists: true } }))) {
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      assert.fail("the questions stayed in the card");
+    } finally {
+      second.kill("SIGTERM");
+    }
+  };
+  await startAgain();
+  const moved = await list();
+  assert.deepEqual(
+    moved.map((entry) => [entry.text, entry.skillId, entry.box, entry.due <= today]),
+    [
+      ["Second?", skillId, 0, true],
+      ["First?", skillId, 0, true],
+    ],
+  );
+  assert.deepEqual(moved[0].answers, answersOf("a+", "b-"));
+  const card = (await call("GET", api("/cards"), token)).json.data.find(
+    (c: any) => c.id === pod.id,
+  );
+  assert.deepEqual([card.term, card.box, card.due], ["Pod", 2, "2099-01-01"]);
+
+  // Interrupted before the card was cleared, and answered since: nothing is doubled or reset.
+  await call("POST", api(`/questions/${moved[0].id}/review`), token, { today, knew: true });
+  await cards.updateOne(podId, { $set: inCard });
+  await startAgain();
+  assert.deepEqual(
+    (await list()).map((entry) => [entry.id, entry.box]),
+    [
+      [moved[0].id, 1],
+      [moved[1].id, 0],
+    ],
+  );
 });
 
 test("cards: created together, edited, answered on a schedule and kept on deletions", async () => {

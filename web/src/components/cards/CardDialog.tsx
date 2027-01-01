@@ -5,13 +5,17 @@ import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
 import { confirmAction, Dialog, DialogAction } from "../Dialog";
 import { useWizard, WizardNav, WizardPanel } from "../Wizard";
-import { CardColorPicker, checkCard, ExperienceSelect, type CardProblems } from "./CardFields";
-import { QuestionsField, questionProblem, questionRows, savedQuestions } from "./QuestionsField";
+import {
+  CardColorPicker,
+  checkCard,
+  ExperienceSelect,
+  SkillSelect,
+  type CardProblems,
+} from "./CardFields";
 import { SceneField } from "./SceneField";
 
 /**
- * Adds a card without a session, or edits or deletes one: its texts, its questions and where
- * it belongs. Deleting asks first.
+ * Adds a card without a session, or edits or deletes one: its texts and where it belongs. Deleting asks first.
  */
 export function CardDialog({
   card,
@@ -27,9 +31,9 @@ export function CardDialog({
   onChanged: () => Promise<void>;
   onClose: () => void;
 }) {
-  const { copy, locale } = usePreferences();
+  const { copy } = usePreferences();
   const { notify } = useNotice();
-  const { session, skills, failure } = useLearning();
+  const { session, failure } = useLearning();
   const text = copy.cards;
   const [form, setForm] = useState({
     term: card?.term ?? "",
@@ -39,21 +43,16 @@ export function CardDialog({
     color: card?.color ?? null,
   });
   const [line, setLine] = useState(card?.scene?.line ?? "");
-  const [questions, setQuestions] = useState(() => questionRows(card?.questions ?? []));
-  const [openQuestion, setOpenQuestion] = useState<string | null>(null);
-  const [showProblems, setShowProblems] = useState(false);
   const [problems, setProblems] = useState<CardProblems>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const wizard = useWizard({
     steps: [
       { id: "card", title: text.steps.card },
-      { id: "questions", title: text.steps.questions },
       { id: "links", title: text.steps.links },
     ],
     isNew: !card,
   });
-  const bySkillName = [...skills].sort((a, b) => a.name.localeCompare(b.name, locale));
 
   /** Runs a change and closes; when it fails, the dialog stays open and says why. */
   async function run(change: () => Promise<unknown>, done: string) {
@@ -78,16 +77,8 @@ export function CardDialog({
       wizard.open("card");
       return;
     }
-    const unfinished = questions.find((row) => questionProblem(copy, row));
-    setShowProblems(Boolean(unfinished));
-    if (unfinished) {
-      setOpenQuestion(unfinished.key);
-      wizard.open("questions");
-      return;
-    }
-    const saved = { ...texts, questions: savedQuestions(questions) };
     void run(
-      async () => (card ? session.api.updateCard(card.id, saved) : onAdd?.(saved)),
+      async () => (card ? session.api.updateCard(card.id, texts) : onAdd?.(texts)),
       card ? text.saved : text.added(1),
     );
   }
@@ -157,30 +148,11 @@ export function CardDialog({
             }}
           />
         </WizardPanel>
-        <WizardPanel wizard={wizard} id="questions">
-          <QuestionsField
-            rows={questions}
-            openKey={openQuestion}
-            showProblems={showProblems}
-            onOpen={setOpenQuestion}
-            onChange={setQuestions}
-          />
-        </WizardPanel>
         <WizardPanel wizard={wizard} id="links">
-          <label>
-            {text.fields.skill}
-            <select
-              value={form.skillId ?? ""}
-              onChange={(event) => setForm({ ...form, skillId: event.target.value || null })}
-            >
-              <option value="">{text.fields.noSkill}</option>
-              {bySkillName.map((skill) => (
-                <option key={skill.id} value={skill.id}>
-                  {skill.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SkillSelect
+            value={form.skillId}
+            onChange={(next) => setForm({ ...form, skillId: next })}
+          />
           <ExperienceSelect
             value={form.experienceId}
             onChange={(experienceId) => setForm({ ...form, experienceId })}
