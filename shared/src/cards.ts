@@ -1,12 +1,13 @@
 import { z } from "zod";
+import { cardSceneSchema } from "./cardScenes.js";
 import { identifier, isoTimestamp } from "./contracts.js";
 import { addDays, calendarDate } from "./plans.js";
 import { SKILL_COLORS, type SkillColor } from "./skills.js";
 
 /**
  * Learning cards: a key and a description the learner wants to recall one from the other, made
- * in Focus or in Materials. Cards stay with the learner: they are never sent to a model or the
- * assistant. The quiz and the schedule are decided here; the round itself lives in the browser.
+ * in Focus or in Materials. Cards stay with the learner: one is sent to the model only when they
+ * ask for memory lines for it (`cardScenes.ts`), and none is part of a conversation. The quiz and the schedule are decided here; the round itself lives in the browser.
  */
 
 export const CARD_LIMITS = {
@@ -31,6 +32,8 @@ export const cardSchema = z.object({
   experienceId: identifier.nullable(),
   /** The colour the learner chose; null follows the skill (`cardColor`). */
   color: z.enum(SKILL_COLORS).nullable(),
+  /** What helps the learner to remember it. */
+  scene: cardSceneSchema.nullable(),
   box: z.number().int().min(0).max(CARD_INTERVALS.length),
   /** The learner's local date from which the card is due. */
   due: calendarDate,
@@ -45,6 +48,8 @@ export const cardSaveSchema = z.object({
   skillId: identifier.nullable().default(null),
   experienceId: identifier.nullable().default(null),
   color: z.enum(SKILL_COLORS).nullable().default(null),
+  /** Left as it is when not mentioned. */
+  scene: cardSceneSchema.nullable().optional(),
 });
 export type CardSave = z.input<typeof cardSaveSchema>;
 

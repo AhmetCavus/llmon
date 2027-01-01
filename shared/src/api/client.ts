@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { YappioClient } from "yappio-client";
 import { removedSchema } from "../contracts.js";
 import { accountSchema, adminOverviewSchema } from "../account.js";
+import { sceneJobSchema } from "../cardScenes.js";
 import {
   briefCreatedSchema,
   briefJobSchema,
@@ -448,6 +449,18 @@ export class LlmonApi {
   }
 
   /** Stores one quiz answer; the card comes back with its next date. */
+  suggestScenes(input: Pick<CardSave, "term" | "description" | "skillId">) {
+    return this.call("post", "/cards/scenes", sceneJobSchema, input);
+  }
+
+  sceneJob(jobId: string) {
+    return this.call("get", `/cards/scenes/${jobId}`, sceneJobSchema);
+  }
+
+  cancelSceneJob(jobId: string) {
+    return this.call("delete", `/cards/scenes/${jobId}`, z.object({ id: z.string() }));
+  }
+
   reviewCard(id: string, input: CardReview) {
     return this.call("post", `/cards/${id}/review`, cardSchema, input);
   }

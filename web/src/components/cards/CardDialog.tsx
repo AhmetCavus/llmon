@@ -5,6 +5,7 @@ import { useNotice } from "../../lib/notice";
 import { usePreferences } from "../../lib/preferences";
 import { confirmAction, Dialog, DialogAction } from "../Dialog";
 import { CardColorPicker, checkCard, ExperienceSelect, type CardProblems } from "./CardFields";
+import { SceneField } from "./SceneField";
 
 /** Adds a card without a session, or edits or deletes one. Deleting asks first. */
 export function CardDialog({
@@ -33,6 +34,7 @@ export function CardDialog({
     experienceId: card?.experienceId ?? null,
     color: card?.color ?? null,
   });
+  const [line, setLine] = useState(card?.scene?.line ?? "");
   const [problems, setProblems] = useState<CardProblems>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,13 +57,14 @@ export function CardDialog({
 
   function save(event: FormEvent) {
     event.preventDefault();
-    const found = checkCard(copy, form);
+    const saved = { ...form, scene: line.trim() ? { line } : null };
+    const found = checkCard(copy, saved);
     setProblems(found);
     if (Object.keys(found).length > 0) {
       return;
     }
     void run(
-      async () => (card ? session.api.updateCard(card.id, form) : onAdd?.(form)),
+      async () => (card ? session.api.updateCard(card.id, saved) : onAdd?.(saved)),
       card ? text.saved : text.added(1),
     );
   }
@@ -118,6 +121,15 @@ export function CardDialog({
           <textarea rows={5} {...field("description")} />
           {problems.description && <small className="danger">{problems.description}</small>}
         </label>
+        <SceneField
+          card={form}
+          value={line}
+          problem={problems.scene}
+          onChange={(next) => {
+            setLine(next);
+            setProblems({ ...problems, scene: undefined });
+          }}
+        />
         <label>
           {text.fields.skill}
           <select
