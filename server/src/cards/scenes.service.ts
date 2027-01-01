@@ -1,9 +1,7 @@
 import { cardSaveSchema, normaliseIdeas, type SceneJob } from "@llmon/shared";
-import { assistantProvider } from "../assistant/assistant.agent.js";
+import { askAssistant } from "../assistant/assistant.request.js";
 import type { Account } from "../platform/access.js";
 import { LlmonError } from "../platform/errors.js";
-import { structuredAnswer } from "../platform/inference/answer.js";
-import { ModelError } from "../platform/inference/provider.js";
 import { modelJobs, type JobView } from "../platform/modelJobs.js";
 import { RateLimiter } from "../platform/rateLimit.js";
 import * as skills from "../skills/skills.repository.js";
@@ -16,9 +14,6 @@ import { IDEAS_SCHEMA, ideasMessages } from "./scene.prompt.js";
  */
 
 const KIND = "card-scene";
-const STEP_TIMEOUT_MS = 2 * 60 * 1000;
-/** An answer that hit the agent's output limit or cannot be read is asked for once more. */
-const ATTEMPTS = 2;
 const suggestionsPerAccount = new RateLimiter(60, 60 * 60 * 1000);
 
 const requestSchema = cardSaveSchema.pick({ term: true, description: true, skillId: true });
@@ -47,36 +42,10 @@ export async function start(account: Account, body: unknown): Promise<SceneJob> 
     schema: IDEAS_SCHEMA,
   };
   return toSceneJob(
-    modelJobs.start<string[]>(account.id, KIND, async (signal) => {
-      for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
-        const raw = await answer(request, signal);
-        if (raw !== null) {
-          return normaliseIdeas(raw, `${term} ${description}`);
-        }
-      }
-      throw new Error("unreadable");
-    }),
+    modelJobs.start<string[]>(account.id, KIND, async (signal) =>
+      normaliseIdeas(await askAssistant(request, signal), `${term} ${description}`),
+    ),
   );
-}
-
-/** One answer, or null when it is incomplete or cannot be read. */
-async function answer(
-  request: Parameters<typeof structuredAnswer>[0],
-  signal: AbortSignal,
-): Promise<unknown | null> {
-  try {
-    return await structuredAnswer(
-      request,
-      AbortSignal.any([signal, AbortSignal.timeout(STEP_TIMEOUT_MS)]),
-      assistantProvider(),
-    );
-  } catch (error) {
-    const isIncomplete = error instanceof ModelError && error.code === "truncated";
-    if (isIncomplete) {
-      return null;
-    }
-    throw error;
-  }
 }
 
 export async function job(account: Account, id: string): Promise<SceneJob> {

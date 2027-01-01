@@ -25,7 +25,7 @@ export const sceneJobSchema = z.object({
 export type SceneJob = z.infer<typeof sceneJobSchema>;
 
 /** Letters outside the Latin script; models sometimes slip into another one mid-sentence. */
-const OTHER_SCRIPT = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
+export const OTHER_SCRIPT = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
 
 /**
  * The usable ideas of the model's answer for a card's text: within the limit, in no script the

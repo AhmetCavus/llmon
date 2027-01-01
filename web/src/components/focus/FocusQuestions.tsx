@@ -10,10 +10,12 @@ import {
   type QuestionRow,
 } from "../../lib/questionRows";
 import type { LearnerQuestions } from "../../lib/questions";
+import type { QuestionSuggestionList } from "../../lib/questionSuggestions";
 import { Icon } from "../Icon";
 import { QuestionDialog } from "../questions/QuestionDialog";
 import { QuestionEditor, useKeyFocus } from "../questions/QuestionEditor";
 import { QuestionList } from "../questions/QuestionList";
+import { QuestionSuggestions } from "../questions/QuestionSuggestions";
 
 /** The newest questions shown before the learner asks for all. */
 const FIRST = 5;
@@ -76,12 +78,17 @@ export function useQuestionEntry(add: LearnerQuestions["add"], skillId: string |
 export function FocusQuestions({
   questions,
   entry,
+  skill,
+  suggestions,
   canQuiz,
   onQuiz,
   onChanged,
 }: {
   questions: readonly Question[];
   entry: QuestionEntry;
+  /** The name of the skill in focus. */
+  skill: string;
+  suggestions: QuestionSuggestionList;
   canQuiz: boolean;
   onQuiz: () => void;
   onChanged: () => Promise<void>;
@@ -117,7 +124,13 @@ export function FocusQuestions({
           void add();
         }}
       >
-        <QuestionEditor row={entry.row} onChange={entry.change} onFocus={focus} isShort />
+        <QuestionEditor
+          skill={skill}
+          row={entry.row}
+          onChange={entry.change}
+          onFocus={focus}
+          isShort
+        />
         <div className="actionsrow">
           <button type="submit" className="btn" data-key="after" disabled={entry.busy}>
             <Icon name="plus" size={14} /> {text.add}
@@ -133,6 +146,7 @@ export function FocusQuestions({
           {entry.message.text}
         </p>
       )}
+      <QuestionSuggestions suggestions={suggestions} />
       {shown.length > 0 && <QuestionList questions={shown} onEdit={setEditing} />}
       {shown.length < questions.length && (
         <button type="button" className="btn edu-small" onClick={() => setShowAll(true)}>

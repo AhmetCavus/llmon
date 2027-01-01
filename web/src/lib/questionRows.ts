@@ -3,6 +3,7 @@ import {
   questionSaveSchema,
   type Copy,
   type Question,
+  type QuestionDraft,
   type QuestionSave,
 } from "@llmon/shared";
 
@@ -28,6 +29,13 @@ export const newQuestion = (): QuestionRow => ({
   answers: [newAnswer(true), newAnswer(false)],
   stored: null,
   error: "",
+});
+
+/** A suggested question as a new row, which can be edited like any other. */
+export const suggestedRow = ({ text, answers }: QuestionDraft): QuestionRow => ({
+  ...newQuestion(),
+  text,
+  answers: answers.map((answer) => ({ ...answer, key: newKey() })),
 });
 
 export const questionRow = (question: Question): QuestionRow => ({

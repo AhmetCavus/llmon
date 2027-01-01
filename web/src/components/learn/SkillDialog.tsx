@@ -461,7 +461,18 @@ export function SkillDialog({
           <SkillDocsField docs={docs} />
         </WizardPanel>
         <WizardPanel wizard={wizard} id="questions">
-          <SkillQuestionsField questions={questions} onQuiz={() => setQuizzing(true)} />
+          <SkillQuestionsField
+            questions={questions}
+            skill={{
+              skillId: skill?.id ?? null,
+              name: form.name,
+              aliases: names(form.aliases),
+              level: form.level,
+              target: form.target,
+              outcome: form.outcome,
+            }}
+            onQuiz={() => setQuizzing(true)}
+          />
         </WizardPanel>
         <WizardPanel wizard={wizard} id="evidence">
           <fieldset className="checklist">
